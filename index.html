@@ -214,7 +214,6 @@
       </div>
 
       <div class="p-6 space-y-5">
-        <!-- Configuração URL + Anon Key (sem <form> para evitar popup "Save password?" do navegador) -->
         <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Credenciais do Projeto</span>
@@ -241,7 +240,6 @@
           </div>
         </div>
 
-        <!-- Login / Cadastro Supabase Auth -->
         <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Conta do Investidor (Auth)</span>
@@ -277,7 +275,6 @@
           </div>
         </div>
 
-        <!-- Seed de Dados Exemplo -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
           <span class="text-xs text-slate-500 dark:text-slate-400">Precisa popular carteira com ativos brasileiros e internacionais de exemplo?</span>
           <button type="button" onclick="seedSamplePortfolio()" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
@@ -288,7 +285,7 @@
     </div>
   </div>
 
-  <!-- SHELL PRINCIPAL (SIDEBAR FIXA 250PX NO DESKTOP + WORKSPACE FLUIDO) -->
+  <!-- SHELL PRINCIPAL -->
   <div class="app-shell">
 
     <!-- SIDEBAR DESKTOP (>= 900px) -->
@@ -369,7 +366,6 @@
           </div>
         </div>
 
-        <!-- Drawer Mobile Retrátil -->
         <div id="mobile-drawer" class="mobile-drawer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-925 px-3 py-2.5 space-y-1">
           <button type="button" data-tab="overview" onclick="switchTab('overview'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 cursor-pointer text-left">Visão Geral</button>
           <button type="button" data-tab="rebalance" onclick="switchTab('rebalance'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Rebalanceamento</button>
@@ -388,13 +384,11 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Status Supabase / Modo -->
             <button type="button" onclick="openSupabaseModal()" id="sb-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
               <span id="sb-status-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
               <span id="sb-status-text">Modo Demo Local</span>
             </button>
 
-            <!-- Indicadores de Câmbio USD/BRL e EUR/BRL -->
             <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold tabular-nums" title="Cotações comerciais usadas na conversão de ativos em USD e EUR para BRL">
               <span id="fx-usd-badge">USD: R$ 5,75</span>
               <span class="opacity-40">•</span>
@@ -406,19 +400,16 @@
               <span>Atualizar Cotações</span>
             </button>
 
-            <!-- Ocultar Valores -->
             <button type="button" onclick="togglePrivacy()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
               <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
               <span id="privacy-btn-label">Ocultar Valores</span>
             </button>
 
-            <!-- Tema Escuro / Claro -->
             <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer" title="Alternar Tema">
               <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
               <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </button>
 
-            <!-- Botão Sair (quando autenticado no Supabase) -->
             <button type="button" id="topbar-logout-btn" onclick="handleAuthSignOut()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
               Sair
             </button>
@@ -429,12 +420,9 @@
       <!-- CONTEÚDO DAS 5 ABAS -->
       <main class="max-w-7xl w-full mx-auto px-4 sm:px-7 py-6 space-y-6">
 
-        <!-- ============================================================ -->
-        <!-- TAB 1: VISÃO GERAL (OVERVIEW)                                -->
-        <!-- ============================================================ -->
+        <!-- TAB 1: VISÃO GERAL -->
         <section id="view-overview" class="tab-panel active space-y-6">
 
-          <!-- 5 KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 tabular-nums">
             <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Patrimônio Total</span>
@@ -473,7 +461,6 @@
             </div>
           </div>
 
-          <!-- Gráficos: Evolução Patrimonial + Alocação por Classe -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -503,7 +490,6 @@
             </div>
           </div>
 
-          <!-- Tabela Filtrável de Posições -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -538,7 +524,6 @@
             </div>
           </div>
 
-          <!-- Simulador de Marcação a Mercado (Tesouro Direto) -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -556,9 +541,7 @@
           </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- TAB 2: REBALANCEAMENTO                                       -->
-        <!-- ============================================================ -->
+        <!-- TAB 2: REBALANCEAMENTO -->
         <section id="view-rebalance" class="tab-panel space-y-6">
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -631,17 +614,32 @@
           </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- TAB 3: LANÇAMENTOS & PREÇO MÉDIO (TRANSACTIONS)              -->
-        <!-- ============================================================ -->
+        <!-- TAB 3: LANÇAMENTOS & PREÇO MÉDIO -->
         <section id="view-transactions" class="tab-panel space-y-6">
 
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-            <!-- Cadastrar Novo Ativo -->
+            <!-- Cadastrar ou Atualizar Ativo Já Cadastrado -->
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
-              <h3 class="font-bold text-sm sm:text-base mb-1">Cadastrar Ativo</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3.5">Adicione ações, FIIs, ETFs ou títulos do Tesouro Direto</p>
-              <form id="asset-form" onsubmit="handleAddAsset(event)" class="space-y-3" novalidate>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3 id="ast-form-title" class="font-bold text-sm sm:text-base">Cadastrar Ativo</h3>
+                <span id="ast-edit-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-bold">Atualizando</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Adicione um novo ativo ou selecione um já cadastrado para atualizar</p>
+
+              <div class="mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <label for="ast-existing-select" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Atualizar Ativo Já Cadastrado</label>
+                <div class="flex items-center gap-1.5">
+                  <select id="ast-existing-select" onchange="loadAssetIntoForm(this.value)" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                    <option value="">— Novo cadastro —</option>
+                  </select>
+                  <button type="button" id="ast-reset-btn" onclick="resetAssetForm()" class="hidden px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer" title="Voltar para novo cadastro">
+                    Novo
+                  </button>
+                </div>
+              </div>
+
+              <form id="asset-form" onsubmit="handleSaveAsset(event)" class="space-y-3" novalidate>
+                <input type="hidden" id="ast-edit-id" value="" />
                 <div class="grid grid-cols-12 gap-2">
                   <div class="col-span-5">
                     <label for="ast-ticker" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ticker / Título</label>
@@ -691,7 +689,7 @@
                   </div>
                 </div>
 
-                <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold text-xs transition cursor-pointer">
+                <button type="submit" id="ast-submit-btn" class="w-full py-2 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold text-xs transition cursor-pointer">
                   + Salvar Ativo
                 </button>
               </form>
@@ -765,7 +763,6 @@
             </div>
           </div>
 
-          <!-- Filtros Dinâmicos & Histórico -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -820,7 +817,6 @@
                 </div>
               </div>
 
-              <!-- Resumo da Seleção Filtrada -->
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
                   <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total Comprado</span>
@@ -862,9 +858,7 @@
           </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- TAB 4: PROVENTOS & RENDA (DIVIDENDS)                         -->
-        <!-- ============================================================ -->
+        <!-- TAB 4: PROVENTOS & RENDA -->
         <section id="view-dividends" class="tab-panel space-y-6">
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
@@ -887,7 +881,6 @@
             </div>
           </div>
 
-          <!-- Gráfico Comparativo Ações/ETFs vs FIIs -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
@@ -904,7 +897,6 @@
             </div>
           </div>
 
-          <!-- Formulário de Provento -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <h3 class="font-bold text-sm mb-3">Registrar Provento</h3>
             <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" novalidate>
@@ -945,7 +937,6 @@
             </form>
           </div>
 
-          <!-- Tabela de Proventos com Filtro por Ativo -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -978,12 +969,9 @@
           </div>
         </section>
 
-        <!-- ============================================================ -->
-        <!-- TAB 5: IR & DARF (TAX REPORTING)                             -->
-        <!-- ============================================================ -->
+        <!-- TAB 5: IR & DARF -->
         <section id="view-ir" class="tab-panel space-y-6">
 
-          <!-- Controles de Competência, Prejuízo Acumulado Automático e Quitação DARF -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-wrap items-end gap-3">
               <div>
@@ -1036,14 +1024,12 @@
             </div>
           </div>
 
-          <!-- Apuração por Classe & Espelho DARF 6015 -->
           <div class="space-y-4 tabular-nums">
             <h3 class="font-bold text-base">Apuração Mensal & DARF (Código 6015) por Classe</h3>
             <div id="ir-class-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
             <div id="ir-darf-mirror" class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-850 text-white border border-slate-800 shadow-lg"></div>
           </div>
 
-          <!-- Bens e Direitos (31/12) por Código IRPF -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden tabular-nums">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800">
               <h3 class="font-bold text-base">Bens e Direitos (Posição em 31/12)</h3>
@@ -1077,7 +1063,8 @@
     let state = {
       assets: [],
       transactions: [],
-      dividends: []
+      dividends: [],
+      darfPayments: {}
     };
 
     const defaultMtmItems = [
@@ -1293,7 +1280,7 @@
     });
 
     // =========================================================================
-    // 1.2 VALIDAÇÃO EM PORTUGUÊS (INTERCEPTAÇÃO COMPLETA SEM BALÕES EM INGLÊS)
+    // 1.2 VALIDAÇÃO EM PORTUGUÊS
     // =========================================================================
     function getPortugueseValidationMessage(el) {
       const v = el.validity;
@@ -1390,10 +1377,8 @@
       if (!t) return 'BRL';
       if (t.startsWith('TESOURO')) return 'BRL';
       if (t.endsWith('.SA')) return 'BRL';
-      // Tickers padrão B3 terminam em 3, 4, 5, 6, 11, 31, 32, 33, 34, 35, 39
       if (/^[A-Z]{4}(3|4|5|6|11|31|32|33|34|35|39)$/.test(t)) return 'BRL';
       if (t.endsWith('.DE') || t.endsWith('.PA') || t.endsWith('.AS') || t.endsWith('.MC') || t.endsWith('.MI')) return 'EUR';
-      // Tickers alfabéticos curtos (1 a 5 letras, ex: TFLO, VOO, IVV, AAPL, QQQ, BRK.B) são negociados nos EUA (USD)
       if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(t)) return 'USD';
       return 'BRL';
     }
@@ -1476,7 +1461,7 @@
     }
 
     // =========================================================================
-    // 2. DADOS DE EXEMPLO (CARTEIRA COM AÇÕES, FIIs, ETFs & TESOURO DIRETO)
+    // 2. DADOS DE EXEMPLO
     // =========================================================================
     function getSampleData() {
       const assets = [
@@ -1511,7 +1496,7 @@
         { id: 'div-5', ativo_id: 'ast-tflo', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_liquido: 7.40 }
       ];
 
-      return { assets, transactions, dividends };
+      return { assets, transactions, dividends, darfPayments: {} };
     }
 
     // =========================================================================
@@ -1705,19 +1690,30 @@
     async function fetchSupabasePortfolio() {
       if (!supabaseClient || !currentUser) return;
       try {
-        const [assetsRes, txRes, divRes] = await Promise.all([
+        const [assetsRes, txRes, divRes, darfRes] = await Promise.all([
           supabaseClient.from('ativos').select('*').order('ticker', { ascending: true }),
           supabaseClient.from('operacoes').select('*'),
-          supabaseClient.from('proventos').select('*')
+          supabaseClient.from('proventos').select('*'),
+          supabaseClient.from('darf_pagamentos').select('*')
         ]);
 
         if (assetsRes.error) throw assetsRes.error;
         if (txRes.error) throw txRes.error;
         if (divRes.error) throw divRes.error;
 
+        const darfMap = {};
+        if (!darfRes.error && Array.isArray(darfRes.data)) {
+          darfRes.data.forEach(row => {
+            if (row.competencia && row.pago !== false) {
+              darfMap[row.competencia] = row.data_pagamento || new Date().toISOString().slice(0, 10);
+            }
+          });
+        }
+
         state.assets = (assetsRes.data || []).map(normalizeAssetRow);
         state.transactions = (txRes.data || []).map(normalizeTxRow);
         state.dividends = (divRes.data || []).map(normalizeDivRow);
+        state.darfPayments = darfMap;
 
         if (state.assets.length === 0) {
           showToast('Conectado ao Supabase! Cadastre ativos ou carregue o exemplo.');
@@ -1748,12 +1744,45 @@
         .select()
         .single();
 
-      // Fallback automático se a coluna 'moeda' ainda não existir no banco do usuário
       if (error && /column .*moeda.* does not exist/i.test(error.message || '')) {
         const { moeda, ...fallbackPayload } = fullPayload;
         const retry = await supabaseClient
           .from('ativos')
           .insert([fallbackPayload])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error) throw error;
+      return data;
+    }
+
+    async function updateAssetInSupabase(assetObj) {
+      const fullPayload = {
+        ticker: assetObj.ticker,
+        nome: assetObj.nome,
+        classe: assetObj.classe,
+        moeda: assetObj.moeda,
+        cnpj: assetObj.cnpj,
+        cotacao_atual: assetObj.cotacao_atual,
+        peso_alvo: assetObj.peso_alvo
+      };
+
+      let { data, error } = await supabaseClient
+        .from('ativos')
+        .update(fullPayload)
+        .eq('id', assetObj.id)
+        .select()
+        .single();
+
+      if (error && /column .*moeda.* does not exist/i.test(error.message || '')) {
+        const { moeda, ...fallbackPayload } = fullPayload;
+        const retry = await supabaseClient
+          .from('ativos')
+          .update(fallbackPayload)
+          .eq('id', assetObj.id)
           .select()
           .single();
         data = retry.data;
@@ -1976,7 +2005,6 @@
       const cleanTicker = String(ticker || '').trim().toUpperCase();
       if (!cleanTicker || cleanTicker.startsWith('TESOURO')) return null;
 
-      // 1) Se for ativo B3 (BRL), tenta Brapi primeiro
       if (currency === 'BRL') {
         try {
           const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}`;
@@ -1995,7 +2023,6 @@
         } catch (_e) {}
       }
 
-      // 2) Yahoo Finance v8 Chart API (query1 e query2) via múltiplos proxies CORS
       const yahooSym = formatSymbolForYahoo(cleanTicker, currency);
       if (yahooSym) {
         const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
@@ -2018,7 +2045,6 @@
         }
       }
 
-      // 3) Fallback Stooq (suporta ativos americanos/ETFs como TFLO.US, VOO.US, AAPL.US)
       if (currency === 'USD') {
         try {
           const stooqSym = `${cleanTicker.replace('.', '-').toLowerCase()}.us`;
@@ -2152,7 +2178,7 @@
     }
 
     // =========================================================================
-    // 5. MOTOR DE CÁLCULO DE PREÇO MÉDIO ACUMULADO E POSIÇÕES (COM CONVERSÃO CAMBIAL)
+    // 5. MOTOR DE CÁLCULO DE PREÇO MÉDIO ACUMULADO E POSIÇÕES
     // =========================================================================
     function computePositions() {
       const assetMap = {};
@@ -2313,7 +2339,7 @@
     const TAB_HEADERS = {
       overview: { title: 'Visão Geral', subtitle: 'Patrimônio consolidado em BRL, alocação global e marcação a mercado' },
       rebalance: { title: 'Rebalanceamento', subtitle: 'Simulador de aporte mensal por peso sugerido ou igualitário' },
-      transactions: { title: 'Lançamentos & PM', subtitle: 'Cadastro de ativos (BRL/USD/EUR), operações e Preço Médio' },
+      transactions: { title: 'Lançamentos & PM', subtitle: 'Cadastro/atualização de ativos (BRL/USD/EUR), operações e Preço Médio' },
       dividends: { title: 'Proventos & Renda', subtitle: 'Dividendos, JCP, rendimentos de FIIs/ETFs e Yield on Cost' },
       ir: { title: 'IR & DARF', subtitle: 'Apuração por classe (DARF 6015), Bens e Direitos e exportação' }
     };
@@ -2680,7 +2706,7 @@
     }
 
     // =========================================================================
-    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (COM MOEDA E EDIÇÃO)
+    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (CADASTRO & ATUALIZAÇÃO DE ATIVOS)
     // =========================================================================
     function updateAssetCurrencyLabels() {
       const cur = document.getElementById('ast-currency')?.value || 'BRL';
@@ -2710,10 +2736,21 @@
     }
 
     function populateAssetSelects() {
+      const existingSelect = document.getElementById('ast-existing-select');
+      const editIdVal = document.getElementById('ast-edit-id')?.value || '';
       const txAssetSelect = document.getElementById('tx-asset');
       const divAssetSelect = document.getElementById('div-asset');
       const fltTxAsset = document.getElementById('flt-tx-asset');
       const fltDivAsset = document.getElementById('flt-div-asset');
+
+      if (existingSelect) {
+        existingSelect.innerHTML = `<option value="">— Novo cadastro —</option>` +
+          state.assets.map(a => {
+            const cur = inferCurrencyFromTicker(a.ticker, a.moeda);
+            return `<option value="${a.id}">${a.ticker} — ${a.nome} (${a.classe} • ${cur})</option>`;
+          }).join('');
+        existingSelect.value = editIdVal && state.assets.some(a => String(a.id) === editIdVal) ? editIdVal : '';
+      }
 
       const optionsHtml = state.assets
         .map(a => {
@@ -2751,10 +2788,63 @@
       }
     }
 
-    async function handleAddAsset(event) {
+    function loadAssetIntoForm(assetId) {
+      if (!assetId) {
+        resetAssetForm();
+        return;
+      }
+      const asset = state.assets.find(a => String(a.id) === String(assetId));
+      if (!asset) return;
+
+      const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+      document.getElementById('ast-edit-id').value = String(asset.id);
+      document.getElementById('ast-ticker').value = asset.ticker || '';
+      document.getElementById('ast-class').value = asset.classe || 'Ações';
+      document.getElementById('ast-currency').value = cur;
+      updateAssetCurrencyLabels();
+      document.getElementById('ast-name').value = asset.nome || '';
+      document.getElementById('ast-cnpj').value = asset.cnpj || '';
+      document.getElementById('ast-price').value = Number(asset.cotacao_atual || 0);
+      document.getElementById('ast-weight').value = Number(asset.peso_alvo || 0);
+
+      document.getElementById('ast-form-title').textContent = 'Atualizar Ativo';
+      document.getElementById('ast-edit-badge').classList.remove('hidden');
+      document.getElementById('ast-reset-btn').classList.remove('hidden');
+      const submitBtn = document.getElementById('ast-submit-btn');
+      if (submitBtn) {
+        submitBtn.textContent = '✓ Atualizar Ativo';
+        submitBtn.classList.remove('bg-slate-800', 'dark:bg-slate-700', 'hover:bg-slate-700', 'dark:hover:bg-slate-600');
+        submitBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+      }
+    }
+
+    function resetAssetForm() {
+      document.getElementById('ast-edit-id').value = '';
+      const existingSelect = document.getElementById('ast-existing-select');
+      if (existingSelect) existingSelect.value = '';
+
+      document.getElementById('asset-form')?.reset();
+      document.getElementById('ast-currency').value = 'BRL';
+      updateAssetCurrencyLabels();
+      document.getElementById('ast-price').value = '10.00';
+      document.getElementById('ast-weight').value = '5';
+
+      document.getElementById('ast-form-title').textContent = 'Cadastrar Ativo';
+      document.getElementById('ast-edit-badge').classList.add('hidden');
+      document.getElementById('ast-reset-btn').classList.add('hidden');
+      const submitBtn = document.getElementById('ast-submit-btn');
+      if (submitBtn) {
+        submitBtn.textContent = '+ Salvar Ativo';
+        submitBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+        submitBtn.classList.add('bg-slate-800', 'dark:bg-slate-700', 'hover:bg-slate-700', 'dark:hover:bg-slate-600');
+      }
+    }
+
+    async function handleSaveAsset(event) {
       event.preventDefault();
       if (!validateFormInPortuguese(event.target)) return;
 
+      const editId = (document.getElementById('ast-edit-id')?.value || '').trim();
       const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
       const classe = document.getElementById('ast-class')?.value || 'Ações';
       const moeda = document.getElementById('ast-currency')?.value || inferCurrencyFromTicker(ticker);
@@ -2766,6 +2856,40 @@
       if (!ticker || !nome) return;
 
       saveAssetCurrencyLocal(ticker, moeda);
+
+      if (editId) {
+        const idx = state.assets.findIndex(a => String(a.id) === editId);
+        if (idx === -1) {
+          resetAssetForm();
+          return;
+        }
+
+        const updatedAsset = {
+          ...state.assets[idx],
+          ticker,
+          nome,
+          classe,
+          moeda,
+          cnpj,
+          cotacao_atual: isNaN(cotacao) ? 0 : cotacao,
+          peso_alvo: isNaN(peso) ? 0 : peso
+        };
+
+        if (supabaseClient && currentUser && !isDemoMode) {
+          try {
+            await updateAssetInSupabase(updatedAsset);
+          } catch (err) {
+            showToast('Erro ao atualizar ativo no Supabase: ' + (err.message || ''), true);
+            return;
+          }
+        }
+
+        state.assets[idx] = updatedAsset;
+        resetAssetForm();
+        renderAll();
+        showToast(`Ativo ${ticker} atualizado!`);
+        return;
+      }
 
       const newAsset = {
         id: 'ast-' + Date.now(),
@@ -2789,11 +2913,7 @@
       }
 
       state.assets.push(newAsset);
-      event.target.reset();
-      document.getElementById('ast-currency').value = 'BRL';
-      updateAssetCurrencyLabels();
-      document.getElementById('ast-price').value = '10.00';
-      document.getElementById('ast-weight').value = '5';
+      resetAssetForm();
       renderAll();
       showToast(`Ativo ${ticker} (${moeda}) cadastrado!`);
     }
@@ -3316,7 +3436,7 @@
     }
 
     // =========================================================================
-    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (6015 + BENS E DIREITOS + ETFs)
+    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (INTEGRADO À TABELA darf_pagamentos NO SUPABASE)
     // =========================================================================
     function copyIrDescription(btnEl, text, ticker) {
       const ta = document.createElement('textarea');
@@ -3357,14 +3477,8 @@
       showToast('CSV de Bens e Direitos exportado!');
     }
 
-    const DARF_PAID_STORAGE_KEY = 'carteirapro_darf_paid_periods';
-
     function getDarfPaidMap() {
-      try {
-        return JSON.parse(localStorage.getItem(DARF_PAID_STORAGE_KEY) || '{}');
-      } catch (_e) {
-        return {};
-      }
+      return state.darfPayments || {};
     }
 
     function isDarfPeriodPaid(ym) {
@@ -3372,19 +3486,48 @@
       return Boolean(map[ym]);
     }
 
-    function toggleDarfPaidStatus(checked) {
+    async function toggleDarfPaidStatus(checked) {
       const period = document.getElementById('ir-period')?.value || '2026-12';
-      const map = getDarfPaidMap();
+      const todayISO = new Date().toISOString().slice(0, 10);
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          if (checked) {
+            const { error } = await supabaseClient
+              .from('darf_pagamentos')
+              .upsert([{
+                user_id: currentUser.id,
+                competencia: period,
+                codigo_darf: '6015',
+                pago: true,
+                data_pagamento: todayISO
+              }], { onConflict: 'user_id,competencia' });
+            if (error) throw error;
+          } else {
+            const { error } = await supabaseClient
+              .from('darf_pagamentos')
+              .delete()
+              .eq('user_id', currentUser.id)
+              .eq('competencia', period);
+            if (error) throw error;
+          }
+        } catch (err) {
+          showToast('Erro ao atualizar DARF pago no Supabase: ' + (err.message || ''), true);
+          const cb = document.getElementById('ir-darf-paid-checkbox');
+          if (cb) cb.checked = !checked;
+          return;
+        }
+      }
+
+      if (!state.darfPayments) state.darfPayments = {};
       if (checked) {
-        map[period] = new Date().toISOString().slice(0, 10);
+        state.darfPayments[period] = todayISO;
         showToast(`DARF de ${formatYearMonthPT(period)} marcado como pago!`);
       } else {
-        delete map[period];
+        delete state.darfPayments[period];
         showToast(`Status de pagamento de ${formatYearMonthPT(period)} desmarcado.`);
       }
-      try {
-        localStorage.setItem(DARF_PAID_STORAGE_KEY, JSON.stringify(map));
-      } catch (_e) {}
+
       renderIR();
     }
 
@@ -3395,7 +3538,6 @@
       const { positions, txMetaById } = computePositions();
       const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
-      // Simulação cronológica completa de todos os meses para apurar prejuízos acumulados automaticamente
       const simMap = {};
       state.assets.forEach(a => { simMap[a.id] = { qty: 0, cost: 0, pm: 0 }; });
 
@@ -3471,7 +3613,6 @@
         }
       });
 
-      // Propaga prejuízos passados mês a mês até a competência selecionada (Regras RFB)
       const allMonthsSorted = Object.keys(monthlyStats).sort();
       let carryLossAcoes = 0;
       let carryLossFiis = 0;
@@ -3483,7 +3624,6 @@
         const prevLossAcoes = carryLossAcoes;
         const prevLossFiis = carryLossFiis;
 
-        // Regras Ações/ETFs B3 (isenção de vendas <= R$ 20k; prejuízo passado sempre acumula)
         const isAcoesExempt = m.acoesSales <= 20000;
         let taxableAcoes = 0;
         if (m.acoesGain < 0) {
@@ -3495,7 +3635,6 @@
         }
         const darfAcoes = taxableAcoes * 0.15;
 
-        // Regras FIIs (sem isenção de 20k; prejuízo compensa lucro futuro de FIIs)
         let taxableFiis = 0;
         if (m.fiisGain < 0) {
           carryLossFiis += Math.abs(m.fiisGain);
@@ -3712,7 +3851,7 @@
     }
 
     // =========================================================================
-    // 12. GRÁFICOS CHART.JS (100% DADOS REAIS AGREGADOS POR MÊS/ANO PT-BR)
+    // 12. GRÁFICOS CHART.JS
     // =========================================================================
     const charts = { evolution: null, allocation: null, dividends: null };
 
@@ -3798,7 +3937,6 @@
       const { positions, totalPatrimony } = computePositions();
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
 
-      // 1. Evolução Patrimonial
       const evoCanvas = document.getElementById('chart-evolution');
       if (evoCanvas) {
         if (charts.evolution) charts.evolution.destroy();
@@ -3850,119 +3988,98 @@
         });
       }
 
-      // 2. Alocação por Classe (Ações, FIIs, ETFs, Tesouro Direto)
       const allocCanvas = document.getElementById('chart-allocation');
       if (allocCanvas) {
         if (charts.allocation) charts.allocation.destroy();
         const sums = { 'Ações': 0, 'FIIs': 0, 'ETF': 0, 'Tesouro Direto': 0 };
         positions.forEach(p => {
-          if (sums[p.classe] !== undefined) sums[p.classe] += p.saldoAtual;
+          sums[p.classe] = (sums[p.classe] || 0) + p.saldoAtual;
         });
-        const denom = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+
+        const vals = Object.values(sums);
+        const colors = ['#3b82f6', '#10b981', '#a855f7', '#f59e0b'];
 
         charts.allocation = new Chart(allocCanvas.getContext('2d'), {
           type: 'doughnut',
           data: {
             labels: ['Ações', 'FIIs', 'ETFs', 'Tesouro Direto'],
-            datasets: [{
-              data: [sums['Ações'], sums['FIIs'], sums['ETF'], sums['Tesouro Direto']],
-              backgroundColor: ['#3b82f6', '#10b981', '#a855f7', '#f59e0b'],
-              borderWidth: 0
-            }]
+            datasets: [{ data: vals, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '70%',
+            cutout: '68%',
             plugins: { legend: { display: false } }
           }
         });
 
         const breakdownEl = document.getElementById('allocation-breakdown');
-        const dotMap = { 'Ações': 'bg-blue-500', 'FIIs': 'bg-emerald-500', 'ETF': 'bg-purple-500', 'Tesouro Direto': 'bg-amber-500' };
-        const labelMap = { 'Ações': 'Ações', 'FIIs': 'FIIs', 'ETF': 'ETFs', 'Tesouro Direto': 'Tesouro Direto' };
         if (breakdownEl) {
-          breakdownEl.innerHTML = Object.entries(sums).map(([cls, val]) => `
-            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60">
-              <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <span class="w-2.5 h-2.5 rounded-full ${dotMap[cls]}"></span>${labelMap[cls]}
-              </span>
-              <span class="font-bold">${((val / denom) * 100).toFixed(1).replace('.', ',')}%</span>
-            </div>
-          `).join('');
+          const labels = ['Ações', 'FIIs', 'ETFs', 'Tesouro Direto'];
+          breakdownEl.innerHTML = labels.map((lbl, i) => {
+            const v = vals[i] || 0;
+            const pct = totalPatrimony > 0 ? ((v / totalPatrimony) * 100).toFixed(1).replace('.', ',') : '0,0';
+            return `
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span class="w-2 h-2 rounded-full" style="background:${colors[i]}"></span>${lbl}
+                </span>
+                <span class="font-semibold">${pct}% <span class="text-slate-400 font-normal">(${fmtBRL(v)})</span></span>
+              </div>
+            `;
+          }).join('');
         }
       }
 
-      // 3. Proventos Mensais: Ações/ETFs vs FIIs
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
         if (charts.dividends) charts.dividends.destroy();
         const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
-        const fltPeriod = document.getElementById('flt-div-period')?.value || 'Todos';
-        const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
+        const months = buildMonthlyTimeline(6);
+        const monthLabels = months.map(formatYearMonthPT);
 
-        const visibleDividends = state.dividends.filter(d => {
-          const iso = normalizeDateToISO(d.data_pagamento);
-          const okPeriod = fltPeriod === 'Todos' || iso.startsWith(fltPeriod);
-          const okAsset = fltAsset === 'Todos' || d.ativo_id === fltAsset;
-          return okPeriod && okAsset;
+        const stocksSeries = months.map(ym => {
+          return state.dividends
+            .filter(d => {
+              const ast = assetLookup[d.ativo_id];
+              return normalizeDateToISO(d.data_pagamento).startsWith(ym) && ast && ast.classe !== 'FIIs';
+            })
+            .reduce((s, d) => {
+              const fx = getAssetFxRate(assetLookup[d.ativo_id]);
+              return s + (Number(d.valor_liquido || 0) * fx);
+            }, 0);
         });
 
-        const months = fltPeriod !== 'Todos'
-          ? [fltPeriod]
-          : buildMonthlyTimeline(6);
-        const labels = months.map(formatYearMonthPT);
-
-        const acoesSeries = months.map(m => {
-          const sum = visibleDividends
+        const fiisSeries = months.map(ym => {
+          return state.dividends
             .filter(d => {
-              if (!normalizeDateToISO(d.data_pagamento).startsWith(m)) return false;
-              const cls = assetLookup[d.ativo_id]?.classe;
-              return cls === 'Ações' || cls === 'ETF';
+              const ast = assetLookup[d.ativo_id];
+              return normalizeDateToISO(d.data_pagamento).startsWith(ym) && ast && ast.classe === 'FIIs';
             })
-            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0);
-          return Number(sum.toFixed(2));
-        });
-
-        const fiisSeries = months.map(m => {
-          const sum = visibleDividends
-            .filter(d => {
-              if (!normalizeDateToISO(d.data_pagamento).startsWith(m)) return false;
-              const cls = assetLookup[d.ativo_id]?.classe;
-              return cls === 'FIIs';
-            })
-            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0);
-          return Number(sum.toFixed(2));
+            .reduce((s, d) => {
+              const fx = getAssetFxRate(assetLookup[d.ativo_id]);
+              return s + (Number(d.valor_liquido || 0) * fx);
+            }, 0);
         });
 
         charts.dividends = new Chart(divCanvas.getContext('2d'), {
           type: 'bar',
           data: {
-            labels,
+            labels: monthLabels,
             datasets: [
-              { label: 'Ações / ETFs (Dividendo/JCP)', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
-              { label: 'FIIs (Rendimento)', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 5 }
+              { label: 'Ações / ETFs', data: stocksSeries, backgroundColor: '#3b82f6', borderRadius: 6 },
+              { label: 'FIIs (Rendimento)', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 6 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => isPrivate
-                    ? `${ctx.dataset.label}: R$ ••••`
-                    : `${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
-                }
-              }
-            },
+            plugins: { legend: { display: false } },
             scales: {
               x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
               y: {
-                beginAtZero: true,
                 grid: { color: gridColor },
-                ticks: { color: tickColor, font: { size: 11 }, callback: v => isPrivate ? '•••' : `R$ ${Number(v).toLocaleString('pt-BR')}` }
+                ticks: { color: tickColor, font: { size: 11 }, callback: v => isPrivate ? '•••' : `R$ ${v}` }
               }
             }
           }
@@ -3971,7 +4088,7 @@
     }
 
     // =========================================================================
-    // 13. RENDERIZAÇÃO GERAL & BOOTSTRAP
+    // 13. RENDERIZAÇÃO GERAL & INICIALIZAÇÃO
     // =========================================================================
     function renderAll() {
       renderOverview();
@@ -3987,21 +4104,25 @@
       const dd = String(now.getDate()).padStart(2, '0');
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const yyyy = now.getFullYear();
-      const todayBR = `${dd}/${mm}/${yyyy}`;
+      const brToday = `${dd}/${mm}/${yyyy}`;
 
-      const txDate = document.getElementById('tx-date');
-      const divDate = document.getElementById('div-date');
-      if (txDate) txDate.value = todayBR;
-      if (divDate) divDate.value = todayBR;
+      const txDateEl = document.getElementById('tx-date');
+      const divDateEl = document.getElementById('div-date');
+      if (txDateEl && !txDateEl.value) txDateEl.value = brToday;
+      if (divDateEl && !divDateEl.value) divDateEl.value = brToday;
 
-      attachPortugueseValidation();
+      attachPortugueseValidation(document);
+      updateFxBadgeUI();
+      updateAssetCurrencyLabels();
+
       state = getSampleData();
-      initIrPeriodControls();
-      loadSavedSupabaseConfig();
+      isDemoMode = true;
       renderAll();
 
-      // Atualiza câmbio USD/BRL e EUR/BRL em segundo plano ao abrir
-      fetchExchangeRates(true).then(() => renderAll());
+      loadSavedSupabaseConfig();
+      fetchExchangeRates(true).then(ok => {
+        if (ok) renderAll();
+      });
     });
   </script>
 </body>
