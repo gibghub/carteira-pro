@@ -109,17 +109,23 @@
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
-    /* Setas modernas para campos <select> e inputs numéricos limpos */
+    /* Setas modernas para campos <select> (com ajuste compacto para calendário) */
     select {
       appearance: none;
       -webkit-appearance: none;
       -moz-appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
-      background-position: right 0.65rem center;
-      background-size: 0.9rem 0.9rem;
-      padding-right: 2rem !important;
+      background-position: right 0.6rem center;
+      background-size: 0.85rem 0.85rem;
+      padding-right: 1.85rem !important;
       cursor: pointer;
+    }
+
+    select.select-compact {
+      background-position: right 0.35rem center;
+      background-size: 0.75rem 0.75rem;
+      padding-right: 1.35rem !important;
     }
 
     select:focus {
@@ -134,6 +140,13 @@
     }
     input[type="number"] {
       -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    /* Mascaramento visual seguro sem acionar gerenciador de senhas do navegador */
+    .masked-secret {
+      -webkit-text-security: disc;
+      text-security: disc;
     }
 
     @media print {
@@ -152,7 +165,7 @@
 
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 transition-colors duration-150">
 
-  <!-- Toast Flutuante (Sem alert/confirm) -->
+  <!-- Toast Flutuante -->
   <div id="toast" role="status" aria-live="polite" class="no-print fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-xl bg-slate-900 dark:bg-slate-800 border border-emerald-500/40 text-white px-4 py-3 shadow-2xl flex items-center gap-3">
     <div id="toast-icon" class="h-8 w-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
@@ -166,9 +179,9 @@
       <button type="button" onclick="changeBrCalendarMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer" title="Mês anterior">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
       </button>
-      <div class="flex items-center gap-1.5">
-        <select id="br-cal-month" onchange="setBrCalendarMonthYear()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-2 py-1 rounded-lg outline-none cursor-pointer"></select>
-        <select id="br-cal-year" onchange="setBrCalendarMonthYear()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold px-2 py-1 rounded-lg outline-none cursor-pointer"></select>
+      <div class="flex items-center gap-1">
+        <select id="br-cal-month" onchange="setBrCalendarMonthYear()" class="select-compact bg-slate-100 dark:bg-slate-800 text-xs font-bold px-2 py-1 rounded-lg outline-none cursor-pointer"></select>
+        <select id="br-cal-year" onchange="setBrCalendarMonthYear()" class="select-compact bg-slate-100 dark:bg-slate-800 text-xs font-bold px-2 py-1 rounded-lg outline-none cursor-pointer"></select>
       </div>
       <button type="button" onclick="changeBrCalendarMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer" title="Próximo mês">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -201,7 +214,7 @@
       </div>
 
       <div class="p-6 space-y-5">
-        <!-- Configuração URL + Anon Key -->
+        <!-- Configuração URL + Anon Key (sem <form> para evitar popup "Save password?" do navegador) -->
         <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Credenciais do Projeto</span>
@@ -210,12 +223,12 @@
 
           <div>
             <label for="sb-url-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Project URL</label>
-            <input type="text" id="sb-url-input" autocomplete="off" spellcheck="false" data-lpignore="true" value="https://epwbfmhmsiurtgmgptcw.supabase.co" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+            <input type="text" id="sb-url-input" name="cp_sb_endpoint_cfg" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" value="https://epwbfmhmsiurtgmgptcw.supabase.co" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
           </div>
 
           <div>
             <label for="sb-anon-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Anon Key (Public)</label>
-            <input type="text" id="sb-anon-input" autocomplete="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security: disc;" placeholder="Cole aqui a chave anon / public do Supabase..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+            <input type="text" id="sb-anon-input" name="cp_sb_token_cfg" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" placeholder="Cole aqui a chave anon / public do Supabase..." class="masked-secret w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
           </div>
 
           <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -239,11 +252,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label for="auth-email" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-mail</label>
-                <input type="text" id="auth-email" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+                <input type="text" id="auth-email" name="cp_auth_user_field" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
               <div>
                 <label for="auth-password" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Senha</label>
-                <input type="text" id="auth-password" autocomplete="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security: disc;" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+                <input type="text" id="auth-password" name="cp_auth_secret_field" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="••••••••" class="masked-secret w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
@@ -266,7 +279,7 @@
 
         <!-- Seed de Dados Exemplo -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-          <span class="text-xs text-slate-500 dark:text-slate-400">Precisa popular carteira com ativos brasileiros de exemplo?</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Precisa popular carteira com ativos brasileiros e internacionais de exemplo?</span>
           <button type="button" onclick="seedSamplePortfolio()" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
             Carregar Carteira Exemplo
           </button>
@@ -287,7 +300,7 @@
           </div>
           <div class="min-w-0">
             <h1 class="font-bold text-base tracking-tight leading-none truncate">Carteira<span class="text-emerald-500">Pro</span></h1>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">B3 • FIIs • Tesouro • IR</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">B3 • ETFs • Exterior • IR</p>
           </div>
         </div>
 
@@ -356,7 +369,7 @@
           </div>
         </div>
 
-        <!-- Drawer Mobile Retrátil (Oculto por padrão) -->
+        <!-- Drawer Mobile Retrátil -->
         <div id="mobile-drawer" class="mobile-drawer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-925 px-3 py-2.5 space-y-1">
           <button type="button" data-tab="overview" onclick="switchTab('overview'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 cursor-pointer text-left">Visão Geral</button>
           <button type="button" data-tab="rebalance" onclick="switchTab('rebalance'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Rebalanceamento</button>
@@ -371,7 +384,7 @@
         <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div class="min-w-0">
             <h2 id="topbar-title" class="text-lg sm:text-xl font-bold tracking-tight truncate">Visão Geral</h2>
-            <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Patrimônio consolidado, alocação e marcação a mercado</p>
+            <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Patrimônio consolidado em BRL, alocação global e marcação a mercado</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -381,10 +394,12 @@
               <span id="sb-status-text">Modo Demo Local</span>
             </button>
 
-            <!-- Indicador de Câmbio USD/BRL + Atualizar Cotações (B3 & Exterior) -->
-            <span id="fx-usd-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold tabular-nums" title="Cotação Dólar Comercial usada na conversão de ativos em USD">
-              USD: R$ 5,75
-            </span>
+            <!-- Indicadores de Câmbio USD/BRL e EUR/BRL -->
+            <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold tabular-nums" title="Cotações comerciais usadas na conversão de ativos em USD e EUR para BRL">
+              <span id="fx-usd-badge">USD: R$ 5,75</span>
+              <span class="opacity-40">•</span>
+              <span id="fx-eur-badge">EUR: R$ 6,20</span>
+            </div>
 
             <button type="button" id="btn-sync-quotes" onclick="fetchAllQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações automáticas da B3 e Exterior (EUA/ETFs) + Câmbio">
               <svg id="sync-quotes-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -424,7 +439,7 @@
             <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Patrimônio Total</span>
               <div id="kpi-total-patrimony" class="mt-1.5 text-xl font-extrabold tracking-tight">R$ 0,00</div>
-              <span class="mt-1 inline-block text-[11px] font-semibold text-emerald-500">Valor a mercado</span>
+              <span class="mt-1 inline-block text-[11px] font-semibold text-emerald-500">Valor a mercado (BRL)</span>
             </div>
 
             <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
@@ -626,7 +641,7 @@
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <h3 class="font-bold text-sm sm:text-base mb-1">Cadastrar Ativo</h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 mb-3.5">Adicione ações, FIIs, ETFs ou títulos do Tesouro Direto</p>
-              <form id="asset-form" onsubmit="handleAddAsset(event)" class="space-y-3">
+              <form id="asset-form" onsubmit="handleAddAsset(event)" class="space-y-3" novalidate>
                 <div class="grid grid-cols-12 gap-2">
                   <div class="col-span-5">
                     <label for="ast-ticker" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ticker / Título</label>
@@ -694,7 +709,7 @@
                 </div>
               </div>
 
-              <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" novalidate>
                 <input type="hidden" id="tx-edit-id" value="" />
                 <div>
                   <label for="tx-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
@@ -856,7 +871,7 @@
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Acumulado</span>
               <div id="div-kpi-total" class="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
-              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Dividendos, JCP líquido e FIIs</p>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Dividendos, JCP líquido e FIIs/ETFs</p>
             </div>
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
@@ -872,15 +887,15 @@
             </div>
           </div>
 
-          <!-- Gráfico Comparativo Ações vs FIIs -->
+          <!-- Gráfico Comparativo Ações/ETFs vs FIIs -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="font-bold text-base">Proventos Mensais: Ações vs. FIIs</h3>
+                <h3 class="font-bold text-base">Proventos Mensais: Ações / ETFs vs. FIIs</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Evolução comparativa de dividendos/JCP e rendimentos imobiliários</p>
               </div>
               <div class="flex items-center gap-4 text-xs">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ações (Dividendo/JCP)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ações / ETFs</span>
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> FIIs (Rendimento)</span>
               </div>
             </div>
@@ -892,7 +907,7 @@
           <!-- Formulário de Provento -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <h3 class="font-bold text-sm mb-3">Registrar Provento</h3>
-            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" novalidate>
               <div>
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                 <select id="div-asset" onchange="syncDividendCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
@@ -1025,7 +1040,7 @@
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden tabular-nums">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800">
               <h3 class="font-bold text-base">Bens e Direitos (Posição em 31/12)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Agrupado por códigos IRPF (03-01 Ações, 07-03 FIIs, 04-02 Tesouro Direto) com cópia rápida da discriminação</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Agrupado por códigos IRPF (03-01 Ações, 07-03 FIIs, 07-09 ETFs, 04-02 Tesouro Direto) com cópia rápida da discriminação</p>
             </div>
             <div id="ir-bens-container" class="divide-y divide-slate-200 dark:divide-slate-800"></div>
           </div>
@@ -1052,14 +1067,12 @@
     let isPrivate = false;
     let overviewClassFilter = 'Todos';
 
-    // Estado de dados (sincronizado com Supabase quando autenticado, ou em memória/demo)
     let state = {
       assets: [],
       transactions: [],
       dividends: []
     };
 
-    // Parâmetros de Marcação a Mercado do Tesouro Direto
     const defaultMtmItems = [
       { ticker: 'TESOURO IPCA+ 2035', label: 'Tesouro IPCA+ 2035', contracted: 6.15, market: 6.68, years: 8.5, basePrice: 2450.00 },
       { ticker: 'TESOURO SELIC 2029', label: 'Tesouro Selic 2029', contracted: 0.14, market: 0.11, years: 2.3, basePrice: 15820.00 }
@@ -1078,9 +1091,20 @@
     let brCalViewYear = new Date().getFullYear();
     let brCalViewMonth = new Date().getMonth();
 
+    function normalizeDateToISO(dateStr) {
+      if (!dateStr) return '';
+      const raw = String(dateStr).trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
+        const [dd, mm, yyyy] = raw.split('/');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return raw;
+    }
+
     function formatISOToBR(isoDate) {
-      if (!isoDate) return '';
-      const clean = String(isoDate).slice(0, 10);
+      const clean = normalizeDateToISO(isoDate);
+      if (!clean) return '';
       const parts = clean.split('-');
       if (parts.length !== 3) return clean;
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -1262,37 +1286,51 @@
     });
 
     // =========================================================================
-    // 1.2 VALIDAÇÃO HTML5 EM PORTUGUÊS (TRADUZ TODOS OS BALÕES DO NAVEGADOR)
+    // 1.2 VALIDAÇÃO EM PORTUGUÊS (INTERCEPTAÇÃO COMPLETA SEM BALÕES EM INGLÊS)
     // =========================================================================
+    function getPortugueseValidationMessage(el) {
+      const v = el.validity;
+      if (!v) return '';
+      if (v.valueMissing) return 'Por favor, preencha este campo.';
+      if (v.typeMismatch) {
+        if (el.type === 'email') return 'Informe um endereço de e-mail válido.';
+        if (el.type === 'url') return 'Informe uma URL válida (ex: https://...).';
+        return 'Formato inválido para este campo.';
+      }
+      if (v.rangeUnderflow) return `O valor deve ser maior ou igual a ${el.min}.`;
+      if (v.rangeOverflow) return `O valor deve ser menor ou igual a ${el.max}.`;
+      if (v.stepMismatch) return 'Informe um valor numérico válido.';
+      if (v.patternMismatch) return 'O formato digitado não corresponde ao esperado.';
+      return 'Verifique o valor informado neste campo.';
+    }
+
+    function validateFormInPortuguese(form) {
+      if (!form) return true;
+      const fields = form.querySelectorAll('input, select, textarea');
+      for (const el of fields) {
+        el.setCustomValidity('');
+        if (!el.checkValidity()) {
+          const msg = getPortugueseValidationMessage(el);
+          el.setCustomValidity(msg);
+          el.focus();
+          showToast(msg, true);
+          return false;
+        }
+      }
+      return true;
+    }
+
     function attachPortugueseValidation(root = document) {
       const fields = root.querySelectorAll('input, select, textarea');
       fields.forEach(el => {
         if (el.dataset.ptValidationBound) return;
         el.dataset.ptValidationBound = '1';
 
-        el.addEventListener('invalid', function () {
-          const v = this.validity;
-          if (v.valueMissing) {
-            this.setCustomValidity('Por favor, preencha este campo.');
-          } else if (v.typeMismatch) {
-            if (this.type === 'email') {
-              this.setCustomValidity('Informe um endereço de e-mail válido.');
-            } else if (this.type === 'url') {
-              this.setCustomValidity('Informe uma URL válida (ex: https://...).');
-            } else {
-              this.setCustomValidity('Formato inválido para este campo.');
-            }
-          } else if (v.rangeUnderflow) {
-            this.setCustomValidity(`O valor deve ser maior ou igual a ${this.min}.`);
-          } else if (v.rangeOverflow) {
-            this.setCustomValidity(`O valor deve ser menor ou igual a ${this.max}.`);
-          } else if (v.stepMismatch) {
-            this.setCustomValidity('Informe um valor numérico válido.');
-          } else if (v.patternMismatch) {
-            this.setCustomValidity('O formato digitado não corresponde ao esperado.');
-          } else {
-            this.setCustomValidity('Verifique o valor informado neste campo.');
-          }
+        el.addEventListener('invalid', function (e) {
+          e.preventDefault();
+          const msg = getPortugueseValidationMessage(this);
+          this.setCustomValidity(msg);
+          showToast(msg, true);
         });
 
         const clearValidity = function () {
@@ -1347,8 +1385,8 @@
       if (t.endsWith('.SA')) return 'BRL';
       // Tickers padrão B3 terminam em 3, 4, 5, 6, 11, 31, 32, 33, 34, 35, 39
       if (/^[A-Z]{4}(3|4|5|6|11|31|32|33|34|35|39)$/.test(t)) return 'BRL';
-      if (t.endsWith('.DE') || t.endsWith('.PA') || t.endsWith('.AS') || t.endsWith('.MC')) return 'EUR';
-      // Tickers alfabéticos curtos (1 a 5 letras, ex: TFLO, VOO, IVV, AAPL, QQQ) são negociados nos EUA (USD)
+      if (t.endsWith('.DE') || t.endsWith('.PA') || t.endsWith('.AS') || t.endsWith('.MC') || t.endsWith('.MI')) return 'EUR';
+      // Tickers alfabéticos curtos (1 a 5 letras, ex: TFLO, VOO, IVV, AAPL, QQQ, BRK.B) são negociados nos EUA (USD)
       if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(t)) return 'USD';
       return 'BRL';
     }
@@ -1370,17 +1408,34 @@
     }
 
     function updateFxBadgeUI() {
-      const badge = document.getElementById('fx-usd-badge');
-      if (badge) {
-        badge.textContent = isPrivate
+      const usdBadge = document.getElementById('fx-usd-badge');
+      const eurBadge = document.getElementById('fx-eur-badge');
+      if (usdBadge) {
+        usdBadge.textContent = isPrivate
           ? 'USD: R$ ••••'
           : `USD: R$ ${fxRatesToBRL.USD.toFixed(2).replace('.', ',')}`;
+      }
+      if (eurBadge) {
+        eurBadge.textContent = isPrivate
+          ? 'EUR: R$ ••••'
+          : `EUR: R$ ${fxRatesToBRL.EUR.toFixed(2).replace('.', ',')}`;
+      }
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        return res;
+      } finally {
+        clearTimeout(timer);
       }
     }
 
     async function fetchExchangeRates(silent = false) {
       try {
-        const res = await fetch('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL');
+        const res = await fetchWithTimeout('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL', 6000);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const usd = parseFloat(data?.USDBRL?.bid);
@@ -1391,7 +1446,7 @@
         return true;
       } catch (_err) {
         try {
-          const res2 = await fetch('https://open.er-api.com/v6/latest/USD');
+          const res2 = await fetchWithTimeout('https://open.er-api.com/v6/latest/USD', 6000);
           if (res2.ok) {
             const d2 = await res2.json();
             const brlPerUsd = parseFloat(d2?.rates?.BRL);
@@ -1407,7 +1462,7 @@
           }
         } catch (_e2) {}
         if (!silent) {
-          showToast('Usando taxa de câmbio de referência local (USD/BRL).', true);
+          showToast('Usando taxa de câmbio de referência local (USD/EUR).', true);
         }
         return false;
       }
@@ -1468,9 +1523,11 @@
     }
 
     function normalizeTxRow(row) {
+      const isoDate = normalizeDateToISO(row.data_operacao || row.data || '');
       return {
         ...row,
-        data_operacao: row.data_operacao || row.data || '',
+        data: isoDate,
+        data_operacao: isoDate,
         quantidade: Number(row.quantidade ?? 0),
         valor_unitario: Number(row.valor_unitario ?? row.preco ?? 0),
         valor_total: Number(row.valor_total ?? 0),
@@ -1479,9 +1536,11 @@
     }
 
     function normalizeDivRow(row) {
+      const isoDate = normalizeDateToISO(row.data_pagamento || row.data || '');
       return {
         ...row,
-        data_pagamento: row.data_pagamento || row.data || '',
+        data: isoDate,
+        data_pagamento: isoDate,
         valor_liquido: Number(row.valor_liquido ?? row.valor ?? 0)
       };
     }
@@ -1582,7 +1641,7 @@
         return;
       }
       const email = (document.getElementById('auth-email')?.value || '').trim();
-      const password = document.getElementById('auth-password')?.value || '';
+      const password = (document.getElementById('auth-password')?.value || '');
       if (!email || !password) {
         showToast('Preencha e-mail e senha.', true);
         return;
@@ -1607,7 +1666,7 @@
         return;
       }
       const email = (document.getElementById('auth-email')?.value || '').trim();
-      const password = document.getElementById('auth-password')?.value || '';
+      const password = (document.getElementById('auth-password')?.value || '');
       if (!email || !password) {
         showToast('Preencha e-mail e senha para cadastrar.', true);
         return;
@@ -1664,24 +1723,70 @@
       }
     }
 
+    async function insertAssetToSupabase(assetObj) {
+      const fullPayload = {
+        user_id: currentUser.id,
+        ticker: assetObj.ticker,
+        nome: assetObj.nome,
+        classe: assetObj.classe,
+        moeda: assetObj.moeda,
+        cnpj: assetObj.cnpj,
+        cotacao_atual: assetObj.cotacao_atual,
+        peso_alvo: assetObj.peso_alvo
+      };
+
+      let { data, error } = await supabaseClient
+        .from('ativos')
+        .insert([fullPayload])
+        .select()
+        .single();
+
+      // Fallback automático se a coluna 'moeda' ainda não existir no banco do usuário
+      if (error && /column .*moeda.* does not exist/i.test(error.message || '')) {
+        const { moeda, ...fallbackPayload } = fullPayload;
+        const retry = await supabaseClient
+          .from('ativos')
+          .insert([fallbackPayload])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error) throw error;
+      return data;
+    }
+
     async function seedSamplePortfolio() {
       const sample = getSampleData();
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const assetsToInsert = sample.assets.map(a => ({
+          const assetsFull = sample.assets.map(a => ({
             user_id: currentUser.id,
             ticker: a.ticker,
             nome: a.nome,
             classe: a.classe,
+            moeda: a.moeda,
             cnpj: a.cnpj,
             cotacao_atual: a.cotacao_atual,
             peso_alvo: a.peso_alvo
           }));
-          const { data: insertedAssets, error: astErr } = await supabaseClient
+
+          let { data: insertedAssets, error: astErr } = await supabaseClient
             .from('ativos')
-            .insert(assetsToInsert)
+            .insert(assetsFull)
             .select();
+
+          if (astErr && /column .*moeda.* does not exist/i.test(astErr.message || '')) {
+            const assetsNoMoeda = assetsFull.map(({ moeda, ...rest }) => rest);
+            const retry = await supabaseClient
+              .from('ativos')
+              .insert(assetsNoMoeda)
+              .select();
+            insertedAssets = retry.data;
+            astErr = retry.error;
+          }
           if (astErr) throw astErr;
 
           sample.assets.forEach(a => saveAssetCurrencyLocal(a.ticker, a.moeda));
@@ -1812,6 +1917,54 @@
       return t;
     }
 
+    async function fetchJsonViaCorsFallbacks(targetUrl) {
+      const endpoints = [
+        { url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, wrapped: true },
+        { url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, wrapped: false },
+        { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, wrapped: false }
+      ];
+
+      for (const ep of endpoints) {
+        try {
+          const res = await fetchWithTimeout(ep.url, 6500);
+          if (!res.ok) continue;
+          if (ep.wrapped) {
+            const wrapper = await res.json();
+            if (wrapper && wrapper.contents) {
+              return JSON.parse(wrapper.contents);
+            }
+          } else {
+            return await res.json();
+          }
+        } catch (_e) {}
+      }
+      return null;
+    }
+
+    async function fetchTextViaCorsFallbacks(targetUrl) {
+      const endpoints = [
+        { url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, wrapped: true },
+        { url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, wrapped: false },
+        { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, wrapped: false }
+      ];
+
+      for (const ep of endpoints) {
+        try {
+          const res = await fetchWithTimeout(ep.url, 6500);
+          if (!res.ok) continue;
+          if (ep.wrapped) {
+            const wrapper = await res.json();
+            if (wrapper && typeof wrapper.contents === 'string') {
+              return wrapper.contents;
+            }
+          } else {
+            return await res.text();
+          }
+        } catch (_e) {}
+      }
+      return null;
+    }
+
     async function fetchQuoteSingleSymbol(ticker, currency) {
       const cleanTicker = String(ticker || '').trim().toUpperCase();
       if (!cleanTicker || cleanTicker.startsWith('TESOURO')) return null;
@@ -1820,7 +1973,7 @@
       if (currency === 'BRL') {
         try {
           const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}`;
-          const res = await fetch(brapiUrl);
+          const res = await fetchWithTimeout(brapiUrl, 6000);
           if (res.ok) {
             const data = await res.json();
             const q = data?.results?.[0];
@@ -1835,44 +1988,37 @@
         } catch (_e) {}
       }
 
-      // 2) Yahoo Finance v8 Chart API via proxy CORS (suporta B3 .SA e Exterior EUA/ETFs como TFLO, VOO, AAPL)
+      // 2) Yahoo Finance v8 Chart API (query1 e query2) via múltiplos proxies CORS
       const yahooSym = formatSymbolForYahoo(cleanTicker, currency);
       if (yahooSym) {
-        const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
-        const proxyUrls = [
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-        ];
-
-        for (const pUrl of proxyUrls) {
-          try {
-            const res = await fetch(pUrl);
-            if (!res.ok) continue;
-            const json = await res.json();
-            const meta = json?.chart?.result?.[0]?.meta;
-            const price = Number(meta?.regularMarketPrice || meta?.previousClose);
-            if (!isNaN(price) && price > 0) {
-              const detCur = CURRENCY_META[meta?.currency] ? meta.currency : currency;
-              return {
-                price: Number(price.toFixed(2)),
-                name: meta?.longName || meta?.shortName || '',
-                currency: detCur
-              };
-            }
-          } catch (_e) {}
+        const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+        for (const host of hosts) {
+          const targetUrl = `https://${host}/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=5d`;
+          const json = await fetchJsonViaCorsFallbacks(targetUrl);
+          const resultObj = json?.chart?.result?.[0];
+          const meta = resultObj?.meta;
+          const closes = resultObj?.indicators?.quote?.[0]?.close || [];
+          const validClose = [...closes].reverse().find(v => typeof v === 'number' && !isNaN(v) && v > 0);
+          const price = Number(meta?.regularMarketPrice || meta?.previousClose || validClose);
+          if (!isNaN(price) && price > 0) {
+            const detCur = CURRENCY_META[meta?.currency] ? meta.currency : currency;
+            return {
+              price: Number(price.toFixed(2)),
+              name: meta?.longName || meta?.shortName || '',
+              currency: detCur
+            };
+          }
         }
       }
 
-      // 3) Fallback Stooq (excelente para ativos americanos/ETFs como TFLO.US, VOO.US)
+      // 3) Fallback Stooq (suporta ativos americanos/ETFs como TFLO.US, VOO.US, AAPL.US)
       if (currency === 'USD') {
         try {
-          const stooqSym = `${cleanTicker.toLowerCase()}.us`;
+          const stooqSym = `${cleanTicker.replace('.', '-').toLowerCase()}.us`;
           const stooqTarget = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
-          const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(stooqTarget)}`);
-          if (res.ok) {
-            const csv = await res.text();
-            const lines = csv.trim().split('
-');
+          const csv = await fetchTextViaCorsFallbacks(stooqTarget);
+          if (csv) {
+            const lines = csv.trim().split(/\r?\n/);
             if (lines.length >= 2) {
               const cols = lines[1].split(',');
               const closeVal = parseFloat(cols[6]);
@@ -1897,9 +2043,11 @@
       const icon = document.getElementById('sync-quotes-icon');
       if (icon) icon.classList.add('animate-spin');
 
-      await fetchExchangeRates(true);
+      const fxOk = await fetchExchangeRates(true);
 
       let updatedCount = 0;
+      const failedTickers = [];
+
       await Promise.all(
         quotableAssets.map(async asset => {
           const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
@@ -1915,6 +2063,8 @@
                   .eq('id', asset.id);
               } catch (_e) {}
             }
+          } else {
+            failedTickers.push(asset.ticker);
           }
         })
       );
@@ -1922,10 +2072,17 @@
       if (icon) icon.classList.remove('animate-spin');
       renderAll();
 
-      if (updatedCount > 0) {
-        showToast(`Cotações atualizadas para ${updatedCount} ativo(s) (B3 & Exterior) + Câmbio!`);
+      if (updatedCount > 0 && failedTickers.length === 0) {
+        showToast(`Cotações atualizadas para todos os ${updatedCount} ativos (B3 & Exterior) + Câmbio!`);
+      } else if (updatedCount > 0) {
+        showToast(`Atualizados ${updatedCount} ativo(s). Falha em: ${failedTickers.join(', ')}.`);
       } else {
-        showToast('Não foi possível obter cotações online agora. Você pode editar manualmente na tabela.', true);
+        showToast(
+          fxOk
+            ? 'Câmbio atualizado, mas as bolsas bloquearam a consulta agora. Edite manualmente na tabela.'
+            : 'Não foi possível obter cotações online agora. Você pode editar manualmente na tabela.',
+          true
+        );
       }
     }
 
@@ -2015,7 +2172,9 @@
       });
 
       const orderedTx = [...state.transactions].sort((a, b) => {
-        const dCmp = String(a.data_operacao || '').localeCompare(String(b.data_operacao || ''));
+        const dA = normalizeDateToISO(a.data_operacao);
+        const dB = normalizeDateToISO(b.data_operacao);
+        const dCmp = dA.localeCompare(dB);
         if (dCmp !== 0) return dCmp;
         return String(a.id).localeCompare(String(b.id));
       });
@@ -2209,7 +2368,7 @@
         const fx = getAssetFxRate(assetLookup[d.ativo_id]);
         return s + (Number(d.valor_liquido || 0) * fx);
       }, 0);
-      const avgMonthlyIncome = totalDividendsBRL / Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7))).size);
+      const avgMonthlyIncome = totalDividendsBRL / Math.max(1, new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size);
       const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividendsBRL) / totalCost) * 100 : 0;
 
       document.getElementById('kpi-total-patrimony').textContent = fmtBRL(totalPatrimony);
@@ -2226,7 +2385,6 @@
       document.getElementById('kpi-avg-income').textContent = fmtBRL(avgMonthlyIncome);
       document.getElementById('kpi-total-return').textContent = fmtPct(totalReturnPct);
 
-      // Tabela de posições
       const activePositions = positions.filter(p => p.quantidade > 0 || overviewClassFilter === 'Todos');
       const filtered = overviewClassFilter === 'Todos'
         ? activePositions
@@ -2267,7 +2425,7 @@
                 <td class="py-3 px-4 text-right">
                   <div class="inline-flex items-center justify-end gap-1">
                     <span class="text-[11px] font-semibold text-slate-400">${curSym}</span>
-                    <input type="text" inputmode="decimal" autocomplete="off" data-lpignore="true" value="${Number(p.cotacao_atual || 0).toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value.replace(',', '.'))" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
+                    <input type="text" inputmode="decimal" name="quote_edit_${p.id}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" value="${Number(p.cotacao_atual || 0).toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value.replace(',', '.'))" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
                   </div>
                 </td>
                 <td class="py-3 px-4 text-right">
@@ -2462,7 +2620,7 @@
       const prev = sel.value || 'Todos';
       const distinctYm = [...new Set(
         (isoDates || [])
-          .map(d => String(d || '').slice(0, 7))
+          .map(d => normalizeDateToISO(d).slice(0, 7))
           .filter(ym => /^\d{4}-\d{2}$/.test(ym))
       )].sort((a, b) => b.localeCompare(a));
 
@@ -2485,7 +2643,7 @@
       const curYear = new Date().getFullYear();
       const yearsSet = new Set([curYear - 2, curYear - 1, curYear, curYear + 1]);
       state.transactions.forEach(t => {
-        const y = parseInt(String(t.data_operacao || '').slice(0, 4), 10);
+        const y = parseInt(normalizeDateToISO(t.data_operacao).slice(0, 4), 10);
         if (!isNaN(y)) yearsSet.add(y);
       });
       const sortedYears = [...yearsSet].sort((a, b) => b - a);
@@ -2588,6 +2746,8 @@
 
     async function handleAddAsset(event) {
       event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
       const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
       const classe = document.getElementById('ast-class')?.value || 'Ações';
       const moeda = document.getElementById('ast-currency')?.value || inferCurrencyFromTicker(ticker);
@@ -2613,20 +2773,7 @@
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const { data, error } = await supabaseClient
-            .from('ativos')
-            .insert([{
-              user_id: currentUser.id,
-              ticker: newAsset.ticker,
-              nome: newAsset.nome,
-              classe: newAsset.classe,
-              cnpj: newAsset.cnpj,
-              cotacao_atual: newAsset.cotacao_atual,
-              peso_alvo: newAsset.peso_alvo
-            }])
-            .select()
-            .single();
-          if (error) throw error;
+          const data = await insertAssetToSupabase(newAsset);
           if (data) newAsset.id = data.id;
         } catch (err) {
           showToast('Erro ao salvar ativo no Supabase: ' + (err.message || ''), true);
@@ -2729,6 +2876,8 @@
 
     async function handleSaveTransaction(event) {
       event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
       const editId = (document.getElementById('tx-edit-id')?.value || '').trim();
       const ativoId = document.getElementById('tx-asset')?.value;
       const tipo = document.getElementById('tx-type')?.value || 'Compra';
@@ -2937,13 +3086,14 @@
 
       const filtered = enriched
         .filter(tx => {
-          const okPeriod = fltPeriod === 'Todos' || String(tx.data_operacao || '').startsWith(fltPeriod);
+          const iso = normalizeDateToISO(tx.data_operacao);
+          const okPeriod = fltPeriod === 'Todos' || iso.startsWith(fltPeriod);
           const okAsset = fltAsset === 'Todos' || tx.ativo_id === fltAsset;
           const okClass = fltClass === 'Todos' || tx.classe === fltClass;
           const okType = fltType === 'Todos' || tx.tipo === fltType;
           return okPeriod && okAsset && okClass && okType;
         })
-        .sort((a, b) => String(b.data_operacao || '').localeCompare(String(a.data_operacao || '')));
+        .sort((a, b) => normalizeDateToISO(b.data_operacao).localeCompare(normalizeDateToISO(a.data_operacao)));
 
       document.getElementById('tx-count-badge').textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
 
@@ -3011,6 +3161,8 @@
     // =========================================================================
     async function handleAddDividend(event) {
       event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
       const ativoId = document.getElementById('div-asset')?.value;
       const tipo = document.getElementById('div-type')?.value || 'Dividendo';
       const dataBrRaw = document.getElementById('div-date')?.value;
@@ -3112,14 +3264,15 @@
           return { ...d, ticker: ast.ticker, classe: ast.classe, moeda, valBRL: Number(d.valor_liquido || 0) * fx };
         })
         .filter(d => {
-          const okPeriod = fltPeriod === 'Todos' || String(d.data_pagamento || '').startsWith(fltPeriod);
+          const iso = normalizeDateToISO(d.data_pagamento);
+          const okPeriod = fltPeriod === 'Todos' || iso.startsWith(fltPeriod);
           const okAsset = fltAsset === 'Todos' || d.ativo_id === fltAsset;
           return okPeriod && okAsset;
         })
-        .sort((a, b) => String(b.data_pagamento || '').localeCompare(String(a.data_pagamento || '')));
+        .sort((a, b) => normalizeDateToISO(b.data_pagamento).localeCompare(normalizeDateToISO(a.data_pagamento)));
 
       const totalDivBRL = rows.reduce((s, d) => s + d.valBRL, 0);
-      const distinctMonths = new Set(rows.map(d => String(d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size || 1;
+      const distinctMonths = new Set(rows.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size || 1;
       const avgMonthly = totalDivBRL / distinctMonths;
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
       const yoc = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
@@ -3185,8 +3338,7 @@
         lines.push(`${code};${p.classe};${p.moeda};${p.ticker};${p.nome};${p.cnpj || ''};${p.quantidade};${p.precoMedio.toFixed(2).replace('.', ',')};${p.custoTotal.toFixed(2).replace('.', ',')}`);
       });
 
-      const blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -3212,7 +3364,7 @@
       const simMap = {};
       state.assets.forEach(a => { simMap[a.id] = { qty: 0, cost: 0, pm: 0 }; });
 
-      const orderedTx = [...state.transactions].sort((a, b) => String(a.data_operacao || '').localeCompare(String(b.data_operacao || '')));
+      const orderedTx = [...state.transactions].sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
       orderedTx.forEach(tx => {
         const s = simMap[tx.ativo_id];
         const meta = txMetaById[tx.id];
@@ -3222,7 +3374,7 @@
         const qty = Number(tx.quantidade || 0);
         const unit = Number(tx.valor_unitario || 0) * fx;
         const fees = Number(tx.taxas || 0) * fx;
-        const inMonth = String(tx.data_operacao || '').startsWith(period);
+        const inMonth = normalizeDateToISO(tx.data_operacao).startsWith(period);
 
         if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
           s.qty += qty;
@@ -3418,8 +3570,8 @@
 
     function buildMonthlyTimeline(monthsCount = 6) {
       const allDates = [
-        ...state.transactions.map(t => String(t.data_operacao || '').slice(0, 7)),
-        ...state.dividends.map(d => String(d.data_pagamento || '').slice(0, 7))
+        ...state.transactions.map(t => normalizeDateToISO(t.data_operacao).slice(0, 7)),
+        ...state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7))
       ].filter(ym => /^\d{4}-\d{2}$/.test(ym)).sort();
 
       let endYm = new Date().toISOString().slice(0, 7);
@@ -3444,8 +3596,8 @@
       state.assets.forEach(a => { simMap[a.id] = { qty: 0, cost: 0, pm: 0 }; });
 
       const orderedTx = [...state.transactions]
-        .filter(t => String(t.data_operacao || '') <= endOfMonth)
-        .sort((a, b) => String(a.data_operacao || '').localeCompare(String(b.data_operacao || '')));
+        .filter(t => normalizeDateToISO(t.data_operacao) <= endOfMonth)
+        .sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
 
       orderedTx.forEach(tx => {
         const s = simMap[tx.ativo_id];
@@ -3593,7 +3745,7 @@
         }
       }
 
-      // 3. Proventos Mensais: Ações/ETFs vs FIIs (100% valores reais convertidos p/ BRL)
+      // 3. Proventos Mensais: Ações/ETFs vs FIIs
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
         if (charts.dividends) charts.dividends.destroy();
@@ -3602,7 +3754,8 @@
         const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
 
         const visibleDividends = state.dividends.filter(d => {
-          const okPeriod = fltPeriod === 'Todos' || String(d.data_pagamento || '').startsWith(fltPeriod);
+          const iso = normalizeDateToISO(d.data_pagamento);
+          const okPeriod = fltPeriod === 'Todos' || iso.startsWith(fltPeriod);
           const okAsset = fltAsset === 'Todos' || d.ativo_id === fltAsset;
           return okPeriod && okAsset;
         });
@@ -3615,7 +3768,7 @@
         const acoesSeries = months.map(m => {
           const sum = visibleDividends
             .filter(d => {
-              if (!String(d.data_pagamento || '').startsWith(m)) return false;
+              if (!normalizeDateToISO(d.data_pagamento).startsWith(m)) return false;
               const cls = assetLookup[d.ativo_id]?.classe;
               return cls === 'Ações' || cls === 'ETF';
             })
@@ -3626,7 +3779,7 @@
         const fiisSeries = months.map(m => {
           const sum = visibleDividends
             .filter(d => {
-              if (!String(d.data_pagamento || '').startsWith(m)) return false;
+              if (!normalizeDateToISO(d.data_pagamento).startsWith(m)) return false;
               const cls = assetLookup[d.ativo_id]?.classe;
               return cls === 'FIIs';
             })
@@ -3699,7 +3852,7 @@
       loadSavedSupabaseConfig();
       renderAll();
 
-      // Atualiza câmbio USD/BRL em segundo plano ao abrir
+      // Atualiza câmbio USD/BRL e EUR/BRL em segundo plano ao abrir
       fetchExchangeRates(true).then(() => renderAll());
     });
   </script>
