@@ -35,8 +35,10 @@
   </script>
 
   <style>
+    /* Números tabulares para alinhamento financeiro preciso */
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
+    /* Layout explícito Desktop (>= 900px) vs Mobile (< 900px) */
     .app-shell {
       display: flex;
       min-height: 100vh;
@@ -87,6 +89,7 @@
       }
     }
 
+    /* Controle explícito de exibição das abas */
     .tab-panel {
       display: none;
     }
@@ -122,7 +125,7 @@
 
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 transition-colors duration-150">
 
-  <!-- Toast Flutuante -->
+  <!-- Toast Flutuante (Sem alert/confirm) -->
   <div id="toast" role="status" aria-live="polite" class="no-print fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-xl bg-slate-900 dark:bg-slate-800 border border-emerald-500/40 text-white px-4 py-3 shadow-2xl flex items-center gap-3">
     <div id="toast-icon" class="h-8 w-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
@@ -171,6 +174,7 @@
       </div>
 
       <div class="p-6 space-y-5">
+        <!-- Configuração URL + Anon Key -->
         <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Credenciais do Projeto</span>
@@ -197,6 +201,7 @@
           </div>
         </div>
 
+        <!-- Login / Cadastro Supabase Auth -->
         <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Conta do Investidor (Auth)</span>
@@ -232,6 +237,7 @@
           </div>
         </div>
 
+        <!-- Seed de Dados Exemplo -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
           <span class="text-xs text-slate-500 dark:text-slate-400">Precisa popular carteira com ativos brasileiros de exemplo?</span>
           <button type="button" onclick="seedSamplePortfolio()" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
@@ -242,7 +248,7 @@
     </div>
   </div>
 
-  <!-- SHELL PRINCIPAL -->
+  <!-- SHELL PRINCIPAL (SIDEBAR FIXA 250PX NO DESKTOP + WORKSPACE FLUIDO) -->
   <div class="app-shell">
 
     <!-- SIDEBAR DESKTOP (>= 900px) -->
@@ -300,7 +306,7 @@
     <!-- WORKSPACE PRINCIPAL -->
     <div class="main-workspace">
 
-      <!-- HEADER MOBILE (< 900px) -->
+      <!-- HEADER MOBILE (< 900px) COM HAMBÚRGUER -->
       <div class="mobile-only-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div class="px-4 py-3 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -323,6 +329,7 @@
           </div>
         </div>
 
+        <!-- Drawer Mobile Retrátil (Oculto por padrão) -->
         <div id="mobile-drawer" class="mobile-drawer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-925 px-3 py-2.5 space-y-1">
           <button type="button" data-tab="overview" onclick="switchTab('overview'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 cursor-pointer text-left">Visão Geral</button>
           <button type="button" data-tab="rebalance" onclick="switchTab('rebalance'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Rebalanceamento</button>
@@ -341,26 +348,31 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <!-- Status Supabase / Modo -->
             <button type="button" onclick="openSupabaseModal()" id="sb-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
               <span id="sb-status-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
               <span id="sb-status-text">Modo Demo Local</span>
             </button>
 
+            <!-- Atualizar Cotações B3 (Brapi) -->
             <button type="button" onclick="fetchBrapiQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações de Ações e FIIs via Brapi">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
               <span>Cotações B3</span>
             </button>
 
+            <!-- Ocultar Valores -->
             <button type="button" onclick="togglePrivacy()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
               <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
               <span id="privacy-btn-label">Ocultar Valores</span>
             </button>
 
+            <!-- Tema Escuro / Claro -->
             <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer" title="Alternar Tema">
               <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
               <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </button>
 
+            <!-- Botão Sair (quando autenticado no Supabase) -->
             <button type="button" id="topbar-logout-btn" onclick="handleAuthSignOut()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
               Sair
             </button>
@@ -376,6 +388,7 @@
         <!-- ============================================================ -->
         <section id="view-overview" class="tab-panel active space-y-6">
 
+          <!-- 5 KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 tabular-nums">
             <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Patrimônio Total</span>
@@ -414,6 +427,7 @@
             </div>
           </div>
 
+          <!-- Gráficos: Evolução Patrimonial + Alocação por Classe -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -443,6 +457,7 @@
             </div>
           </div>
 
+          <!-- Tabela Filtrável de Posições -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -476,6 +491,7 @@
             </div>
           </div>
 
+          <!-- Simulador de Marcação a Mercado (Tesouro Direto) -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -621,24 +637,20 @@
               </form>
             </div>
 
-            <!-- Registrar ou Editar Operação / Evento Corporativo -->
-            <div id="tx-form-card" class="xl:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm transition-colors">
+            <!-- Registrar Operação / Evento Corporativo -->
+            <div class="xl:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                 <div>
                   <div class="flex items-center gap-2">
                     <h3 id="tx-form-title" class="font-bold text-sm sm:text-base">Lançar Operação & Calcular Preço Médio</h3>
-                    <span id="tx-editing-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-bold">Modo Edição</span>
+                    <span id="tx-edit-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-bold">Modo Edição</span>
                   </div>
                   <p class="text-xs text-slate-500 dark:text-slate-400">Compras e bonificações somam custo; vendas mantêm PM; amortizações abatem custo</p>
                 </div>
-                <button type="button" id="tx-cancel-edit-btn" onclick="cancelEditTransaction()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-500 text-xs font-semibold transition cursor-pointer">
-                  Cancelar Edição
-                </button>
               </div>
 
               <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input type="hidden" id="tx-edit-id" value="" />
-
                 <div>
                   <label for="tx-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                   <select id="tx-asset" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
@@ -682,8 +694,11 @@
                 </div>
 
                 <div class="sm:col-span-2 flex items-end gap-2">
-                  <button type="submit" id="tx-submit-btn" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/20 transition cursor-pointer">
+                  <button type="submit" id="tx-submit-btn" class="flex-1 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/20 transition cursor-pointer">
                     + Registrar Operação & Recalcular PM
+                  </button>
+                  <button type="button" id="tx-cancel-edit-btn" onclick="cancelEditTransaction()" class="hidden py-2 px-3.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition cursor-pointer">
+                    Cancelar
                   </button>
                 </div>
               </form>
@@ -696,35 +711,16 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-bold text-base">Histórico de Lançamentos</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por mês/ano, ativo, classe ou tipo e edite qualquer lançamento</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por ativo, classe ou tipo de operação</p>
                 </div>
                 <span id="tx-count-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">0 registros</span>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
-                  <label for="flt-tx-month" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês</label>
-                  <select id="flt-tx-month" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                  <label for="flt-tx-period" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês / Ano</label>
+                  <select id="flt-tx-period" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
                     <option value="Todos">Todos os meses</option>
-                    <option value="01">Janeiro</option>
-                    <option value="02">Fevereiro</option>
-                    <option value="03">Março</option>
-                    <option value="04">Abril</option>
-                    <option value="05">Maio</option>
-                    <option value="06">Junho</option>
-                    <option value="07">Julho</option>
-                    <option value="08">Agosto</option>
-                    <option value="09">Setembro</option>
-                    <option value="10">Outubro</option>
-                    <option value="11">Novembro</option>
-                    <option value="12">Dezembro</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="flt-tx-year" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ano</label>
-                  <select id="flt-tx-year" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
-                    <option value="Todos">Todos os anos</option>
                   </select>
                 </div>
 
@@ -797,7 +793,7 @@
                     <th class="py-3 px-4 font-semibold text-right">Preço / Fator</th>
                     <th class="py-3 px-4 font-semibold text-right">Taxas</th>
                     <th class="py-3 px-4 font-semibold text-right">PM Pós-Op.</th>
-                    <th class="py-3 px-5 font-semibold text-center">Ações</th>
+                    <th class="py-3 px-5 font-semibold text-center">Ação</th>
                   </tr>
                 </thead>
                 <tbody id="tx-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
@@ -813,21 +809,21 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Acumulado (Filtro)</span>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Acumulado</span>
               <div id="div-kpi-total" class="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
               <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Dividendos, JCP líquido e FIIs</p>
             </div>
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Média Mensal</span>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Média Mensal (12m)</span>
               <div id="div-kpi-avg" class="mt-1.5 text-2xl font-extrabold text-blue-600 dark:text-blue-400">R$ 0,00</div>
-              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Média por mês com recebimento</p>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Fluxo mensal estimado</p>
             </div>
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Yield on Cost (YoC Est.)</span>
               <div id="div-kpi-yoc" class="mt-1.5 text-2xl font-extrabold text-purple-500">0,00%</div>
-              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Proventos anualizados / Custo aplicado</p>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Proventos 12m / Custo aplicado</p>
             </div>
           </div>
 
@@ -835,8 +831,8 @@
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="font-bold text-base">Proventos Mensais: Ações vs. FIIs (Dados Reais)</h3>
-                <p id="div-chart-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Soma exata dos proventos lançados por mês em português</p>
+                <h3 class="font-bold text-base">Proventos Mensais: Ações vs. FIIs</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Evolução comparativa de dividendos/JCP e rendimentos imobiliários</p>
               </div>
               <div class="flex items-center gap-4 text-xs">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ações (Dividendo/JCP)</span>
@@ -889,54 +885,18 @@
             </form>
           </div>
 
-          <!-- Tabela de Proventos com Filtro Mês/Ano em Português e Ativo -->
+          <!-- Tabela de Proventos com Filtro por Ativo -->
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-200 dark:border-slate-800 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="font-bold text-base">Histórico de Proventos</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por mês, ano ou ativo para consultar recebimentos e atualizar o gráfico</p>
-                </div>
-                <span id="div-count-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">0 registros</span>
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-base">Histórico de Proventos</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por mês/ano ou ativo para consultar pagamentos reais</p>
               </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label for="flt-div-month" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês</label>
-                  <select id="flt-div-month" onchange="onDividendsFilterChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
-                    <option value="Todos">Todos os meses</option>
-                    <option value="01">Janeiro</option>
-                    <option value="02">Fevereiro</option>
-                    <option value="03">Março</option>
-                    <option value="04">Abril</option>
-                    <option value="05">Maio</option>
-                    <option value="06">Junho</option>
-                    <option value="07">Julho</option>
-                    <option value="08">Agosto</option>
-                    <option value="09">Setembro</option>
-                    <option value="10">Outubro</option>
-                    <option value="11">Novembro</option>
-                    <option value="12">Dezembro</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="flt-div-year" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ano</label>
-                  <select id="flt-div-year" onchange="onDividendsFilterChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
-                    <option value="Todos">Todos os anos</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="flt-div-asset" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
-                  <select id="flt-div-asset" onchange="onDividendsFilterChange()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
-                </div>
-
-                <div class="flex items-end">
-                  <button type="button" onclick="clearDividendFilters()" class="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
-                    Limpar Filtros
-                  </button>
-                </div>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <select id="flt-div-period" onchange="renderDividends()" class="w-full sm:w-44 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                  <option value="Todos">Todos os meses</option>
+                </select>
+                <select id="flt-div-asset" onchange="renderDividends()" class="w-full sm:w-48 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
               </div>
             </div>
 
@@ -963,30 +923,29 @@
         <!-- ============================================================ -->
         <section id="view-ir" class="tab-panel space-y-6">
 
-          <!-- Controles de Competência em Português (Mês + Ano) e Exportação -->
+          <!-- Controles de Competência e Exportação -->
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-wrap items-end justify-between gap-4">
             <div class="flex flex-wrap items-end gap-3">
               <div>
-                <label for="ir-month" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês de Apuração DARF</label>
-                <select id="ir-month" onchange="renderIR()" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
-                  <option value="01">Janeiro</option>
-                  <option value="02">Fevereiro</option>
-                  <option value="03">Março</option>
-                  <option value="04">Abril</option>
-                  <option value="05">Maio</option>
-                  <option value="06">Junho</option>
-                  <option value="07">Julho</option>
-                  <option value="08">Agosto</option>
-                  <option value="09">Setembro</option>
-                  <option value="10">Outubro</option>
-                  <option value="11">Novembro</option>
-                  <option value="12" selected>Dezembro</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="ir-year" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ano</label>
-                <select id="ir-year" onchange="renderIR()" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500 tabular-nums"></select>
+                <label class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês / Ano Apuração DARF</label>
+                <div class="flex items-center gap-1.5">
+                  <select id="ir-month" onchange="syncIrPeriodFromSelects()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                    <option value="01">Janeiro</option>
+                    <option value="02">Fevereiro</option>
+                    <option value="03">Março</option>
+                    <option value="04">Abril</option>
+                    <option value="05">Maio</option>
+                    <option value="06">Junho</option>
+                    <option value="07">Julho</option>
+                    <option value="08">Agosto</option>
+                    <option value="09">Setembro</option>
+                    <option value="10">Outubro</option>
+                    <option value="11">Novembro</option>
+                    <option value="12" selected>Dezembro</option>
+                  </select>
+                  <select id="ir-year" onchange="syncIrPeriodFromSelects()" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500 tabular-nums"></select>
+                  <input type="hidden" id="ir-period" value="2026-12" />
+                </div>
               </div>
 
               <div>
@@ -1047,14 +1006,15 @@
     let isDemoMode = true;
     let isPrivate = false;
     let overviewClassFilter = 'Todos';
-    let editingTransactionId = null;
 
+    // Estado de dados (sincronizado com Supabase quando autenticado, ou em memória/demo)
     let state = {
       assets: [],
       transactions: [],
       dividends: []
     };
 
+    // Parâmetros de Marcação a Mercado do Tesouro Direto
     const defaultMtmItems = [
       { ticker: 'TESOURO IPCA+ 2035', label: 'Tesouro IPCA+ 2035', contracted: 6.15, market: 6.68, years: 8.5, basePrice: 2450.00 },
       { ticker: 'TESOURO SELIC 2029', label: 'Tesouro Selic 2029', contracted: 0.14, market: 0.11, years: 2.3, basePrice: 15820.00 }
@@ -1068,27 +1028,6 @@
       'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
-
-    const PT_BR_MONTHS_SHORT = [
-      'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-      'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
-    ];
-
-    function formatYearMonthPT(ym) {
-      if (!ym || ym.length < 7) return ym || '';
-      const [y, m] = ym.split('-');
-      const idx = parseInt(m, 10) - 1;
-      const mName = PT_BR_MONTHS_SHORT[idx] || m;
-      return `${mName}/${y}`;
-    }
-
-    function formatYearMonthFullPT(ym) {
-      if (!ym || ym.length < 7) return ym || '';
-      const [y, m] = ym.split('-');
-      const idx = parseInt(m, 10) - 1;
-      const mName = PT_BR_MONTHS[idx] || m;
-      return `${mName} de ${y}`;
-    }
 
     let activeBrCalInputId = null;
     let brCalViewYear = new Date().getFullYear();
@@ -1912,8 +1851,7 @@
       const pnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
 
       const totalDividends = state.dividends.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
-      const distinctMonths = Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size);
-      const avgMonthlyIncome = totalDividends / distinctMonths;
+      const avgMonthlyIncome = totalDividends / Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7))).size);
       const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividends) / totalCost) * 100 : 0;
 
       document.getElementById('kpi-total-patrimony').textContent = fmtBRL(totalPatrimony);
@@ -1930,6 +1868,7 @@
       document.getElementById('kpi-avg-income').textContent = fmtBRL(avgMonthlyIncome);
       document.getElementById('kpi-total-return').textContent = fmtPct(totalReturnPct);
 
+      // Tabela de posições
       const activePositions = positions.filter(p => p.quantidade > 0 || overviewClassFilter === 'Todos');
       const filtered = overviewClassFilter === 'Todos'
         ? activePositions
@@ -2131,45 +2070,79 @@
     }
 
     // =========================================================================
-    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS, EDIÇÃO & PREÇO MÉDIO
+    // 8.1 HELPERS DE PERÍODO MÊS/ANO EM PORTUGUÊS (PT-BR)
     // =========================================================================
-    function populateYearFilterOptions() {
-      const yearsSet = new Set([String(new Date().getFullYear())]);
-      state.transactions.forEach(t => {
-        const y = String(t.data_operacao || '').slice(0, 4);
-        if (y.length === 4) yearsSet.add(y);
-      });
-      state.dividends.forEach(d => {
-        const y = String(d.data_pagamento || '').slice(0, 4);
-        if (y.length === 4) yearsSet.add(y);
-      });
+    const PT_BR_SHORT_MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-      const sortedYears = [...yearsSet].sort((a, b) => b.localeCompare(a));
-      const yearsOptionsHtml = `<option value="Todos">Todos os anos</option>` +
-        sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+    function formatYearMonthPT(ym) {
+      if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '';
+      const [yyyy, mm] = ym.split('-');
+      const idx = parseInt(mm, 10) - 1;
+      const label = PT_BR_SHORT_MONTHS[idx] || mm;
+      return `${label}/${yyyy}`;
+    }
 
-      const fltTxYear = document.getElementById('flt-tx-year');
-      if (fltTxYear) {
-        const prev = fltTxYear.value || 'Todos';
-        fltTxYear.innerHTML = yearsOptionsHtml;
-        if ([...fltTxYear.options].some(o => o.value === prev)) fltTxYear.value = prev;
-      }
+    function populatePeriodDropdown(selectId, isoDates) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const prev = sel.value || 'Todos';
+      const distinctYm = [...new Set(
+        (isoDates || [])
+          .map(d => String(d || '').slice(0, 7))
+          .filter(ym => /^\d{4}-\d{2}$/.test(ym))
+      )].sort((a, b) => b.localeCompare(a));
 
-      const fltDivYear = document.getElementById('flt-div-year');
-      if (fltDivYear) {
-        const prev = fltDivYear.value || 'Todos';
-        fltDivYear.innerHTML = yearsOptionsHtml;
-        if ([...fltDivYear.options].some(o => o.value === prev)) fltDivYear.value = prev;
-      }
+      sel.innerHTML = `<option value="Todos">Todos os meses</option>` +
+        distinctYm.map(ym => `<option value="${ym}">${formatYearMonthPT(ym)}</option>`).join('');
 
-      const irYear = document.getElementById('ir-year');
-      if (irYear) {
-        const prev = irYear.value || String(new Date().getFullYear());
-        irYear.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
-        if ([...irYear.options].some(o => o.value === prev)) irYear.value = prev;
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = 'Todos';
       }
     }
 
+    function initIrPeriodControls() {
+      const yearSel = document.getElementById('ir-year');
+      const monthSel = document.getElementById('ir-month');
+      const hiddenPeriod = document.getElementById('ir-period');
+      if (!yearSel || !monthSel || !hiddenPeriod) return;
+
+      const curYear = new Date().getFullYear();
+      const yearsSet = new Set([curYear - 2, curYear - 1, curYear, curYear + 1]);
+      state.transactions.forEach(t => {
+        const y = parseInt(String(t.data_operacao || '').slice(0, 4), 10);
+        if (!isNaN(y)) yearsSet.add(y);
+      });
+      const sortedYears = [...yearsSet].sort((a, b) => b - a);
+      const prevYear = yearSel.value || String(curYear);
+
+      yearSel.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+      yearSel.value = sortedYears.map(String).includes(prevYear) ? prevYear : String(curYear);
+
+      if (!hiddenPeriod.value || !/^\d{4}-\d{2}$/.test(hiddenPeriod.value)) {
+        const nowMm = String(new Date().getMonth() + 1).padStart(2, '0');
+        monthSel.value = nowMm;
+        hiddenPeriod.value = `${yearSel.value}-${nowMm}`;
+      } else {
+        const [y, m] = hiddenPeriod.value.split('-');
+        if ([...yearSel.options].some(o => o.value === y)) yearSel.value = y;
+        if ([...monthSel.options].some(o => o.value === m)) monthSel.value = m;
+        hiddenPeriod.value = `${yearSel.value}-${monthSel.value}`;
+      }
+    }
+
+    function syncIrPeriodFromSelects() {
+      const m = document.getElementById('ir-month')?.value || '12';
+      const y = document.getElementById('ir-year')?.value || String(new Date().getFullYear());
+      const hidden = document.getElementById('ir-period');
+      if (hidden) hidden.value = `${y}-${m}`;
+      renderIR();
+    }
+
+    // =========================================================================
+    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (COM EDIÇÃO)
+    // =========================================================================
     function populateAssetSelects() {
       const txAssetSelect = document.getElementById('tx-asset');
       const divAssetSelect = document.getElementById('div-asset');
@@ -2205,8 +2178,6 @@
           state.assets.map(a => `<option value="${a.id}">${a.ticker}</option>`).join('');
         if ([...fltDivAsset.options].some(o => o.value === prev)) fltDivAsset.value = prev;
       }
-
-      populateYearFilterOptions();
     }
 
     async function handleAddAsset(event) {
@@ -2262,60 +2233,83 @@
     }
 
     function startEditTransaction(txId) {
-      const tx = state.transactions.find(t => t.id === txId);
-      if (!tx) return;
-
-      editingTransactionId = tx.id;
-      document.getElementById('tx-edit-id').value = tx.id;
-      document.getElementById('tx-asset').value = tx.ativo_id;
-      document.getElementById('tx-type').value = tx.tipo;
-      document.getElementById('tx-date').value = formatISOToBR(tx.data_operacao);
-      document.getElementById('tx-qty').value = tx.quantidade;
-      document.getElementById('tx-price').value = tx.valor_unitario;
-      document.getElementById('tx-fees').value = Number(tx.taxas || 0).toFixed(2);
-
-      document.getElementById('tx-form-title').textContent = 'Editar Lançamento Selecionado';
-      document.getElementById('tx-editing-badge').classList.remove('hidden');
-      document.getElementById('tx-cancel-edit-btn').classList.remove('hidden');
-
-      const submitBtn = document.getElementById('tx-submit-btn');
-      submitBtn.textContent = 'Salvar Alterações & Recalcular PM';
-      submitBtn.className = 'w-full py-2 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs shadow-md shadow-amber-600/20 transition cursor-pointer';
-
-      const card = document.getElementById('tx-form-card');
-      if (card) {
-        card.classList.add('border-amber-500/60', 'dark:border-amber-500/50');
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const tx = state.transactions.find(t => String(t.id) === String(txId));
+      if (!tx) {
+        showToast('Lançamento não encontrado para edição.', true);
+        return;
       }
-      renderTransactions();
+
+      populateAssetSelects();
+
+      const editIdEl = document.getElementById('tx-edit-id');
+      const assetEl = document.getElementById('tx-asset');
+      const typeEl = document.getElementById('tx-type');
+      const dateEl = document.getElementById('tx-date');
+      const qtyEl = document.getElementById('tx-qty');
+      const priceEl = document.getElementById('tx-price');
+      const feesEl = document.getElementById('tx-fees');
+
+      if (editIdEl) editIdEl.value = String(tx.id);
+      if (assetEl) assetEl.value = tx.ativo_id;
+      if (typeEl) typeEl.value = tx.tipo || 'Compra';
+      if (dateEl) dateEl.value = formatISOToBR(tx.data_operacao);
+      if (qtyEl) qtyEl.value = Number(tx.quantidade || 0);
+      if (priceEl) priceEl.value = Number(tx.valor_unitario || 0);
+      if (feesEl) feesEl.value = Number(tx.taxas || 0).toFixed(2);
+
+      const titleEl = document.getElementById('tx-form-title');
+      const badgeEl = document.getElementById('tx-edit-badge');
+      const submitBtn = document.getElementById('tx-submit-btn');
+      const cancelBtn = document.getElementById('tx-cancel-edit-btn');
+
+      if (titleEl) titleEl.textContent = 'Editar Operação & Recalcular Preço Médio';
+      if (badgeEl) badgeEl.classList.remove('hidden');
+      if (submitBtn) {
+        submitBtn.textContent = '✓ Salvar Alterações & Recalcular PM';
+        submitBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+        submitBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+      }
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+      const formEl = document.getElementById('tx-form');
+      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Editando lançamento. Altere os campos e clique em Salvar Alterações.');
     }
 
     function cancelEditTransaction() {
-      editingTransactionId = null;
-      const editInput = document.getElementById('tx-edit-id');
-      if (editInput) editInput.value = '';
-
-      document.getElementById('tx-qty').value = '';
-      document.getElementById('tx-price').value = '';
-      document.getElementById('tx-fees').value = '0.00';
+      const editIdEl = document.getElementById('tx-edit-id');
+      if (editIdEl) editIdEl.value = '';
 
       const now = new Date();
-      const todayBR = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-      document.getElementById('tx-date').value = todayBR;
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
 
-      document.getElementById('tx-form-title').textContent = 'Lançar Operação & Calcular Preço Médio';
-      document.getElementById('tx-editing-badge').classList.add('hidden');
-      document.getElementById('tx-cancel-edit-btn').classList.add('hidden');
+      const dateEl = document.getElementById('tx-date');
+      const qtyEl = document.getElementById('tx-qty');
+      const priceEl = document.getElementById('tx-price');
+      const feesEl = document.getElementById('tx-fees');
+      const typeEl = document.getElementById('tx-type');
 
+      if (typeEl) typeEl.value = 'Compra';
+      if (dateEl) dateEl.value = `${dd}/${mm}/${yyyy}`;
+      if (qtyEl) qtyEl.value = '';
+      if (priceEl) priceEl.value = '';
+      if (feesEl) feesEl.value = '0.00';
+
+      const titleEl = document.getElementById('tx-form-title');
+      const badgeEl = document.getElementById('tx-edit-badge');
       const submitBtn = document.getElementById('tx-submit-btn');
-      submitBtn.textContent = '+ Registrar Operação & Recalcular PM';
-      submitBtn.className = 'w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/20 transition cursor-pointer';
+      const cancelBtn = document.getElementById('tx-cancel-edit-btn');
 
-      const card = document.getElementById('tx-form-card');
-      if (card) {
-        card.classList.remove('border-amber-500/60', 'dark:border-amber-500/50');
+      if (titleEl) titleEl.textContent = 'Lançar Operação & Calcular Preço Médio';
+      if (badgeEl) badgeEl.classList.add('hidden');
+      if (submitBtn) {
+        submitBtn.textContent = '+ Registrar Operação & Recalcular PM';
+        submitBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+        submitBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
       }
-      renderTransactions();
+      if (cancelBtn) cancelBtn.classList.add('hidden');
     }
 
     async function handleSaveTransaction(event) {
@@ -2343,9 +2337,9 @@
       const feesVal = isNaN(fees) ? 0 : fees;
       const total = Number(((qty * unitVal) + feesVal).toFixed(2));
 
-      // MODO EDIÇÃO DE LANÇAMENTO EXISTENTE
+      // Fluxo de Atualização (Edição)
       if (editId) {
-        const idx = state.transactions.findIndex(t => t.id === editId);
+        const idx = state.transactions.findIndex(t => String(t.id) === editId);
         if (idx === -1) {
           cancelEditTransaction();
           return;
@@ -2366,37 +2360,41 @@
 
         if (supabaseClient && currentUser && !isDemoMode) {
           try {
+            const payload = {
+              ativo_id: updatedTx.ativo_id,
+              data_operacao: updatedTx.data_operacao,
+              tipo: updatedTx.tipo,
+              quantidade: updatedTx.quantidade,
+              valor_unitario: updatedTx.valor_unitario,
+              valor_total: updatedTx.valor_total,
+              taxas: updatedTx.taxas
+            };
+
             let { error } = await supabaseClient
               .from('operacoes')
-              .update({
-                ativo_id: updatedTx.ativo_id,
-                data_operacao: updatedTx.data_operacao,
-                tipo: updatedTx.tipo,
-                quantidade: updatedTx.quantidade,
-                valor_unitario: updatedTx.valor_unitario,
-                valor_total: updatedTx.valor_total,
-                taxas: updatedTx.taxas
-              })
+              .update(payload)
               .eq('id', editId);
 
             if (error && /column .* does not exist/i.test(error.message || '')) {
+              const fallbackPayload = {
+                ativo_id: updatedTx.ativo_id,
+                data_operacao: updatedTx.data_operacao,
+                data: updatedTx.data,
+                tipo: updatedTx.tipo,
+                quantidade: updatedTx.quantidade,
+                preco: updatedTx.preco,
+                taxas: updatedTx.taxas
+              };
               const retry = await supabaseClient
                 .from('operacoes')
-                .update({
-                  ativo_id: updatedTx.ativo_id,
-                  data_operacao: updatedTx.data_operacao,
-                  data: updatedTx.data,
-                  tipo: updatedTx.tipo,
-                  quantidade: updatedTx.quantidade,
-                  preco: updatedTx.preco,
-                  taxas: updatedTx.taxas
-                })
+                .update(fallbackPayload)
                 .eq('id', editId);
               error = retry.error;
             }
+
             if (error) throw error;
           } catch (err) {
-            showToast('Erro ao atualizar lançamento: ' + (err.message || ''), true);
+            showToast('Erro ao atualizar operação no Supabase: ' + (err.message || ''), true);
             return;
           }
         }
@@ -2404,11 +2402,11 @@
         state.transactions[idx] = updatedTx;
         cancelEditTransaction();
         renderAll();
-        showToast('Lançamento atualizado e Preço Médio recalculado!');
+        showToast('Operação atualizada e saldos/gráficos recalculados!');
         return;
       }
 
-      // MODO NOVO LANÇAMENTO
+      // Fluxo de Novo Lançamento
       const newTx = {
         id: 'tx-' + Date.now(),
         ativo_id: ativoId,
@@ -2478,9 +2476,10 @@
     }
 
     async function deleteTransactionItem(txId) {
-      if (editingTransactionId === txId) {
+      if (String(document.getElementById('tx-edit-id')?.value || '') === String(txId)) {
         cancelEditTransaction();
       }
+
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
           const { error } = await supabaseClient.from('operacoes').delete().eq('id', txId);
@@ -2491,14 +2490,14 @@
         }
       }
 
-      state.transactions = state.transactions.filter(t => t.id !== txId);
+      state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
       renderAll();
       showToast('Operação removida e carteira recalculada.');
     }
 
     function clearTransactionFilters() {
-      document.getElementById('flt-tx-month').value = 'Todos';
-      document.getElementById('flt-tx-year').value = 'Todos';
+      const pEl = document.getElementById('flt-tx-period');
+      if (pEl) pEl.value = 'Todos';
       document.getElementById('flt-tx-asset').value = 'Todos';
       document.getElementById('flt-tx-class').value = 'Todos';
       document.getElementById('flt-tx-type').value = 'Todos';
@@ -2507,10 +2506,10 @@
 
     function renderTransactions() {
       populateAssetSelects();
+      populatePeriodDropdown('flt-tx-period', state.transactions.map(t => t.data_operacao));
       const { txMetaById } = computePositions();
 
-      const fltMonth = document.getElementById('flt-tx-month')?.value || 'Todos';
-      const fltYear = document.getElementById('flt-tx-year')?.value || 'Todos';
+      const fltPeriod = document.getElementById('flt-tx-period')?.value || 'Todos';
       const fltAsset = document.getElementById('flt-tx-asset')?.value || 'Todos';
       const fltClass = document.getElementById('flt-tx-class')?.value || 'Todos';
       const fltType = document.getElementById('flt-tx-type')?.value || 'Todos';
@@ -2522,15 +2521,11 @@
 
       const filtered = enriched
         .filter(tx => {
-          const iso = String(tx.data_operacao || '');
-          const y = iso.slice(0, 4);
-          const m = iso.slice(5, 7);
-          const okYear = fltYear === 'Todos' || y === fltYear;
-          const okMonth = fltMonth === 'Todos' || m === fltMonth;
+          const okPeriod = fltPeriod === 'Todos' || String(tx.data_operacao || '').startsWith(fltPeriod);
           const okAsset = fltAsset === 'Todos' || tx.ativo_id === fltAsset;
           const okClass = fltClass === 'Todos' || tx.classe === fltClass;
           const okType = fltType === 'Todos' || tx.tipo === fltType;
-          return okYear && okMonth && okAsset && okClass && okType;
+          return okPeriod && okAsset && okClass && okType;
         })
         .sort((a, b) => String(b.data_operacao || '').localeCompare(String(a.data_operacao || '')));
 
@@ -2570,9 +2565,8 @@
       tbody.innerHTML = filtered.map(tx => {
         const isFactor = tx.tipo === 'Desdobramento' || tx.tipo === 'Grupamento';
         const dateStr = formatISOToBR(tx.data_operacao);
-        const isEditing = editingTransactionId === tx.id;
         return `
-          <tr class="${isEditing ? 'bg-amber-500/10' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'} transition">
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 px-5 text-xs font-medium text-slate-600 dark:text-slate-300">${dateStr}</td>
             <td class="py-3 px-4 font-bold">${tx.ticker}</td>
             <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${tx.classe}</td>
@@ -2583,7 +2577,7 @@
             <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(tx.pmAfter)}</td>
             <td class="py-3 px-5 text-center">
               <div class="inline-flex items-center justify-center gap-1">
-                <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 transition cursor-pointer" title="Editar lançamento">
+                <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 transition cursor-pointer" title="Editar operação">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 </button>
                 <button type="button" onclick="deleteTransactionItem('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir operação">
@@ -2680,61 +2674,41 @@
           return;
         }
       }
-      state.dividends = state.dividends.filter(d => d.id !== divId);
+      state.dividends = state.dividends.filter(d => String(d.id) !== String(divId));
       renderAll();
       showToast('Provento excluído.');
     }
 
-    function clearDividendFilters() {
-      document.getElementById('flt-div-month').value = 'Todos';
-      document.getElementById('flt-div-year').value = 'Todos';
-      document.getElementById('flt-div-asset').value = 'Todos';
-      onDividendsFilterChange();
-    }
-
-    function onDividendsFilterChange() {
-      renderDividends();
-      renderCharts();
-    }
-
-    function getFilteredDividends() {
+    function renderDividends() {
+      populateAssetSelects();
+      populatePeriodDropdown('flt-div-period', state.dividends.map(d => d.data_pagamento));
+      const { positions } = computePositions();
       const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
-      const fltMonth = document.getElementById('flt-div-month')?.value || 'Todos';
-      const fltYear = document.getElementById('flt-div-year')?.value || 'Todos';
+
+      const fltPeriod = document.getElementById('flt-div-period')?.value || 'Todos';
       const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
 
-      return state.dividends
+      const rows = state.dividends
         .map(d => {
           const ast = assetLookup[d.ativo_id] || { ticker: '—', classe: 'Ações' };
           return { ...d, ticker: ast.ticker, classe: ast.classe };
         })
         .filter(d => {
-          const iso = String(d.data_pagamento || '');
-          const y = iso.slice(0, 4);
-          const m = iso.slice(5, 7);
-          const okYear = fltYear === 'Todos' || y === fltYear;
-          const okMonth = fltMonth === 'Todos' || m === fltMonth;
+          const okPeriod = fltPeriod === 'Todos' || String(d.data_pagamento || '').startsWith(fltPeriod);
           const okAsset = fltAsset === 'Todos' || d.ativo_id === fltAsset;
-          return okYear && okMonth && okAsset;
+          return okPeriod && okAsset;
         })
         .sort((a, b) => String(b.data_pagamento || '').localeCompare(String(a.data_pagamento || '')));
-    }
-
-    function renderDividends() {
-      populateAssetSelects();
-      const { positions } = computePositions();
-      const rows = getFilteredDividends();
 
       const totalDiv = rows.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
-      const distinctMonths = new Set(rows.map(d => (d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size || 1;
-      const avgMonthly = rows.length > 0 ? totalDiv / distinctMonths : 0;
+      const distinctMonths = new Set(rows.map(d => String(d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size || 1;
+      const avgMonthly = totalDiv / distinctMonths;
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
       const yoc = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
 
       document.getElementById('div-kpi-total').textContent = fmtBRL(totalDiv);
       document.getElementById('div-kpi-avg').textContent = fmtBRL(avgMonthly);
       document.getElementById('div-kpi-yoc').textContent = fmtPct(yoc);
-      document.getElementById('div-count-badge').textContent = `${rows.length} ${rows.length === 1 ? 'registro' : 'registros'}`;
 
       const tbody = document.getElementById('div-table-body');
       if (!tbody) return;
@@ -2790,8 +2764,7 @@
         lines.push(`${code};${p.classe};${p.ticker};${p.nome};${p.cnpj || ''};${p.quantidade};${p.precoMedio.toFixed(2).replace('.', ',')};${p.custoTotal.toFixed(2).replace('.', ',')}`);
       });
 
-      const blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -2804,16 +2777,14 @@
     }
 
     function renderIR() {
-      populateYearFilterOptions();
-      const irMonth = document.getElementById('ir-month')?.value || '12';
-      const irYear = document.getElementById('ir-year')?.value || String(new Date().getFullYear());
-      const period = `${irYear}-${irMonth}`;
-
+      initIrPeriodControls();
+      const period = document.getElementById('ir-period')?.value || '2026-12';
       const lossAcoes = Math.max(0, parseFloat(document.getElementById('ir-prev-loss-acoes')?.value || 0) || 0);
       const lossFiis = Math.max(0, parseFloat(document.getElementById('ir-prev-loss-fiis')?.value || 0) || 0);
 
       const { positions, txMetaById } = computePositions();
 
+      // Calcula vendas e ganhos realizados no mês selecionado por classe
       let acoesSales = 0, acoesGain = 0, fiisSales = 0, fiisGain = 0, tesouroSales = 0;
 
       const simMap = {};
@@ -2939,7 +2910,7 @@
             <div>
               <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">Espelho DARF • Código 6015</span>
               <h4 class="mt-1 text-base sm:text-lg font-bold">${totalDarf > 0 ? 'DARF Devido na Competência' : 'Sem DARF a Pagar na Competência'}</h4>
-              <p class="text-xs text-slate-300">Competência: ${formatYearMonthFullPT(period)} • Vencimento último dia útil do mês seguinte</p>
+              <p class="text-xs text-slate-300">Período de apuração: ${formatYearMonthPT(period)} • Vencimento último dia útil do mês seguinte</p>
             </div>
             <div class="px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-right shrink-0">
               <span class="text-[11px] uppercase text-slate-400 block">Valor Total (6015)</span>
@@ -3011,9 +2982,79 @@
     }
 
     // =========================================================================
-    // 12. GRÁFICOS CHART.JS (100% BASEADOS NOS DADOS REAIS)
+    // 12. GRÁFICOS CHART.JS (100% DADOS REAIS AGREGADOS POR MÊS/ANO PT-BR)
     // =========================================================================
     const charts = { evolution: null, allocation: null, dividends: null };
+
+    function buildMonthlyTimeline(monthsCount = 6) {
+      const allDates = [
+        ...state.transactions.map(t => String(t.data_operacao || '').slice(0, 7)),
+        ...state.dividends.map(d => String(d.data_pagamento || '').slice(0, 7))
+      ].filter(ym => /^\d{4}-\d{2}$/.test(ym)).sort();
+
+      let endYm = new Date().toISOString().slice(0, 7);
+      if (allDates.length > 0 && allDates[allDates.length - 1] > endYm) {
+        endYm = allDates[allDates.length - 1];
+      }
+
+      const [endY, endM] = endYm.split('-').map(Number);
+      const list = [];
+      for (let i = monthsCount - 1; i >= 0; i--) {
+        const dt = new Date(endY, (endM - 1) - i, 1);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        list.push(`${y}-${m}`);
+      }
+      return list;
+    }
+
+    function computeCostAtMonthEnd(ym) {
+      const endOfMonth = `${ym}-31`;
+      const simMap = {};
+      state.assets.forEach(a => { simMap[a.id] = { qty: 0, cost: 0, pm: 0 }; });
+
+      const orderedTx = [...state.transactions]
+        .filter(t => String(t.data_operacao || '') <= endOfMonth)
+        .sort((a, b) => String(a.data_operacao || '').localeCompare(String(b.data_operacao || '')));
+
+      orderedTx.forEach(tx => {
+        const s = simMap[tx.ativo_id];
+        if (!s) return;
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
+
+        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          s.qty += qty;
+          s.cost += (qty * unit) + fees;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Venda') {
+          const soldQty = Math.min(s.qty, qty);
+          s.qty = Math.max(0, s.qty - soldQty);
+          s.cost = s.qty * s.pm;
+        } else if (tx.tipo === 'Amortização') {
+          s.cost = Math.max(0, s.cost - Math.max(0, (qty * unit) - fees));
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Desdobramento') {
+          const f = unit > 0 ? unit : 1;
+          s.qty *= f;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Grupamento') {
+          const f = unit > 0 ? unit : 1;
+          s.qty = f > 0 ? s.qty / f : s.qty;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        }
+      });
+
+      const assetPriceMap = Object.fromEntries(state.assets.map(a => [a.id, Number(a.cotacao_atual || 0)]));
+      let costSum = 0;
+      let marketSum = 0;
+      Object.entries(simMap).forEach(([assetId, s]) => {
+        costSum += s.cost;
+        marketSum += s.qty * (assetPriceMap[assetId] || 0);
+      });
+      return { costSum: Math.round(costSum * 100) / 100, marketSum: Math.round(marketSum * 100) / 100 };
+    }
 
     function renderCharts() {
       if (typeof Chart === 'undefined') return;
@@ -3025,23 +3066,27 @@
       const { positions, totalPatrimony } = computePositions();
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
 
-      // 1. Evolução Patrimonial
+      // 1. Evolução Patrimonial (baseada no histórico real de operações)
       const evoCanvas = document.getElementById('chart-evolution');
       if (evoCanvas) {
         if (charts.evolution) charts.evolution.destroy();
-        const factor = totalPatrimony > 0 ? totalPatrimony / 100000 : 1;
-        const costFactor = totalCost > 0 ? totalCost / 90000 : 1;
-        const basePat = [74000, 78000, 81500, 86000, 89500, 93000, 96500, 100000].map(v => Math.round(v * factor));
-        const baseCost = [70000, 73500, 76000, 79000, 82000, 84500, 87500, 90000].map(v => Math.round(v * costFactor));
+        const timeline = buildMonthlyTimeline(8);
+        const evoLabels = timeline.map(formatYearMonthPT);
+        const snapshots = timeline.map((ym, idx) => {
+          if (idx === timeline.length - 1) {
+            return { costSum: Math.round(totalCost * 100) / 100, marketSum: Math.round(totalPatrimony * 100) / 100 };
+          }
+          return computeCostAtMonthEnd(ym);
+        });
 
         charts.evolution = new Chart(evoCanvas.getContext('2d'), {
           type: 'line',
           data: {
-            labels: ['Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+            labels: evoLabels,
             datasets: [
               {
                 label: 'Patrimônio',
-                data: basePat,
+                data: snapshots.map(s => s.marketSum),
                 borderColor: '#10b981',
                 backgroundColor: 'rgba(16, 185, 129, 0.14)',
                 fill: true,
@@ -3050,7 +3095,7 @@
               },
               {
                 label: 'Aplicado',
-                data: baseCost,
+                data: snapshots.map(s => s.costSum),
                 borderColor: '#3b82f6',
                 borderDash: [5, 5],
                 tension: 0.3,
@@ -3115,50 +3160,54 @@
         }
       }
 
-      // 3. Proventos: Ações vs FIIs (100% REAIS — SEM DADOS FICTÍCIOS)
+      // 3. Proventos Mensais: Ações vs FIIs (100% valores reais dos lançamentos, sem números fictícios)
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
         if (charts.dividends) charts.dividends.destroy();
-        const filteredDivs = getFilteredDividends();
+        const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+        const fltPeriod = document.getElementById('flt-div-period')?.value || 'Todos';
+        const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
 
-        const monthKeysSet = new Set(
-          filteredDivs.map(d => String(d.data_pagamento || '').slice(0, 7)).filter(ym => ym.length === 7)
-        );
-        const sortedMonthKeys = [...monthKeysSet].sort((a, b) => a.localeCompare(b));
+        const visibleDividends = state.dividends.filter(d => {
+          const okPeriod = fltPeriod === 'Todos' || String(d.data_pagamento || '').startsWith(fltPeriod);
+          const okAsset = fltAsset === 'Todos' || d.ativo_id === fltAsset;
+          return okPeriod && okAsset;
+        });
 
-        const labels = sortedMonthKeys.length > 0
-          ? sortedMonthKeys.map(formatYearMonthPT)
-          : ['Sem lançamentos'];
+        const months = fltPeriod !== 'Todos'
+          ? [fltPeriod]
+          : buildMonthlyTimeline(6);
+        const labels = months.map(formatYearMonthPT);
 
-        const acoesSeries = sortedMonthKeys.length > 0
-          ? sortedMonthKeys.map(ym =>
-              Number(
-                filteredDivs
-                  .filter(d => String(d.data_pagamento || '').startsWith(ym) && d.classe === 'Ações')
-                  .reduce((s, d) => s + Number(d.valor_liquido || 0), 0)
-                  .toFixed(2)
-              )
-            )
-          : [0];
+        const acoesSeries = months.map(m => {
+          const sum = visibleDividends
+            .filter(d => {
+              if (!String(d.data_pagamento || '').startsWith(m)) return false;
+              const cls = assetLookup[d.ativo_id]?.classe;
+              return cls === 'Ações' || cls === 'ETF';
+            })
+            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+          return Number(sum.toFixed(2));
+        });
 
-        const fiisSeries = sortedMonthKeys.length > 0
-          ? sortedMonthKeys.map(ym =>
-              Number(
-                filteredDivs
-                  .filter(d => String(d.data_pagamento || '').startsWith(ym) && d.classe === 'FIIs')
-                  .reduce((s, d) => s + Number(d.valor_liquido || 0), 0)
-                  .toFixed(2)
-              )
-            )
-          : [0];
+        const fiisSeries = months.map(m => {
+          const sum = visibleDividends
+            .filter(d => {
+              if (!String(d.data_pagamento || '').startsWith(m)) return false;
+              const cls = assetLookup[d.ativo_id]?.classe;
+              return cls === 'FIIs';
+            })
+            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+          return Number(sum.toFixed(2));
+        });
 
         charts.dividends = new Chart(divCanvas.getContext('2d'), {
           type: 'bar',
           data: {
             labels,
             datasets: [
-              { label: 'Ações', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
-              { label: 'FIIs', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 5 }
+              { label: 'Ações (Dividendo/JCP)', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
+              { label: 'FIIs (Rendimento)', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 5 }
             ]
           },
           options: {
@@ -3170,7 +3219,7 @@
                 callbacks: {
                   label: ctx => isPrivate
                     ? `${ctx.dataset.label}: R$ ••••`
-                    : `${ctx.dataset.label}: ${Number(ctx.raw || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
+                    : `${ctx.dataset.label}: ${Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
                 }
               }
             },
@@ -3179,11 +3228,7 @@
               y: {
                 beginAtZero: true,
                 grid: { color: gridColor },
-                ticks: {
-                  color: tickColor,
-                  font: { size: 11 },
-                  callback: v => isPrivate ? '•••' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-                }
+                ticks: { color: tickColor, font: { size: 11 }, callback: v => isPrivate ? '•••' : `R$ ${Number(v).toLocaleString('pt-BR')}` }
               }
             }
           }
@@ -3215,10 +3260,8 @@
       if (txDate) txDate.value = todayBR;
       if (divDate) divDate.value = todayBR;
 
-      const irMonthEl = document.getElementById('ir-month');
-      if (irMonthEl) irMonthEl.value = mm;
-
       state = getSampleData();
+      initIrPeriodControls();
       loadSavedSupabaseConfig();
       renderAll();
     });
