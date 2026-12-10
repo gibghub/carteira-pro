@@ -109,6 +109,33 @@
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
+    /* Setas modernas para campos <select> e inputs numéricos limpos */
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2.2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.65rem center;
+      background-size: 0.9rem 0.9rem;
+      padding-right: 2rem !important;
+      cursor: pointer;
+    }
+
+    select:focus {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2310b981' stroke-width='2.4'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    }
+
+    /* Remove setas brancas padrão do navegador nos campos numéricos */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
     @media print {
       .sidebar-desktop,
       .mobile-only-header,
@@ -183,12 +210,12 @@
 
           <div>
             <label for="sb-url-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Project URL</label>
-            <input type="url" id="sb-url-input" value="https://epwbfmhmsiurtgmgptcw.supabase.co" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+            <input type="text" id="sb-url-input" autocomplete="off" spellcheck="false" data-lpignore="true" value="https://epwbfmhmsiurtgmgptcw.supabase.co" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
           </div>
 
           <div>
             <label for="sb-anon-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Anon Key (Public)</label>
-            <input type="password" id="sb-anon-input" placeholder="Cole aqui a chave anon / public do Supabase..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+            <input type="text" id="sb-anon-input" autocomplete="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security: disc;" placeholder="Cole aqui a chave anon / public do Supabase..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
           </div>
 
           <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -212,11 +239,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label for="auth-email" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-mail</label>
-                <input type="email" id="auth-email" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+                <input type="text" id="auth-email" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
               <div>
                 <label for="auth-password" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Senha</label>
-                <input type="password" id="auth-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+                <input type="text" id="auth-password" autocomplete="off" spellcheck="false" data-lpignore="true" style="-webkit-text-security: disc;" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
@@ -354,10 +381,14 @@
               <span id="sb-status-text">Modo Demo Local</span>
             </button>
 
-            <!-- Atualizar Cotações B3 (Brapi) -->
-            <button type="button" onclick="fetchBrapiQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações de Ações e FIIs via Brapi">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-              <span>Cotações B3</span>
+            <!-- Indicador de Câmbio USD/BRL + Atualizar Cotações (B3 & Exterior) -->
+            <span id="fx-usd-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold tabular-nums" title="Cotação Dólar Comercial usada na conversão de ativos em USD">
+              USD: R$ 5,75
+            </span>
+
+            <button type="button" id="btn-sync-quotes" onclick="fetchAllQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações automáticas da B3 e Exterior (EUA/ETFs) + Câmbio">
+              <svg id="sync-quotes-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Atualizar Cotações</span>
             </button>
 
             <!-- Ocultar Valores -->
@@ -448,7 +479,7 @@
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-col justify-between">
               <div>
                 <h3 class="font-bold text-sm sm:text-base">Alocação por Classe</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Ações, FIIs e Tesouro Direto</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Ações, FIIs, ETFs e Tesouro Direto</p>
               </div>
               <div class="relative h-48 w-full my-2">
                 <canvas id="chart-allocation"></canvas>
@@ -468,6 +499,7 @@
                 <button type="button" onclick="setOverviewFilter('Todos')" data-ov-filter="Todos" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm cursor-pointer">Todos</button>
                 <button type="button" onclick="setOverviewFilter('Ações')" data-ov-filter="Ações" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Ações</button>
                 <button type="button" onclick="setOverviewFilter('FIIs')" data-ov-filter="FIIs" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">FIIs</button>
+                <button type="button" onclick="setOverviewFilter('ETF')" data-ov-filter="ETF" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">ETFs</button>
                 <button type="button" onclick="setOverviewFilter('Tesouro Direto')" data-ov-filter="Tesouro Direto" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Tesouro Direto</button>
               </div>
             </div>
@@ -480,8 +512,8 @@
                     <th class="py-3 px-4 font-semibold">Classe</th>
                     <th class="py-3 px-4 font-semibold text-right">Qtd.</th>
                     <th class="py-3 px-4 font-semibold text-right">Preço Médio</th>
-                    <th class="py-3 px-4 font-semibold text-right">Cotação (R$)</th>
-                    <th class="py-3 px-4 font-semibold text-right">Saldo Atual</th>
+                    <th class="py-3 px-4 font-semibold text-right">Cotação Orig.</th>
+                    <th class="py-3 px-4 font-semibold text-right">Saldo Atual (R$)</th>
                     <th class="py-3 px-4 font-semibold text-right">Rentab.</th>
                     <th class="py-3 px-5 font-semibold text-right">Peso</th>
                   </tr>
@@ -595,34 +627,47 @@
               <h3 class="font-bold text-sm sm:text-base mb-1">Cadastrar Ativo</h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 mb-3.5">Adicione ações, FIIs, ETFs ou títulos do Tesouro Direto</p>
               <form id="asset-form" onsubmit="handleAddAsset(event)" class="space-y-3">
-                <div class="grid grid-cols-2 gap-2.5">
-                  <div>
+                <div class="grid grid-cols-12 gap-2">
+                  <div class="col-span-5">
                     <label for="ast-ticker" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ticker / Título</label>
-                    <input type="text" id="ast-ticker" placeholder="PETR4" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs uppercase font-semibold outline-none focus:border-emerald-500" />
+                    <div class="relative flex items-center">
+                      <input type="text" id="ast-ticker" placeholder="TFLO / PETR4" onblur="autoLookupAssetQuote()" required class="w-full pl-2.5 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs uppercase font-semibold outline-none focus:border-emerald-500" />
+                      <button type="button" onclick="autoLookupAssetQuote(true)" class="absolute right-1.5 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Buscar cotação e moeda automaticamente">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                      </button>
+                    </div>
                   </div>
-                  <div>
+                  <div class="col-span-4">
                     <label for="ast-class" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Classe</label>
-                    <select id="ast-class" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                    <select id="ast-class" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
                       <option value="Ações">Ações</option>
                       <option value="FIIs">FIIs</option>
                       <option value="ETF">ETF</option>
                       <option value="Tesouro Direto">Tesouro Direto</option>
                     </select>
                   </div>
+                  <div class="col-span-3">
+                    <label for="ast-currency" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Moeda</label>
+                    <select id="ast-currency" onchange="updateAssetCurrencyLabels()" class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold outline-none focus:border-emerald-500">
+                      <option value="BRL">BRL (R$)</option>
+                      <option value="USD">USD (US$)</option>
+                      <option value="EUR">EUR (€)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
                   <label for="ast-name" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Nome / Emissor</label>
-                  <input type="text" id="ast-name" placeholder="Petrobras PN" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  <input type="text" id="ast-name" placeholder="Ex: iShares Treasury Floating Rate Bond ETF" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
 
                 <div class="grid grid-cols-3 gap-2">
                   <div>
-                    <label for="ast-cnpj" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">CNPJ</label>
+                    <label for="ast-cnpj" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">CNPJ (Opcional)</label>
                     <input type="text" id="ast-cnpj" placeholder="33.000.167/0001-01" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                   </div>
                   <div>
-                    <label for="ast-price" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Cotação (R$)</label>
+                    <label for="ast-price" id="ast-price-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Cotação (R$)</label>
                     <input type="number" id="ast-price" step="0.01" min="0" value="10.00" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                   </div>
                   <div>
@@ -653,7 +698,7 @@
                 <input type="hidden" id="tx-edit-id" value="" />
                 <div>
                   <label for="tx-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
-                  <select id="tx-asset" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
+                  <select id="tx-asset" onchange="syncTransactionCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
                 </div>
 
                 <div>
@@ -684,12 +729,12 @@
                 </div>
 
                 <div>
-                  <label for="tx-price" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Preço Unit. / Fator (R$)</label>
+                  <label for="tx-price" id="tx-price-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Preço Unit. / Fator (R$)</label>
                   <input type="number" id="tx-price" step="0.0001" min="0" placeholder="28.50" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
 
                 <div>
-                  <label for="tx-fees" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Taxas / Emolumentos (R$)</label>
+                  <label for="tx-fees" id="tx-fees-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Taxas / Emolumentos (R$)</label>
                   <input type="number" id="tx-fees" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
 
@@ -850,7 +895,7 @@
             <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
-                <select id="div-asset" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
+                <select id="div-asset" onchange="syncDividendCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
               </div>
 
               <div>
@@ -873,7 +918,7 @@
               </div>
 
               <div>
-                <label for="div-amount" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Valor Líquido (R$)</label>
+                <label for="div-amount" id="div-amount-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Valor Líquido (R$)</label>
                 <input type="number" id="div-amount" step="0.01" min="0.01" placeholder="150.00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
               </div>
 
@@ -1217,16 +1262,170 @@
     });
 
     // =========================================================================
-    // 2. DADOS DE EXEMPLO (CARTEIRA BRASILEIRA REALISTA)
+    // 1.2 VALIDAÇÃO HTML5 EM PORTUGUÊS (TRADUZ TODOS OS BALÕES DO NAVEGADOR)
+    // =========================================================================
+    function attachPortugueseValidation(root = document) {
+      const fields = root.querySelectorAll('input, select, textarea');
+      fields.forEach(el => {
+        if (el.dataset.ptValidationBound) return;
+        el.dataset.ptValidationBound = '1';
+
+        el.addEventListener('invalid', function () {
+          const v = this.validity;
+          if (v.valueMissing) {
+            this.setCustomValidity('Por favor, preencha este campo.');
+          } else if (v.typeMismatch) {
+            if (this.type === 'email') {
+              this.setCustomValidity('Informe um endereço de e-mail válido.');
+            } else if (this.type === 'url') {
+              this.setCustomValidity('Informe uma URL válida (ex: https://...).');
+            } else {
+              this.setCustomValidity('Formato inválido para este campo.');
+            }
+          } else if (v.rangeUnderflow) {
+            this.setCustomValidity(`O valor deve ser maior ou igual a ${this.min}.`);
+          } else if (v.rangeOverflow) {
+            this.setCustomValidity(`O valor deve ser menor ou igual a ${this.max}.`);
+          } else if (v.stepMismatch) {
+            this.setCustomValidity('Informe um valor numérico válido.');
+          } else if (v.patternMismatch) {
+            this.setCustomValidity('O formato digitado não corresponde ao esperado.');
+          } else {
+            this.setCustomValidity('Verifique o valor informado neste campo.');
+          }
+        });
+
+        const clearValidity = function () {
+          this.setCustomValidity('');
+        };
+        el.addEventListener('input', clearValidity);
+        el.addEventListener('change', clearValidity);
+      });
+    }
+
+    // =========================================================================
+    // 1.3 CÂMBIO EM TEMPO REAL & DETECÇÃO DE MOEDA (BRL / USD / EUR)
+    // =========================================================================
+    const fxRatesToBRL = {
+      BRL: 1.0,
+      USD: 5.75,
+      EUR: 6.20
+    };
+
+    const CURRENCY_META = {
+      BRL: { symbol: 'R$', locale: 'pt-BR', label: 'BRL (R$)' },
+      USD: { symbol: 'US$', locale: 'en-US', label: 'USD (US$)' },
+      EUR: { symbol: '€', locale: 'de-DE', label: 'EUR (€)' }
+    };
+
+    const LOCAL_CURRENCY_STORAGE = 'carteirapro_asset_currencies';
+
+    function loadAssetCurrenciesMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_CURRENCY_STORAGE) || '{}');
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveAssetCurrencyLocal(ticker, currency) {
+      if (!ticker || !currency) return;
+      try {
+        const map = loadAssetCurrenciesMap();
+        map[ticker.toUpperCase()] = currency;
+        localStorage.setItem(LOCAL_CURRENCY_STORAGE, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function inferCurrencyFromTicker(ticker, explicitCurrency) {
+      if (explicitCurrency && CURRENCY_META[explicitCurrency]) return explicitCurrency;
+      const t = String(ticker || '').trim().toUpperCase();
+      const savedMap = loadAssetCurrenciesMap();
+      if (savedMap[t] && CURRENCY_META[savedMap[t]]) return savedMap[t];
+      if (!t) return 'BRL';
+      if (t.startsWith('TESOURO')) return 'BRL';
+      if (t.endsWith('.SA')) return 'BRL';
+      // Tickers padrão B3 terminam em 3, 4, 5, 6, 11, 31, 32, 33, 34, 35, 39
+      if (/^[A-Z]{4}(3|4|5|6|11|31|32|33|34|35|39)$/.test(t)) return 'BRL';
+      if (t.endsWith('.DE') || t.endsWith('.PA') || t.endsWith('.AS') || t.endsWith('.MC')) return 'EUR';
+      // Tickers alfabéticos curtos (1 a 5 letras, ex: TFLO, VOO, IVV, AAPL, QQQ) são negociados nos EUA (USD)
+      if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(t)) return 'USD';
+      return 'BRL';
+    }
+
+    function getAssetFxRate(asset) {
+      const cur = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
+      return fxRatesToBRL[cur] || 1.0;
+    }
+
+    function fmtOrigCurrency(value, currency = 'BRL', decimals = 2) {
+      if (isPrivate) return `${CURRENCY_META[currency]?.symbol || 'R$'} ••••`;
+      const cur = CURRENCY_META[currency] ? currency : 'BRL';
+      const sym = CURRENCY_META[cur].symbol;
+      const numStr = Number(value || 0).toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return `${sym} ${numStr}`;
+    }
+
+    function updateFxBadgeUI() {
+      const badge = document.getElementById('fx-usd-badge');
+      if (badge) {
+        badge.textContent = isPrivate
+          ? 'USD: R$ ••••'
+          : `USD: R$ ${fxRatesToBRL.USD.toFixed(2).replace('.', ',')}`;
+      }
+    }
+
+    async function fetchExchangeRates(silent = false) {
+      try {
+        const res = await fetch('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const usd = parseFloat(data?.USDBRL?.bid);
+        const eur = parseFloat(data?.EURBRL?.bid);
+        if (!isNaN(usd) && usd > 0) fxRatesToBRL.USD = Number(usd.toFixed(4));
+        if (!isNaN(eur) && eur > 0) fxRatesToBRL.EUR = Number(eur.toFixed(4));
+        updateFxBadgeUI();
+        return true;
+      } catch (_err) {
+        try {
+          const res2 = await fetch('https://open.er-api.com/v6/latest/USD');
+          if (res2.ok) {
+            const d2 = await res2.json();
+            const brlPerUsd = parseFloat(d2?.rates?.BRL);
+            const eurPerUsd = parseFloat(d2?.rates?.EUR);
+            if (!isNaN(brlPerUsd) && brlPerUsd > 0) {
+              fxRatesToBRL.USD = Number(brlPerUsd.toFixed(4));
+              if (!isNaN(eurPerUsd) && eurPerUsd > 0) {
+                fxRatesToBRL.EUR = Number((brlPerUsd / eurPerUsd).toFixed(4));
+              }
+              updateFxBadgeUI();
+              return true;
+            }
+          }
+        } catch (_e2) {}
+        if (!silent) {
+          showToast('Usando taxa de câmbio de referência local (USD/BRL).', true);
+        }
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 2. DADOS DE EXEMPLO (CARTEIRA COM AÇÕES, FIIs, ETFs & TESOURO DIRETO)
     // =========================================================================
     function getSampleData() {
       const assets = [
-        { id: 'ast-bbas3', ticker: 'BBAS3', nome: 'Banco do Brasil S.A.', classe: 'Ações', cnpj: '00.000.000/0001-91', cotacao_atual: 28.50, peso_alvo: 18 },
-        { id: 'ast-wege3', ticker: 'WEGE3', nome: 'WEG S.A.', classe: 'Ações', cnpj: '84.429.695/0001-11', cotacao_atual: 53.20, peso_alvo: 14 },
-        { id: 'ast-ggrc11', ticker: 'GGRC11', nome: 'GGR Covepi Renda FII', classe: 'FIIs', cnpj: '26.614.291/0001-00', cotacao_atual: 11.40, peso_alvo: 14 },
-        { id: 'ast-mxrf11', ticker: 'MXRF11', nome: 'Maxi Renda FII', classe: 'FIIs', cnpj: '97.521.225/0001-25', cotacao_atual: 10.15, peso_alvo: 14 },
-        { id: 'ast-selic29', ticker: 'TESOURO SELIC 2029', nome: 'Tesouro Selic 2029 (LFT)', classe: 'Tesouro Direto', cnpj: '00.394.460/0409-50', cotacao_atual: 15820.00, peso_alvo: 20 },
-        { id: 'ast-ipca35', ticker: 'TESOURO IPCA+ 2035', nome: 'Tesouro IPCA+ 2035 (NTN-B)', classe: 'Tesouro Direto', cnpj: '00.394.460/0409-50', cotacao_atual: 2450.00, peso_alvo: 20 }
+        { id: 'ast-bbas3', ticker: 'BBAS3', nome: 'Banco do Brasil S.A.', classe: 'Ações', moeda: 'BRL', cnpj: '00.000.000/0001-91', cotacao_atual: 28.50, peso_alvo: 16 },
+        { id: 'ast-wege3', ticker: 'WEGE3', nome: 'WEG S.A.', classe: 'Ações', moeda: 'BRL', cnpj: '84.429.695/0001-11', cotacao_atual: 53.20, peso_alvo: 14 },
+        { id: 'ast-ggrc11', ticker: 'GGRC11', nome: 'GGR Covepi Renda FII', classe: 'FIIs', moeda: 'BRL', cnpj: '26.614.291/0001-00', cotacao_atual: 11.40, peso_alvo: 12 },
+        { id: 'ast-mxrf11', ticker: 'MXRF11', nome: 'Maxi Renda FII', classe: 'FIIs', moeda: 'BRL', cnpj: '97.521.225/0001-25', cotacao_atual: 10.15, peso_alvo: 12 },
+        { id: 'ast-tflo', ticker: 'TFLO', nome: 'iShares Treasury Floating Rate Bond ETF', classe: 'ETF', moeda: 'USD', cnpj: '', cotacao_atual: 50.65, peso_alvo: 14 },
+        { id: 'ast-ivvb11', ticker: 'IVVB11', nome: 'iShares S&P 500 FIC FI IE', classe: 'ETF', moeda: 'BRL', cnpj: '19.909.560/0001-91', cotacao_atual: 382.00, peso_alvo: 12 },
+        { id: 'ast-selic29', ticker: 'TESOURO SELIC 2029', nome: 'Tesouro Selic 2029 (LFT)', classe: 'Tesouro Direto', moeda: 'BRL', cnpj: '00.394.460/0409-50', cotacao_atual: 15820.00, peso_alvo: 10 },
+        { id: 'ast-ipca35', ticker: 'TESOURO IPCA+ 2035', nome: 'Tesouro IPCA+ 2035 (NTN-B)', classe: 'Tesouro Direto', moeda: 'BRL', cnpj: '00.394.460/0409-50', cotacao_atual: 2450.00, peso_alvo: 10 }
       ];
 
       const transactions = [
@@ -1234,17 +1433,20 @@
         { id: 'tx-2', ativo_id: 'ast-wege3', data_operacao: '2026-03-14', tipo: 'Compra', quantidade: 220, valor_unitario: 41.00, valor_total: 9020, taxas: 2.80 },
         { id: 'tx-3', ativo_id: 'ast-ggrc11', data_operacao: '2026-04-08', tipo: 'Compra', quantidade: 1100, valor_unitario: 10.75, valor_total: 11825, taxas: 0 },
         { id: 'tx-4', ativo_id: 'ast-mxrf11', data_operacao: '2026-05-19', tipo: 'Compra', quantidade: 1200, valor_unitario: 9.90, valor_total: 11880, taxas: 0 },
-        { id: 'tx-5', ativo_id: 'ast-selic29', data_operacao: '2026-06-11', tipo: 'Compra', quantidade: 1.5, valor_unitario: 14950.00, valor_total: 22425, taxas: 0 },
-        { id: 'tx-6', ativo_id: 'ast-ipca35', data_operacao: '2026-07-22', tipo: 'Compra', quantidade: 8, valor_unitario: 2180.00, valor_total: 17440, taxas: 0 },
-        { id: 'tx-7', ativo_id: 'ast-wege3', data_operacao: '2026-12-04', tipo: 'Venda', quantidade: 40, valor_unitario: 54.50, valor_total: 2180, taxas: 1.50 },
-        { id: 'tx-8', ativo_id: 'ast-ggrc11', data_operacao: '2026-12-05', tipo: 'Amortização', quantidade: 1100, valor_unitario: 0.45, valor_total: 495, taxas: 0 }
+        { id: 'tx-5', ativo_id: 'ast-tflo', data_operacao: '2026-06-15', tipo: 'Compra', quantidade: 40, valor_unitario: 50.45, valor_total: 2018, taxas: 0 },
+        { id: 'tx-6', ativo_id: 'ast-ivvb11', data_operacao: '2026-07-10', tipo: 'Compra', quantidade: 25, valor_unitario: 345.00, valor_total: 8625, taxas: 0 },
+        { id: 'tx-7', ativo_id: 'ast-selic29', data_operacao: '2026-08-11', tipo: 'Compra', quantidade: 1.0, valor_unitario: 14950.00, valor_total: 14950, taxas: 0 },
+        { id: 'tx-8', ativo_id: 'ast-ipca35', data_operacao: '2026-09-22', tipo: 'Compra', quantidade: 6, valor_unitario: 2180.00, valor_total: 13080, taxas: 0 },
+        { id: 'tx-9', ativo_id: 'ast-wege3', data_operacao: '2026-12-04', tipo: 'Venda', quantidade: 40, valor_unitario: 54.50, valor_total: 2180, taxas: 1.50 },
+        { id: 'tx-10', ativo_id: 'ast-ggrc11', data_operacao: '2026-12-05', tipo: 'Amortização', quantidade: 1100, valor_unitario: 0.45, valor_total: 495, taxas: 0 }
       ];
 
       const dividends = [
         { id: 'div-1', ativo_id: 'ast-bbas3', data_pagamento: '2026-11-28', tipo: 'JCP', valor_liquido: 268.00 },
         { id: 'div-2', ativo_id: 'ast-ggrc11', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_liquido: 115.50 },
         { id: 'div-3', ativo_id: 'ast-mxrf11', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_liquido: 120.00 },
-        { id: 'div-4', ativo_id: 'ast-wege3', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_liquido: 92.40 }
+        { id: 'div-4', ativo_id: 'ast-wege3', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_liquido: 92.40 },
+        { id: 'div-5', ativo_id: 'ast-tflo', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_liquido: 7.40 }
       ];
 
       return { assets, transactions, dividends };
@@ -1254,8 +1456,12 @@
     // 3. SUPABASE CLIENT, AUTH & PERSISTÊNCIA
     // =========================================================================
     function normalizeAssetRow(row) {
+      const ticker = (row.ticker || '').toUpperCase();
+      const moeda = inferCurrencyFromTicker(ticker, row.moeda);
       return {
         ...row,
+        ticker,
+        moeda,
         cotacao_atual: Number(row.cotacao_atual ?? row.cotacao ?? 0),
         peso_alvo: Number(row.peso_alvo ?? 0)
       };
@@ -1478,6 +1684,8 @@
             .select();
           if (astErr) throw astErr;
 
+          sample.assets.forEach(a => saveAssetCurrencyLocal(a.ticker, a.moeda));
+
           const tickerToId = {};
           (insertedAssets || []).forEach(row => { tickerToId[row.ticker] = row.id; });
           const oldIdToTicker = {};
@@ -1592,35 +1800,171 @@
     }
 
     // =========================================================================
-    // 4. COTAÇÕES B3 VIA BRAPI (COM FALLBACK MANUAL)
+    // 4. COTAÇÕES AUTOMÁTICAS: B3 + EXTERIOR (EUA/ETFs) COM MULTI-PROVEDOR CORS
     // =========================================================================
-    async function fetchBrapiQuotes() {
-      const b3Assets = state.assets.filter(a => a.classe === 'Ações' || a.classe === 'FIIs');
-      if (b3Assets.length === 0) {
-        showToast('Nenhum ativo de Ações ou FIIs para atualizar.');
+    function formatSymbolForYahoo(ticker, currency) {
+      const t = String(ticker || '').trim().toUpperCase();
+      if (!t || t.startsWith('TESOURO')) return null;
+      if (t.includes('.')) return t;
+      if (currency === 'BRL' && /^[A-Z]{4}\d{1,2}$/.test(t)) {
+        return `${t}.SA`;
+      }
+      return t;
+    }
+
+    async function fetchQuoteSingleSymbol(ticker, currency) {
+      const cleanTicker = String(ticker || '').trim().toUpperCase();
+      if (!cleanTicker || cleanTicker.startsWith('TESOURO')) return null;
+
+      // 1) Se for ativo B3 (BRL), tenta Brapi primeiro
+      if (currency === 'BRL') {
+        try {
+          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}`;
+          const res = await fetch(brapiUrl);
+          if (res.ok) {
+            const data = await res.json();
+            const q = data?.results?.[0];
+            if (q && typeof q.regularMarketPrice === 'number' && q.regularMarketPrice > 0) {
+              return {
+                price: Number(q.regularMarketPrice.toFixed(2)),
+                name: q.longName || q.shortName || '',
+                currency: 'BRL'
+              };
+            }
+          }
+        } catch (_e) {}
+      }
+
+      // 2) Yahoo Finance v8 Chart API via proxy CORS (suporta B3 .SA e Exterior EUA/ETFs como TFLO, VOO, AAPL)
+      const yahooSym = formatSymbolForYahoo(cleanTicker, currency);
+      if (yahooSym) {
+        const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
+        const proxyUrls = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+        ];
+
+        for (const pUrl of proxyUrls) {
+          try {
+            const res = await fetch(pUrl);
+            if (!res.ok) continue;
+            const json = await res.json();
+            const meta = json?.chart?.result?.[0]?.meta;
+            const price = Number(meta?.regularMarketPrice || meta?.previousClose);
+            if (!isNaN(price) && price > 0) {
+              const detCur = CURRENCY_META[meta?.currency] ? meta.currency : currency;
+              return {
+                price: Number(price.toFixed(2)),
+                name: meta?.longName || meta?.shortName || '',
+                currency: detCur
+              };
+            }
+          } catch (_e) {}
+        }
+      }
+
+      // 3) Fallback Stooq (excelente para ativos americanos/ETFs como TFLO.US, VOO.US)
+      if (currency === 'USD') {
+        try {
+          const stooqSym = `${cleanTicker.toLowerCase()}.us`;
+          const stooqTarget = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
+          const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(stooqTarget)}`);
+          if (res.ok) {
+            const csv = await res.text();
+            const lines = csv.trim().split('
+');
+            if (lines.length >= 2) {
+              const cols = lines[1].split(',');
+              const closeVal = parseFloat(cols[6]);
+              if (!isNaN(closeVal) && closeVal > 0) {
+                return { price: Number(closeVal.toFixed(2)), name: '', currency: 'USD' };
+              }
+            }
+          }
+        } catch (_e) {}
+      }
+
+      return null;
+    }
+
+    async function fetchAllQuotes() {
+      const quotableAssets = state.assets.filter(a => a.classe !== 'Tesouro Direto');
+      if (quotableAssets.length === 0) {
+        showToast('Nenhum ativo de renda variável/ETF para atualizar.');
         return;
       }
 
-      const tickers = b3Assets.map(a => encodeURIComponent(a.ticker)).join(',');
-      try {
-        const res = await fetch(`https://brapi.dev/api/quote/${tickers}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const results = data?.results || [];
+      const icon = document.getElementById('sync-quotes-icon');
+      if (icon) icon.classList.add('animate-spin');
 
-        let updatedCount = 0;
-        results.forEach(q => {
-          const target = state.assets.find(a => a.ticker.toUpperCase() === (q.symbol || '').toUpperCase());
-          if (target && typeof q.regularMarketPrice === 'number' && q.regularMarketPrice > 0) {
-            target.cotacao_atual = Number(q.regularMarketPrice.toFixed(2));
+      await fetchExchangeRates(true);
+
+      let updatedCount = 0;
+      await Promise.all(
+        quotableAssets.map(async asset => {
+          const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+          const result = await fetchQuoteSingleSymbol(asset.ticker, cur);
+          if (result && result.price > 0) {
+            asset.cotacao_atual = result.price;
             updatedCount++;
+            if (supabaseClient && currentUser && !isDemoMode) {
+              try {
+                await supabaseClient
+                  .from('ativos')
+                  .update({ cotacao_atual: result.price })
+                  .eq('id', asset.id);
+              } catch (_e) {}
+            }
           }
-        });
+        })
+      );
 
-        renderAll();
-        showToast(updatedCount > 0 ? `Cotações atualizadas para ${updatedCount} ativo(s) via Brapi.` : 'Nenhuma cotação nova retornada; ajuste manualmente se preferir.');
-      } catch (err) {
-        showToast('Brapi indisponível no momento. Você pode editar a cotação direto na tabela.', true);
+      if (icon) icon.classList.remove('animate-spin');
+      renderAll();
+
+      if (updatedCount > 0) {
+        showToast(`Cotações atualizadas para ${updatedCount} ativo(s) (B3 & Exterior) + Câmbio!`);
+      } else {
+        showToast('Não foi possível obter cotações online agora. Você pode editar manualmente na tabela.', true);
+      }
+    }
+
+    async function autoLookupAssetQuote(showFeedback = false) {
+      const tickerInput = document.getElementById('ast-ticker');
+      const currencySel = document.getElementById('ast-currency');
+      const classSel = document.getElementById('ast-class');
+      const nameInput = document.getElementById('ast-name');
+      const priceInput = document.getElementById('ast-price');
+
+      const ticker = (tickerInput?.value || '').trim().toUpperCase();
+      if (!ticker) return;
+
+      const inferredCur = inferCurrencyFromTicker(ticker);
+      if (currencySel) {
+        currencySel.value = inferredCur;
+        updateAssetCurrencyLabels();
+      }
+      if (inferredCur === 'USD' && classSel && classSel.value === 'FIIs') {
+        classSel.value = 'ETF';
+      }
+
+      if (showFeedback) {
+        showToast(`Consultando cotação de ${ticker} (${inferredCur})...`);
+      }
+
+      const result = await fetchQuoteSingleSymbol(ticker, inferredCur);
+      if (result && result.price > 0) {
+        if (priceInput) priceInput.value = result.price.toFixed(2);
+        if (currencySel && result.currency) {
+          currencySel.value = result.currency;
+          updateAssetCurrencyLabels();
+        }
+        if (nameInput && !nameInput.value.trim() && result.name) {
+          nameInput.value = result.name;
+        }
+        showToast(`Cotação de ${ticker} preenchida: ${fmtOrigCurrency(result.price, result.currency || inferredCur)}!`);
+      } else if (showFeedback) {
+        showToast(`Cotação online indisponível para ${ticker}. Preencha manualmente.`, true);
       }
     }
 
@@ -1639,20 +1983,28 @@
         }
       }
       renderAll();
-      showToast(`Cotação de ${asset.ticker} atualizada.`);
+      const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+      showToast(`Cotação de ${asset.ticker} atualizada (${fmtOrigCurrency(val, cur)}).`);
     }
 
     // =========================================================================
-    // 5. MOTOR DE CÁLCULO DE PREÇO MÉDIO ACUMULADO E POSIÇÕES
+    // 5. MOTOR DE CÁLCULO DE PREÇO MÉDIO ACUMULADO E POSIÇÕES (COM CONVERSÃO CAMBIAL)
     // =========================================================================
     function computePositions() {
       const assetMap = {};
       state.assets.forEach(a => {
+        const moeda = inferCurrencyFromTicker(a.ticker, a.moeda);
+        const fx = fxRatesToBRL[moeda] || 1.0;
         assetMap[a.id] = {
           ...a,
+          moeda,
+          fxRate: fx,
           quantidade: 0,
+          custoOrigTotal: 0,
+          precoMedioOrig: 0,
           custoTotal: 0,
           precoMedio: 0,
+          saldoAtualOrig: 0,
           saldoAtual: 0,
           lucroPrejuizo: 0,
           rentabilidadePct: 0,
@@ -1678,51 +2030,52 @@
         const unit = Number(tx.valor_unitario || 0);
         const fees = Number(tx.taxas || 0);
 
-        if (tx.tipo === 'Compra') {
-          const totalOp = (qty * unit) + fees;
+        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          const totalOpOrig = (qty * unit) + fees;
           pos.quantidade += qty;
-          pos.custoTotal += totalOp;
-          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
-        } else if (tx.tipo === 'Bonificação') {
-          const totalOp = (qty * unit) + fees;
-          pos.quantidade += qty;
-          pos.custoTotal += totalOp;
-          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+          pos.custoOrigTotal += totalOpOrig;
+          pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         } else if (tx.tipo === 'Venda') {
           const soldQty = Math.min(pos.quantidade, qty);
-          const proceeds = (soldQty * unit) - fees;
-          const costBasisSold = soldQty * pos.precoMedio;
-          pos.realizedGain += (proceeds - costBasisSold);
-          pos.soldValue += (soldQty * unit);
+          const proceedsOrig = (soldQty * unit) - fees;
+          const costBasisSoldOrig = soldQty * pos.precoMedioOrig;
+          pos.realizedGain += (proceedsOrig - costBasisSoldOrig) * pos.fxRate;
+          pos.soldValue += (soldQty * unit) * pos.fxRate;
           pos.quantidade = Math.max(0, pos.quantidade - soldQty);
-          pos.custoTotal = pos.quantidade * pos.precoMedio;
+          pos.custoOrigTotal = pos.quantidade * pos.precoMedioOrig;
         } else if (tx.tipo === 'Amortização') {
-          const amortAmount = Math.max(0, (qty * unit) - fees);
-          pos.custoTotal = Math.max(0, pos.custoTotal - amortAmount);
-          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+          const amortAmountOrig = Math.max(0, (qty * unit) - fees);
+          pos.custoOrigTotal = Math.max(0, pos.custoOrigTotal - amortAmountOrig);
+          pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         } else if (tx.tipo === 'Desdobramento') {
           const factor = unit > 0 ? unit : 1;
           pos.quantidade = pos.quantidade * factor;
-          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+          pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         } else if (tx.tipo === 'Grupamento') {
           const factor = unit > 0 ? unit : 1;
           pos.quantidade = factor > 0 ? pos.quantidade / factor : pos.quantidade;
-          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+          pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         }
 
+        pos.custoTotal = pos.custoOrigTotal * pos.fxRate;
+        pos.precoMedio = pos.precoMedioOrig * pos.fxRate;
+
         txMetaById[tx.id] = {
+          pmAfterOrig: pos.precoMedioOrig,
           pmAfter: pos.precoMedio,
           ticker: pos.ticker,
-          classe: pos.classe
+          classe: pos.classe,
+          moeda: pos.moeda
         };
       });
 
       const list = Object.values(assetMap);
-      const totalPatrimony = list.reduce((sum, item) => sum + (item.quantidade * Number(item.cotacao_atual || 0)), 0);
+      const totalPatrimony = list.reduce((sum, item) => sum + (item.quantidade * Number(item.cotacao_atual || 0) * item.fxRate), 0);
 
       list.forEach(item => {
-        const price = Number(item.cotacao_atual || 0);
-        item.saldoAtual = item.quantidade * price;
+        const priceOrig = Number(item.cotacao_atual || 0);
+        item.saldoAtualOrig = item.quantidade * priceOrig;
+        item.saldoAtual = item.saldoAtualOrig * item.fxRate;
         item.lucroPrejuizo = item.saldoAtual - item.custoTotal;
         item.rentabilidadePct = item.custoTotal > 0 ? (item.lucroPrejuizo / item.custoTotal) * 100 : 0;
         item.pesoAtual = totalPatrimony > 0 ? (item.saldoAtual / totalPatrimony) * 100 : 0;
@@ -1772,6 +2125,7 @@
       isPrivate = !isPrivate;
       const lbl = document.getElementById('privacy-btn-label');
       if (lbl) lbl.textContent = isPrivate ? 'Mostrar Valores' : 'Ocultar Valores';
+      updateFxBadgeUI();
       renderAll();
     }
 
@@ -1791,10 +2145,10 @@
     }
 
     const TAB_HEADERS = {
-      overview: { title: 'Visão Geral', subtitle: 'Patrimônio consolidado, alocação e marcação a mercado' },
+      overview: { title: 'Visão Geral', subtitle: 'Patrimônio consolidado em BRL, alocação global e marcação a mercado' },
       rebalance: { title: 'Rebalanceamento', subtitle: 'Simulador de aporte mensal por peso sugerido ou igualitário' },
-      transactions: { title: 'Lançamentos & PM', subtitle: 'Cadastro de ativos, operações e recálculo de Preço Médio' },
-      dividends: { title: 'Proventos & Renda', subtitle: 'Dividendos, JCP, rendimentos de FIIs e Yield on Cost' },
+      transactions: { title: 'Lançamentos & PM', subtitle: 'Cadastro de ativos (BRL/USD/EUR), operações e Preço Médio' },
+      dividends: { title: 'Proventos & Renda', subtitle: 'Dividendos, JCP, rendimentos de FIIs/ETFs e Yield on Cost' },
       ir: { title: 'IR & DARF', subtitle: 'Apuração por classe (DARF 6015), Bens e Direitos e exportação' }
     };
 
@@ -1846,13 +2200,17 @@
 
     function renderOverview() {
       const { positions, totalPatrimony } = computePositions();
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
       const totalPnl = totalPatrimony - totalCost;
       const pnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
 
-      const totalDividends = state.dividends.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
-      const avgMonthlyIncome = totalDividends / Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7))).size);
-      const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividends) / totalCost) * 100 : 0;
+      const totalDividendsBRL = state.dividends.reduce((s, d) => {
+        const fx = getAssetFxRate(assetLookup[d.ativo_id]);
+        return s + (Number(d.valor_liquido || 0) * fx);
+      }, 0);
+      const avgMonthlyIncome = totalDividendsBRL / Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7))).size);
+      const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividendsBRL) / totalCost) * 100 : 0;
 
       document.getElementById('kpi-total-patrimony').textContent = fmtBRL(totalPatrimony);
       document.getElementById('kpi-total-cost').textContent = fmtBRL(totalCost);
@@ -1888,19 +2246,34 @@
               ? 'bg-purple-500/10 text-purple-500'
               : 'bg-amber-500/10 text-amber-500';
 
+            const curSym = CURRENCY_META[p.moeda]?.symbol || 'R$';
+            const isForeign = p.moeda !== 'BRL';
+
             return `
               <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
                 <td class="py-3 px-5">
-                  <div class="font-bold text-slate-900 dark:text-white">${p.ticker}</div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-slate-900 dark:text-white">${p.ticker}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isForeign ? 'bg-blue-500/15 text-blue-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${p.moeda}</span>
+                  </div>
                   <div class="text-xs text-slate-500 dark:text-slate-400">${p.nome}</div>
                 </td>
                 <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${badgeStyle}">${p.classe}</span></td>
                 <td class="py-3 px-4 text-right font-medium">${fmtNum(p.quantidade, p.classe === 'Tesouro Direto' ? 2 : 0)}</td>
-                <td class="py-3 px-4 text-right">${fmtBRL(p.precoMedio)}</td>
                 <td class="py-3 px-4 text-right">
-                  <input type="number" step="0.01" min="0" value="${Number(p.cotacao_atual || 0).toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value)" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
+                  <div>${fmtOrigCurrency(p.precoMedioOrig, p.moeda)}</div>
+                  ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(p.precoMedio)}</div>` : ''}
                 </td>
-                <td class="py-3 px-4 text-right font-bold">${fmtBRL(p.saldoAtual)}</td>
+                <td class="py-3 px-4 text-right">
+                  <div class="inline-flex items-center justify-end gap-1">
+                    <span class="text-[11px] font-semibold text-slate-400">${curSym}</span>
+                    <input type="text" inputmode="decimal" autocomplete="off" data-lpignore="true" value="${Number(p.cotacao_atual || 0).toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value.replace(',', '.'))" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
+                  </div>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <div class="font-bold">${fmtBRL(p.saldoAtual)}</div>
+                  ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtOrigCurrency(p.saldoAtualOrig, p.moeda)}</div>` : ''}
+                </td>
                 <td class="py-3 px-4 text-right font-bold ${p.rentabilidadePct >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtPct(p.rentabilidadePct)}</td>
                 <td class="py-3 px-5 text-right font-semibold">${p.pesoAtual.toFixed(1).replace('.', ',')}%</td>
               </tr>
@@ -2038,19 +2411,20 @@
       const tbody = document.getElementById('rebalance-table-body');
       if (tbody) {
         tbody.innerHTML = calcRows.map(r => {
-          const price = Number(r.cotacao_atual || 0);
-          const rawBuy = totalDeficit > 0 ? (r.deficit / totalDeficit) * contribution : 0;
-          const units = price > 0
-            ? (r.classe === 'Tesouro Direto' ? Math.floor((rawBuy / price) * 100) / 100 : Math.floor(rawBuy / price))
+          const priceOrig = Number(r.cotacao_atual || 0);
+          const priceBRL = priceOrig * r.fxRate;
+          const rawBuyBRL = totalDeficit > 0 ? (r.deficit / totalDeficit) * contribution : 0;
+          const units = priceBRL > 0
+            ? (r.classe === 'Tesouro Direto' ? Math.floor((rawBuyBRL / priceBRL) * 100) / 100 : Math.floor(rawBuyBRL / priceBRL))
             : 0;
-          const buyValue = units * price;
-          totalBuy += buyValue;
+          const buyValueBRL = units * priceBRL;
+          totalBuy += buyValueBRL;
 
           return `
             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
               <td class="py-3 px-5">
-                <div class="font-bold">${r.ticker}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-400">${r.classe} • ${fmtBRL(price)}</div>
+                <div class="font-bold">${r.ticker} <span class="text-[10px] font-semibold text-slate-400">(${r.moeda})</span></div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${r.classe} • ${fmtOrigCurrency(priceOrig, r.moeda)}</div>
               </td>
               <td class="py-3 px-4 text-right font-medium">${fmtBRL(r.saldoAtual)}</td>
               <td class="py-3 px-4 text-right font-semibold">${r.pesoAtual.toFixed(1).replace('.', ',')}%</td>
@@ -2058,7 +2432,7 @@
                 <input type="number" step="0.5" min="0" max="100" value="${Number(r.peso_alvo || 0)}" onchange="updateTargetWeight('${r.id}', this.value)" class="w-20 px-2 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" />
               </td>
               <td class="py-3 px-4 text-right font-semibold ${r.diff >= 0 ? 'text-emerald-500' : 'text-amber-500'}">${r.diff >= 0 ? '+' : ''}${fmtBRL(r.diff)}</td>
-              <td class="py-3 px-4 text-right font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">${fmtBRL(buyValue)}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">${fmtBRL(buyValueBRL)}</td>
               <td class="py-3 px-5 text-right font-bold bg-emerald-500/5">${units > 0 ? `+ ${fmtNum(units, r.classe === 'Tesouro Direto' ? 2 : 0)}` : '—'}</td>
             </tr>
           `;
@@ -2141,8 +2515,35 @@
     }
 
     // =========================================================================
-    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (COM EDIÇÃO)
+    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (COM MOEDA E EDIÇÃO)
     // =========================================================================
+    function updateAssetCurrencyLabels() {
+      const cur = document.getElementById('ast-currency')?.value || 'BRL';
+      const sym = CURRENCY_META[cur]?.symbol || 'R$';
+      const lbl = document.getElementById('ast-price-label');
+      if (lbl) lbl.textContent = `Cotação (${sym})`;
+    }
+
+    function syncTransactionCurrencyLabel() {
+      const assetId = document.getElementById('tx-asset')?.value;
+      const ast = state.assets.find(a => a.id === assetId);
+      const cur = inferCurrencyFromTicker(ast?.ticker, ast?.moeda);
+      const sym = CURRENCY_META[cur]?.symbol || 'R$';
+      const pLbl = document.getElementById('tx-price-label');
+      const fLbl = document.getElementById('tx-fees-label');
+      if (pLbl) pLbl.textContent = `Preço Unit. / Fator (${sym})`;
+      if (fLbl) fLbl.textContent = `Taxas / Emolumentos (${sym})`;
+    }
+
+    function syncDividendCurrencyLabel() {
+      const assetId = document.getElementById('div-asset')?.value;
+      const ast = state.assets.find(a => a.id === assetId);
+      const cur = inferCurrencyFromTicker(ast?.ticker, ast?.moeda);
+      const sym = CURRENCY_META[cur]?.symbol || 'R$';
+      const dLbl = document.getElementById('div-amount-label');
+      if (dLbl) dLbl.textContent = `Valor Líquido (${sym})`;
+    }
+
     function populateAssetSelects() {
       const txAssetSelect = document.getElementById('tx-asset');
       const divAssetSelect = document.getElementById('div-asset');
@@ -2150,19 +2551,24 @@
       const fltDivAsset = document.getElementById('flt-div-asset');
 
       const optionsHtml = state.assets
-        .map(a => `<option value="${a.id}">${a.ticker} (${a.classe})</option>`)
+        .map(a => {
+          const cur = inferCurrencyFromTicker(a.ticker, a.moeda);
+          return `<option value="${a.id}">${a.ticker} (${a.classe} • ${cur})</option>`;
+        })
         .join('');
 
       if (txAssetSelect) {
         const prev = txAssetSelect.value;
         txAssetSelect.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
         if (prev && state.assets.some(a => a.id === prev)) txAssetSelect.value = prev;
+        syncTransactionCurrencyLabel();
       }
 
       if (divAssetSelect) {
         const prev = divAssetSelect.value;
         divAssetSelect.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
         if (prev && state.assets.some(a => a.id === prev)) divAssetSelect.value = prev;
+        syncDividendCurrencyLabel();
       }
 
       if (fltTxAsset) {
@@ -2184,6 +2590,7 @@
       event.preventDefault();
       const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
       const classe = document.getElementById('ast-class')?.value || 'Ações';
+      const moeda = document.getElementById('ast-currency')?.value || inferCurrencyFromTicker(ticker);
       const nome = (document.getElementById('ast-name')?.value || '').trim();
       const cnpj = (document.getElementById('ast-cnpj')?.value || '').trim();
       const cotacao = parseFloat(document.getElementById('ast-price')?.value || 0);
@@ -2191,11 +2598,14 @@
 
       if (!ticker || !nome) return;
 
+      saveAssetCurrencyLocal(ticker, moeda);
+
       const newAsset = {
         id: 'ast-' + Date.now(),
         ticker,
         nome,
         classe,
+        moeda,
         cnpj,
         cotacao_atual: isNaN(cotacao) ? 0 : cotacao,
         peso_alvo: isNaN(peso) ? 0 : peso
@@ -2226,10 +2636,12 @@
 
       state.assets.push(newAsset);
       event.target.reset();
+      document.getElementById('ast-currency').value = 'BRL';
+      updateAssetCurrencyLabels();
       document.getElementById('ast-price').value = '10.00';
       document.getElementById('ast-weight').value = '5';
       renderAll();
-      showToast(`Ativo ${ticker} cadastrado!`);
+      showToast(`Ativo ${ticker} (${moeda}) cadastrado!`);
     }
 
     function startEditTransaction(txId) {
@@ -2250,7 +2662,10 @@
       const feesEl = document.getElementById('tx-fees');
 
       if (editIdEl) editIdEl.value = String(tx.id);
-      if (assetEl) assetEl.value = tx.ativo_id;
+      if (assetEl) {
+        assetEl.value = tx.ativo_id;
+        syncTransactionCurrencyLabel();
+      }
       if (typeEl) typeEl.value = tx.tipo || 'Compra';
       if (dateEl) dateEl.value = formatISOToBR(tx.data_operacao);
       if (qtyEl) qtyEl.value = Number(tx.quantidade || 0);
@@ -2337,7 +2752,6 @@
       const feesVal = isNaN(fees) ? 0 : fees;
       const total = Number(((qty * unitVal) + feesVal).toFixed(2));
 
-      // Fluxo de Atualização (Edição)
       if (editId) {
         const idx = state.transactions.findIndex(t => String(t.id) === editId);
         if (idx === -1) {
@@ -2406,7 +2820,6 @@
         return;
       }
 
-      // Fluxo de Novo Lançamento
       const newTx = {
         id: 'tx-' + Date.now(),
         ativo_id: ativoId,
@@ -2508,6 +2921,7 @@
       populateAssetSelects();
       populatePeriodDropdown('flt-tx-period', state.transactions.map(t => t.data_operacao));
       const { txMetaById } = computePositions();
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
       const fltPeriod = document.getElementById('flt-tx-period')?.value || 'Todos';
       const fltAsset = document.getElementById('flt-tx-asset')?.value || 'Todos';
@@ -2515,8 +2929,10 @@
       const fltType = document.getElementById('flt-tx-type')?.value || 'Todos';
 
       const enriched = state.transactions.map(tx => {
-        const meta = txMetaById[tx.id] || { pmAfter: 0, ticker: '—', classe: 'Ações' };
-        return { ...tx, ticker: meta.ticker, classe: meta.classe, pmAfter: meta.pmAfter };
+        const meta = txMetaById[tx.id] || { pmAfterOrig: 0, pmAfter: 0, ticker: '—', classe: 'Ações', moeda: 'BRL' };
+        const ast = assetLookup[tx.ativo_id];
+        const fx = getAssetFxRate(ast);
+        return { ...tx, ticker: meta.ticker, classe: meta.classe, moeda: meta.moeda, pmAfterOrig: meta.pmAfterOrig, pmAfter: meta.pmAfter, fx };
       });
 
       const filtered = enriched
@@ -2537,13 +2953,13 @@
         const unit = Number(tx.valor_unitario || 0);
         const fees = Number(tx.taxas || 0);
         if (tx.tipo === 'Compra') {
-          sumBuy += (qty * unit) + fees;
+          sumBuy += ((qty * unit) + fees) * tx.fx;
           netQty += qty;
         } else if (tx.tipo === 'Venda') {
-          sumSell += Math.max(0, (qty * unit) - fees);
+          sumSell += Math.max(0, (qty * unit) - fees) * tx.fx;
           netQty -= qty;
         } else if (tx.tipo === 'Amortização') {
-          sumAmort += Math.max(0, (qty * unit) - fees);
+          sumAmort += Math.max(0, (qty * unit) - fees) * tx.fx;
         } else if (tx.tipo === 'Bonificação') {
           netQty += qty;
         }
@@ -2568,13 +2984,13 @@
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 px-5 text-xs font-medium text-slate-600 dark:text-slate-300">${dateStr}</td>
-            <td class="py-3 px-4 font-bold">${tx.ticker}</td>
+            <td class="py-3 px-4 font-bold">${tx.ticker} <span class="text-[10px] font-semibold text-slate-400">(${tx.moeda})</span></td>
             <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${tx.classe}</td>
             <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">${tx.tipo}</span></td>
             <td class="py-3 px-4 text-right font-medium">${fmtNum(tx.quantidade)}</td>
-            <td class="py-3 px-4 text-right">${isFactor ? `${Number(tx.valor_unitario).toFixed(2)}x` : fmtBRL(tx.valor_unitario)}</td>
-            <td class="py-3 px-4 text-right text-xs text-slate-500">${fmtBRL(tx.taxas)}</td>
-            <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(tx.pmAfter)}</td>
+            <td class="py-3 px-4 text-right">${isFactor ? `${Number(tx.valor_unitario).toFixed(2)}x` : fmtOrigCurrency(tx.valor_unitario, tx.moeda)}</td>
+            <td class="py-3 px-4 text-right text-xs text-slate-500">${fmtOrigCurrency(tx.taxas, tx.moeda)}</td>
+            <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtOrigCurrency(tx.pmAfterOrig, tx.moeda)}</td>
             <td class="py-3 px-5 text-center">
               <div class="inline-flex items-center justify-center gap-1">
                 <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-amber-500/10 transition cursor-pointer" title="Editar operação">
@@ -2690,8 +3106,10 @@
 
       const rows = state.dividends
         .map(d => {
-          const ast = assetLookup[d.ativo_id] || { ticker: '—', classe: 'Ações' };
-          return { ...d, ticker: ast.ticker, classe: ast.classe };
+          const ast = assetLookup[d.ativo_id] || { ticker: '—', classe: 'Ações', moeda: 'BRL' };
+          const moeda = inferCurrencyFromTicker(ast.ticker, ast.moeda);
+          const fx = fxRatesToBRL[moeda] || 1.0;
+          return { ...d, ticker: ast.ticker, classe: ast.classe, moeda, valBRL: Number(d.valor_liquido || 0) * fx };
         })
         .filter(d => {
           const okPeriod = fltPeriod === 'Todos' || String(d.data_pagamento || '').startsWith(fltPeriod);
@@ -2700,13 +3118,13 @@
         })
         .sort((a, b) => String(b.data_pagamento || '').localeCompare(String(a.data_pagamento || '')));
 
-      const totalDiv = rows.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+      const totalDivBRL = rows.reduce((s, d) => s + d.valBRL, 0);
       const distinctMonths = new Set(rows.map(d => String(d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size || 1;
-      const avgMonthly = totalDiv / distinctMonths;
+      const avgMonthly = totalDivBRL / distinctMonths;
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
       const yoc = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
 
-      document.getElementById('div-kpi-total').textContent = fmtBRL(totalDiv);
+      document.getElementById('div-kpi-total').textContent = fmtBRL(totalDivBRL);
       document.getElementById('div-kpi-avg').textContent = fmtBRL(avgMonthly);
       document.getElementById('div-kpi-yoc').textContent = fmtPct(yoc);
 
@@ -2721,10 +3139,13 @@
       tbody.innerHTML = rows.map(r => `
         <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
           <td class="py-3 px-5 text-xs text-slate-600 dark:text-slate-300">${formatISOToBR(r.data_pagamento)}</td>
-          <td class="py-3 px-4 font-bold">${r.ticker}</td>
+          <td class="py-3 px-4 font-bold">${r.ticker} <span class="text-[10px] font-semibold text-slate-400">(${r.moeda})</span></td>
           <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${r.classe}</td>
           <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-500">${r.tipo}</span></td>
-          <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(r.valor_liquido)}</td>
+          <td class="py-3 px-4 text-right">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">${fmtOrigCurrency(r.valor_liquido, r.moeda)}</div>
+            ${r.moeda !== 'BRL' ? `<div class="text-[10px] text-slate-400">${fmtBRL(r.valBRL)}</div>` : ''}
+          </td>
           <td class="py-3 px-5 text-center">
             <button type="button" onclick="deleteDividendItem('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir provento">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -2735,7 +3156,7 @@
     }
 
     // =========================================================================
-    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (6015 + BENS E DIREITOS)
+    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (6015 + BENS E DIREITOS + ETFs)
     // =========================================================================
     function copyIrDescription(btnEl, text, ticker) {
       const ta = document.createElement('textarea');
@@ -2758,13 +3179,14 @@
 
     function exportIRCsv() {
       const { positions } = computePositions();
-      const lines = ['Codigo_IRPF;Classe;Ticker;Nome;CNPJ;Quantidade;Preco_Medio;Custo_Total'];
+      const lines = ['Codigo_IRPF;Classe;Moeda;Ticker;Nome;CNPJ;Quantidade;Preco_Medio_BRL;Custo_Total_BRL'];
       positions.forEach(p => {
-        const code = p.classe === 'Ações' ? '03-01' : p.classe === 'FIIs' ? '07-03' : '04-02';
-        lines.push(`${code};${p.classe};${p.ticker};${p.nome};${p.cnpj || ''};${p.quantidade};${p.precoMedio.toFixed(2).replace('.', ',')};${p.custoTotal.toFixed(2).replace('.', ',')}`);
+        const code = p.classe === 'Ações' ? '03-01' : p.classe === 'FIIs' ? '07-03' : p.classe === 'ETF' ? '07-09' : '04-02';
+        lines.push(`${code};${p.classe};${p.moeda};${p.ticker};${p.nome};${p.cnpj || ''};${p.quantidade};${p.precoMedio.toFixed(2).replace('.', ',')};${p.custoTotal.toFixed(2).replace('.', ',')}`);
       });
 
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -2783,8 +3205,8 @@
       const lossFiis = Math.max(0, parseFloat(document.getElementById('ir-prev-loss-fiis')?.value || 0) || 0);
 
       const { positions, txMetaById } = computePositions();
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
-      // Calcula vendas e ganhos realizados no mês selecionado por classe
       let acoesSales = 0, acoesGain = 0, fiisSales = 0, fiisGain = 0, tesouroSales = 0;
 
       const simMap = {};
@@ -2794,11 +3216,12 @@
       orderedTx.forEach(tx => {
         const s = simMap[tx.ativo_id];
         const meta = txMetaById[tx.id];
+        const fx = getAssetFxRate(assetLookup[tx.ativo_id]);
         if (!s || !meta) return;
 
         const qty = Number(tx.quantidade || 0);
-        const unit = Number(tx.valor_unitario || 0);
-        const fees = Number(tx.taxas || 0);
+        const unit = Number(tx.valor_unitario || 0) * fx;
+        const fees = Number(tx.taxas || 0) * fx;
         const inMonth = String(tx.data_operacao || '').startsWith(period);
 
         if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
@@ -2811,7 +3234,7 @@
           const gain = proceeds - (soldQty * s.pm);
 
           if (inMonth) {
-            if (meta.classe === 'Ações') {
+            if (meta.classe === 'Ações' || (meta.classe === 'ETF' && meta.moeda === 'BRL')) {
               acoesSales += proceeds;
               acoesGain += gain;
             } else if (meta.classe === 'FIIs') {
@@ -2828,11 +3251,11 @@
           s.cost = Math.max(0, s.cost - Math.max(0, (qty * unit) - fees));
           s.pm = s.qty > 0 ? s.cost / s.qty : 0;
         } else if (tx.tipo === 'Desdobramento') {
-          const f = unit > 0 ? unit : 1;
+          const f = Number(tx.valor_unitario || 1) > 0 ? Number(tx.valor_unitario || 1) : 1;
           s.qty *= f;
           s.pm = s.qty > 0 ? s.cost / s.qty : 0;
         } else if (tx.tipo === 'Grupamento') {
-          const f = unit > 0 ? unit : 1;
+          const f = Number(tx.valor_unitario || 1) > 0 ? Number(tx.valor_unitario || 1) : 1;
           s.qty = f > 0 ? s.qty / f : s.qty;
           s.pm = s.qty > 0 ? s.cost / s.qty : 0;
         }
@@ -2852,7 +3275,7 @@
         cardsEl.innerHTML = `
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-500">Ações</span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-500">Ações & ETFs B3</span>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAcoesExempt ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">
                 ${isAcoesExempt ? 'Isento (≤ R$ 20k)' : 'Tributável (15%)'}
               </span>
@@ -2923,6 +3346,7 @@
       const groups = [
         { classe: 'Ações', code: '03-01', title: 'Grupo 03 • Código 01 — Ações' },
         { classe: 'FIIs', code: '07-03', title: 'Grupo 07 • Código 03 — Fundos de Investimento Imobiliário (FIIs)' },
+        { classe: 'ETF', code: '07-09', title: 'Grupo 07 • Código 09 — ETFs (Brasil e Exterior)' },
         { classe: 'Tesouro Direto', code: '04-02', title: 'Grupo 04 • Código 02 — Títulos Públicos / Tesouro Direto' }
       ];
 
@@ -2947,21 +3371,27 @@
                         <th class="py-2 pr-4 font-semibold">Ativo / CNPJ</th>
                         <th class="py-2 px-3 font-semibold text-right">Qtd.</th>
                         <th class="py-2 px-3 font-semibold text-right">Preço Médio</th>
-                        <th class="py-2 px-3 font-semibold text-right">Custo Total</th>
+                        <th class="py-2 px-3 font-semibold text-right">Custo Total (R$)</th>
                         <th class="py-2 pl-3 font-semibold text-right">Discriminação</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50 text-xs sm:text-sm">
                       ${items.map(item => {
-                        const desc = `${fmtNum(item.quantidade, item.classe === 'Tesouro Direto' ? 2 : 0)} ${item.classe === 'Ações' ? 'AÇÕES' : 'COTAS'} DE ${item.ticker} (${item.nome.toUpperCase()}), CNPJ ${item.cnpj || 'N/I'}, PREÇO MÉDIO DE ${Number(item.precoMedio || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`;
+                        const isForeign = item.moeda !== 'BRL';
+                        const desc = isForeign
+                          ? `${fmtNum(item.quantidade, 2)} COTAS/AÇÕES DE ${item.ticker} (${item.nome.toUpperCase()}), NEGOCIADAS EM ${item.moeda}, PREÇO MÉDIO DE ${fmtOrigCurrency(item.precoMedioOrig, item.moeda)} (CUSTO TOTAL CONVERTIDO: ${Number(item.custoTotal || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}).`
+                          : `${fmtNum(item.quantidade, item.classe === 'Tesouro Direto' ? 2 : 0)} ${item.classe === 'Ações' ? 'AÇÕES' : 'COTAS'} DE ${item.ticker} (${item.nome.toUpperCase()}), CNPJ ${item.cnpj || 'N/I'}, PREÇO MÉDIO DE ${Number(item.precoMedio || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`;
                         return `
                           <tr>
                             <td class="py-2.5 pr-4">
-                              <div class="font-bold">${item.ticker} — ${item.nome}</div>
-                              <div class="text-xs text-slate-500">CNPJ: ${item.cnpj || 'Não informado'}</div>
+                              <div class="font-bold">${item.ticker} — ${item.nome} <span class="text-[10px] font-semibold text-slate-400">(${item.moeda})</span></div>
+                              <div class="text-xs text-slate-500">${isForeign ? 'Ativo Internacional • Convertido p/ BRL' : `CNPJ: ${item.cnpj || 'Não informado'}`}</div>
                             </td>
                             <td class="py-2.5 px-3 text-right font-medium">${fmtNum(item.quantidade, item.classe === 'Tesouro Direto' ? 2 : 0)}</td>
-                            <td class="py-2.5 px-3 text-right">${fmtBRL(item.precoMedio)}</td>
+                            <td class="py-2.5 px-3 text-right">
+                              <div>${fmtOrigCurrency(item.precoMedioOrig, item.moeda)}</div>
+                              ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(item.precoMedio)}</div>` : ''}
+                            </td>
                             <td class="py-2.5 px-3 text-right font-bold">${fmtBRL(item.custoTotal)}</td>
                             <td class="py-2.5 pl-3 text-right">
                               <button type="button" onclick='copyIrDescription(this, ${JSON.stringify(desc)}, "${item.ticker}")' class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-500 text-xs font-semibold transition cursor-pointer">
@@ -3046,12 +3476,14 @@
         }
       });
 
-      const assetPriceMap = Object.fromEntries(state.assets.map(a => [a.id, Number(a.cotacao_atual || 0)]));
+      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
       let costSum = 0;
       let marketSum = 0;
       Object.entries(simMap).forEach(([assetId, s]) => {
-        costSum += s.cost;
-        marketSum += s.qty * (assetPriceMap[assetId] || 0);
+        const ast = assetMap[assetId];
+        const fx = getAssetFxRate(ast);
+        costSum += s.cost * fx;
+        marketSum += s.qty * Number(ast?.cotacao_atual || 0) * fx;
       });
       return { costSum: Math.round(costSum * 100) / 100, marketSum: Math.round(marketSum * 100) / 100 };
     }
@@ -3066,7 +3498,7 @@
       const { positions, totalPatrimony } = computePositions();
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
 
-      // 1. Evolução Patrimonial (baseada no histórico real de operações)
+      // 1. Evolução Patrimonial
       const evoCanvas = document.getElementById('chart-evolution');
       if (evoCanvas) {
         if (charts.evolution) charts.evolution.destroy();
@@ -3118,11 +3550,11 @@
         });
       }
 
-      // 2. Alocação por Classe
+      // 2. Alocação por Classe (Ações, FIIs, ETFs, Tesouro Direto)
       const allocCanvas = document.getElementById('chart-allocation');
       if (allocCanvas) {
         if (charts.allocation) charts.allocation.destroy();
-        const sums = { 'Ações': 0, 'FIIs': 0, 'Tesouro Direto': 0 };
+        const sums = { 'Ações': 0, 'FIIs': 0, 'ETF': 0, 'Tesouro Direto': 0 };
         positions.forEach(p => {
           if (sums[p.classe] !== undefined) sums[p.classe] += p.saldoAtual;
         });
@@ -3131,10 +3563,10 @@
         charts.allocation = new Chart(allocCanvas.getContext('2d'), {
           type: 'doughnut',
           data: {
-            labels: ['Ações', 'FIIs', 'Tesouro Direto'],
+            labels: ['Ações', 'FIIs', 'ETFs', 'Tesouro Direto'],
             datasets: [{
-              data: [sums['Ações'], sums['FIIs'], sums['Tesouro Direto']],
-              backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],
+              data: [sums['Ações'], sums['FIIs'], sums['ETF'], sums['Tesouro Direto']],
+              backgroundColor: ['#3b82f6', '#10b981', '#a855f7', '#f59e0b'],
               borderWidth: 0
             }]
           },
@@ -3147,12 +3579,13 @@
         });
 
         const breakdownEl = document.getElementById('allocation-breakdown');
-        const dotMap = { 'Ações': 'bg-blue-500', 'FIIs': 'bg-emerald-500', 'Tesouro Direto': 'bg-amber-500' };
+        const dotMap = { 'Ações': 'bg-blue-500', 'FIIs': 'bg-emerald-500', 'ETF': 'bg-purple-500', 'Tesouro Direto': 'bg-amber-500' };
+        const labelMap = { 'Ações': 'Ações', 'FIIs': 'FIIs', 'ETF': 'ETFs', 'Tesouro Direto': 'Tesouro Direto' };
         if (breakdownEl) {
           breakdownEl.innerHTML = Object.entries(sums).map(([cls, val]) => `
             <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60">
               <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <span class="w-2.5 h-2.5 rounded-full ${dotMap[cls]}"></span>${cls}
+                <span class="w-2.5 h-2.5 rounded-full ${dotMap[cls]}"></span>${labelMap[cls]}
               </span>
               <span class="font-bold">${((val / denom) * 100).toFixed(1).replace('.', ',')}%</span>
             </div>
@@ -3160,7 +3593,7 @@
         }
       }
 
-      // 3. Proventos Mensais: Ações vs FIIs (100% valores reais dos lançamentos, sem números fictícios)
+      // 3. Proventos Mensais: Ações/ETFs vs FIIs (100% valores reais convertidos p/ BRL)
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
         if (charts.dividends) charts.dividends.destroy();
@@ -3186,7 +3619,7 @@
               const cls = assetLookup[d.ativo_id]?.classe;
               return cls === 'Ações' || cls === 'ETF';
             })
-            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0);
           return Number(sum.toFixed(2));
         });
 
@@ -3197,7 +3630,7 @@
               const cls = assetLookup[d.ativo_id]?.classe;
               return cls === 'FIIs';
             })
-            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0);
           return Number(sum.toFixed(2));
         });
 
@@ -3206,7 +3639,7 @@
           data: {
             labels,
             datasets: [
-              { label: 'Ações (Dividendo/JCP)', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
+              { label: 'Ações / ETFs (Dividendo/JCP)', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
               { label: 'FIIs (Rendimento)', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 5 }
             ]
           },
@@ -3260,10 +3693,14 @@
       if (txDate) txDate.value = todayBR;
       if (divDate) divDate.value = todayBR;
 
+      attachPortugueseValidation();
       state = getSampleData();
       initIrPeriodControls();
       loadSavedSupabaseConfig();
       renderAll();
+
+      // Atualiza câmbio USD/BRL em segundo plano ao abrir
+      fetchExchangeRates(true).then(() => renderAll());
     });
   </script>
 </body>
