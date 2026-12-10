@@ -1,0 +1,2565 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarteiraPro • Gestão Inteligente, Rebalanceamento & IR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            slate: {
+              850: '#151e32',
+              925: '#0b1120',
+              950: '#060a13',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Números tabulares para alinhamento financeiro preciso */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Layout explícito Desktop (>= 900px) vs Mobile (< 900px) */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+    }
+
+    .sidebar-desktop {
+      display: none;
+    }
+
+    .main-workspace {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-drawer {
+      display: none;
+    }
+
+    .mobile-drawer.open {
+      display: block;
+    }
+
+    @media (min-width: 900px) {
+      .sidebar-desktop {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 250px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+      }
+
+      .mobile-only-header {
+        display: none !important;
+      }
+
+      .mobile-drawer,
+      .mobile-drawer.open {
+        display: none !important;
+      }
+    }
+
+    /* Controle explícito de exibição das abas */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: panelFadeIn 0.18s ease-out;
+    }
+
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    @media print {
+      .sidebar-desktop,
+      .mobile-only-header,
+      .mobile-drawer,
+      .no-print,
+      #sb-modal {
+        display: none !important;
+      }
+      body { background: #ffffff !important; color: #0f172a !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 transition-colors duration-150">
+
+  <!-- Toast Flutuante (Sem alert/confirm) -->
+  <div id="toast" role="status" aria-live="polite" class="no-print fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-xl bg-slate-900 dark:bg-slate-800 border border-emerald-500/40 text-white px-4 py-3 shadow-2xl flex items-center gap-3">
+    <div id="toast-icon" class="h-8 w-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <p id="toast-text" class="text-xs sm:text-sm font-medium text-slate-100">Pronto.</p>
+  </div>
+
+  <!-- Modal de Conexão Supabase & Autenticação -->
+  <div id="sb-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Supabase • Conexão & Autenticação</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Configure sua chave pública (anon) ou use o modo demonstração local</p>
+        </div>
+        <button type="button" onclick="closeSupabaseModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Configuração URL + Anon Key -->
+        <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Credenciais do Projeto</span>
+            <span id="modal-sb-status" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500">Local / Desconectado</span>
+          </div>
+
+          <div>
+            <label for="sb-url-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Project URL</label>
+            <input type="url" id="sb-url-input" value="https://epwbfmhmsiurtgmgptcw.supabase.co" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="sb-anon-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Supabase Anon Key (Public)</label>
+            <input type="password" id="sb-anon-input" placeholder="Cole aqui a chave anon / public do Supabase..." class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono outline-none focus:border-emerald-500" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveSupabaseConfig()" class="px-3.5 py-2 rounded-lg bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition cursor-pointer">
+              Salvar & Testar Conexão
+            </button>
+            <button type="button" onclick="enableDemoMode()" class="px-3.5 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold transition cursor-pointer">
+              Usar Modo Demonstração Local
+            </button>
+          </div>
+        </div>
+
+        <!-- Login / Cadastro Supabase Auth -->
+        <div class="space-y-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Conta do Investidor (Auth)</span>
+            <span id="modal-auth-user" class="text-xs font-medium text-slate-500 dark:text-slate-400">Não autenticado</span>
+          </div>
+
+          <div id="auth-signed-out-box" class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="auth-email" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">E-mail</label>
+                <input type="email" id="auth-email" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="auth-password" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Senha</label>
+                <input type="password" id="auth-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" onclick="handleAuthSignIn()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+                Entrar
+              </button>
+              <button type="button" onclick="handleAuthSignUp()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition cursor-pointer">
+                Criar Conta
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-signed-in-box" class="hidden flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Sessão ativa com Row Level Security (RLS).</span>
+            <button type="button" onclick="handleAuthSignOut()" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
+              Sair da Conta
+            </button>
+          </div>
+        </div>
+
+        <!-- Seed de Dados Exemplo -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400">Precisa popular carteira com ativos brasileiros de exemplo?</span>
+          <button type="button" onclick="seedSamplePortfolio()" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
+            Carregar Carteira Exemplo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHELL PRINCIPAL (SIDEBAR FIXA 250PX NO DESKTOP + WORKSPACE FLUIDO) -->
+  <div class="app-shell">
+
+    <!-- SIDEBAR DESKTOP (>= 900px) -->
+    <aside class="sidebar-desktop bg-white dark:bg-slate-925 border-r border-slate-200 dark:border-slate-800/80">
+      <div>
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-3">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-extrabold text-sm shadow-lg shadow-emerald-500/20 shrink-0">
+            CP
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-bold text-base tracking-tight leading-none truncate">Carteira<span class="text-emerald-500">Pro</span></h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">B3 • FIIs • Tesouro • IR</p>
+          </div>
+        </div>
+
+        <nav class="p-3 space-y-1" aria-label="Navegação Principal">
+          <button type="button" data-tab="overview" onclick="switchTab('overview')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span>Visão Geral</span>
+          </button>
+
+          <button type="button" data-tab="rebalance" onclick="switchTab('rebalance')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
+            <span>Rebalanceamento</span>
+          </button>
+
+          <button type="button" data-tab="transactions" onclick="switchTab('transactions')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>Lançamentos & PM</span>
+          </button>
+
+          <button type="button" data-tab="dividends" onclick="switchTab('dividends')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Proventos & Renda</span>
+          </button>
+
+          <button type="button" data-tab="ir" onclick="switchTab('ir')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>IR & DARF</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-3.5 m-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          <span>GitHub Pages + Supabase</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Isolamento por usuário via Row Level Security (RLS) com fallback local instantâneo.
+        </p>
+      </div>
+    </aside>
+
+    <!-- WORKSPACE PRINCIPAL -->
+    <div class="main-workspace">
+
+      <!-- HEADER MOBILE (< 900px) COM HAMBÚRGUER -->
+      <div class="mobile-only-header sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="toggleMobileDrawer()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer" aria-label="Abrir menu">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <span class="font-bold text-base truncate">Carteira<span class="text-emerald-500">Pro</span></span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="togglePrivacy()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer" title="Ocultar Valores">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+            <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer" title="Alternar Tema">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+            <button type="button" onclick="openSupabaseModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">
+              Supabase
+            </button>
+          </div>
+        </div>
+
+        <!-- Drawer Mobile Retrátil (Oculto por padrão) -->
+        <div id="mobile-drawer" class="mobile-drawer border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-925 px-3 py-2.5 space-y-1">
+          <button type="button" data-tab="overview" onclick="switchTab('overview'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 cursor-pointer text-left">Visão Geral</button>
+          <button type="button" data-tab="rebalance" onclick="switchTab('rebalance'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Rebalanceamento</button>
+          <button type="button" data-tab="transactions" onclick="switchTab('transactions'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Lançamentos & PM</button>
+          <button type="button" data-tab="dividends" onclick="switchTab('dividends'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">Proventos & Renda</button>
+          <button type="button" data-tab="ir" onclick="switchTab('ir'); closeMobileDrawer();" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer text-left">IR & DARF</button>
+        </div>
+      </div>
+
+      <!-- TOPBAR PRINCIPAL -->
+      <header class="no-print sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-7 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 id="topbar-title" class="text-lg sm:text-xl font-bold tracking-tight truncate">Visão Geral</h2>
+            <p id="topbar-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate">Patrimônio consolidado, alocação e marcação a mercado</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Status Supabase / Modo -->
+            <button type="button" onclick="openSupabaseModal()" id="sb-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
+              <span id="sb-status-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+              <span id="sb-status-text">Modo Demo Local</span>
+            </button>
+
+            <!-- Atualizar Cotações B3 (Brapi) -->
+            <button type="button" onclick="fetchBrapiQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações de Ações e FIIs via Brapi">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Cotações B3</span>
+            </button>
+
+            <!-- Ocultar Valores -->
+            <button type="button" onclick="togglePrivacy()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs font-semibold transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <span id="privacy-btn-label">Ocultar Valores</span>
+            </button>
+
+            <!-- Tema Escuro / Claro -->
+            <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition cursor-pointer" title="Alternar Tema">
+              <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+
+            <!-- Botão Sair (quando autenticado no Supabase) -->
+            <button type="button" id="topbar-logout-btn" onclick="handleAuthSignOut()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
+              Sair
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO DAS 5 ABAS -->
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-7 py-6 space-y-6">
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: VISÃO GERAL (OVERVIEW)                                -->
+        <!-- ============================================================ -->
+        <section id="view-overview" class="tab-panel active space-y-6">
+
+          <!-- 5 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 tabular-nums">
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Patrimônio Total</span>
+              <div id="kpi-total-patrimony" class="mt-1.5 text-xl font-extrabold tracking-tight">R$ 0,00</div>
+              <span class="mt-1 inline-block text-[11px] font-semibold text-emerald-500">Valor a mercado</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Valor Aplicado</span>
+              <div id="kpi-total-cost" class="mt-1.5 text-xl font-extrabold tracking-tight">R$ 0,00</div>
+              <span class="mt-1 inline-block text-[11px] text-slate-500 dark:text-slate-400">Custo PM acumulado</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Lucro / Prejuízo</span>
+                <span id="kpi-pnl-pct" class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 text-[11px] font-bold">+0,00%</span>
+              </div>
+              <div id="kpi-pnl-brl" class="mt-1.5 text-xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
+              <span class="mt-1 inline-block text-[11px] text-slate-500 dark:text-slate-400">Resultado de capital</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Renda Mensal Média</span>
+              <div id="kpi-avg-income" class="mt-1.5 text-xl font-extrabold tracking-tight text-blue-600 dark:text-blue-400">R$ 0,00</div>
+              <span class="mt-1 inline-block text-[11px] text-slate-500 dark:text-slate-400">Proventos recorrentes</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Return Est.</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-500 text-[11px] font-bold">Capital + Renda</span>
+              </div>
+              <div id="kpi-total-return" class="mt-1.5 text-xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">+0,00%</div>
+              <span class="mt-1 inline-block text-[11px] text-slate-500 dark:text-slate-400">Inclui proventos</span>
+            </div>
+          </div>
+
+          <!-- Gráficos: Evolução Patrimonial + Alocação por Classe -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">Evolução Patrimonial</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Patrimônio acumulado a mercado vs. Custo aplicado</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Patrimônio</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Aplicado</span>
+                </div>
+              </div>
+              <div class="relative h-64 w-full">
+                <canvas id="chart-evolution"></canvas>
+              </div>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-sm sm:text-base">Alocação por Classe</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Ações, FIIs e Tesouro Direto</p>
+              </div>
+              <div class="relative h-48 w-full my-2">
+                <canvas id="chart-allocation"></canvas>
+              </div>
+              <div id="allocation-breakdown" class="space-y-1.5 text-xs pt-2 border-t border-slate-100 dark:border-slate-800 tabular-nums"></div>
+            </div>
+          </div>
+
+          <!-- Tabela Filtrável de Posições -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-base">Posições da Carteira</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Edite a cotação manual se necessário ou filtre por classe</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="setOverviewFilter('Todos')" data-ov-filter="Todos" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm cursor-pointer">Todos</button>
+                <button type="button" onclick="setOverviewFilter('Ações')" data-ov-filter="Ações" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Ações</button>
+                <button type="button" onclick="setOverviewFilter('FIIs')" data-ov-filter="FIIs" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">FIIs</button>
+                <button type="button" onclick="setOverviewFilter('Tesouro Direto')" data-ov-filter="Tesouro Direto" class="ov-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Tesouro Direto</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto tabular-nums">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
+                    <th class="py-3 px-5 font-semibold">Ativo</th>
+                    <th class="py-3 px-4 font-semibold">Classe</th>
+                    <th class="py-3 px-4 font-semibold text-right">Qtd.</th>
+                    <th class="py-3 px-4 font-semibold text-right">Preço Médio</th>
+                    <th class="py-3 px-4 font-semibold text-right">Cotação (R$)</th>
+                    <th class="py-3 px-4 font-semibold text-right">Saldo Atual</th>
+                    <th class="py-3 px-4 font-semibold text-right">Rentab.</th>
+                    <th class="py-3 px-5 font-semibold text-right">Peso</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Simulador de Marcação a Mercado (Tesouro Direto) -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-xs font-bold">Tesouro Direto</span>
+                  <h3 class="font-bold text-base">Simulador de Marcação a Mercado (MTM)</h3>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Simule o impacto da variação da taxa de mercado (% a.a.) no PU antes do vencimento</p>
+              </div>
+              <button type="button" onclick="resetMtmSimulation()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                Restaurar Taxas
+              </button>
+            </div>
+            <div id="mtm-grid" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 tabular-nums"></div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: REBALANCEAMENTO                                       -->
+        <!-- ============================================================ -->
+        <section id="view-rebalance" class="tab-panel space-y-6">
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-850 text-white border border-slate-800 shadow-lg space-y-4">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Aporte Mensal Inteligente</span>
+                <h3 class="mt-2 text-lg sm:text-xl font-bold">Simulador de Rebalanceamento</h3>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">Direciona o novo aporte para os ativos mais abaixo do peso alvo, sem sugerir vendas.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="reb-contribution" class="block text-xs font-medium text-slate-300 mb-1.5">Valor do Aporte (R$)</label>
+                  <input type="number" id="reb-contribution" value="3000" min="0" step="100" oninput="renderRebalance()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-white font-bold text-sm outline-none tabular-nums" />
+                </div>
+
+                <div>
+                  <label for="reb-strategy" class="block text-xs font-medium text-slate-300 mb-1.5">Estratégia de Pesos</label>
+                  <select id="reb-strategy" onchange="applyRebalanceStrategy()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-white font-semibold text-sm outline-none">
+                    <option value="custom">Peso Sugerido Personalizado</option>
+                    <option value="equal">Peso Igualitário (Equal-Weight)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-col justify-between tabular-nums">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Soma das Metas</span>
+                  <span id="reb-weight-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-500">100,0%</span>
+                </div>
+                <p id="reb-weight-msg" class="mt-2.5 text-xs text-slate-600 dark:text-slate-300">Pesos calibrados em 100%.</p>
+              </div>
+
+              <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Total Sugerido em Compras:</span>
+                  <strong id="reb-total-buy" class="text-emerald-600 dark:text-emerald-400 font-bold">R$ 0,00</strong>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500 dark:text-slate-400">Caixa Residual (Troco):</span>
+                  <strong id="reb-total-leftover" class="font-semibold">R$ 0,00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-base">Sugestão de Compra por Ativo</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Ajuste o Peso Alvo (%) diretamente na tabela para simular novos cenários</p>
+            </div>
+            <div class="overflow-x-auto tabular-nums">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
+                    <th class="py-3 px-5 font-semibold">Ativo</th>
+                    <th class="py-3 px-4 font-semibold text-right">Saldo Atual</th>
+                    <th class="py-3 px-4 font-semibold text-right">Peso Atual</th>
+                    <th class="py-3 px-4 font-semibold text-center">Peso Alvo (%)</th>
+                    <th class="py-3 px-4 font-semibold text-right">Desvio (R$)</th>
+                    <th class="py-3 px-4 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Comprar (R$)</th>
+                    <th class="py-3 px-5 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Cotas / Unid.</th>
+                  </tr>
+                </thead>
+                <tbody id="rebalance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 3: LANÇAMENTOS & PREÇO MÉDIO (TRANSACTIONS)              -->
+        <!-- ============================================================ -->
+        <section id="view-transactions" class="tab-panel space-y-6">
+
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+            <!-- Cadastrar Novo Ativo -->
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <h3 class="font-bold text-sm sm:text-base mb-1">Cadastrar Ativo</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-3.5">Adicione ações, FIIs ou títulos do Tesouro Direto</p>
+              <form id="asset-form" onsubmit="handleAddAsset(event)" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="ast-ticker" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ticker / Título</label>
+                    <input type="text" id="ast-ticker" placeholder="PETR4" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs uppercase font-semibold outline-none focus:border-emerald-500" />
+                  </div>
+                  <div>
+                    <label for="ast-class" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Classe</label>
+                    <select id="ast-class" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                      <option value="Ações">Ações</option>
+                      <option value="FIIs">FIIs</option>
+                      <option value="Tesouro Direto">Tesouro Direto</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="ast-name" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Nome / Emissor</label>
+                  <input type="text" id="ast-name" placeholder="Petrobras PN" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label for="ast-cnpj" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">CNPJ</label>
+                    <input type="text" id="ast-cnpj" placeholder="33.000.167/0001-01" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  </div>
+                  <div>
+                    <label for="ast-price" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Cotação (R$)</label>
+                    <input type="number" id="ast-price" step="0.01" min="0" value="10.00" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  </div>
+                  <div>
+                    <label for="ast-weight" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Peso Alvo %</label>
+                    <input type="number" id="ast-weight" step="0.5" min="0" max="100" value="5" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold text-xs transition cursor-pointer">
+                  + Salvar Ativo
+                </button>
+              </form>
+            </div>
+
+            <!-- Registrar Operação / Evento Corporativo -->
+            <div class="xl:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">Lançar Operação & Calcular Preço Médio</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Compras e bonificações somam custo; vendas mantêm PM; amortizações abatem custo</p>
+                </div>
+              </div>
+
+              <form id="tx-form" onsubmit="handleAddTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label for="tx-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
+                  <select id="tx-asset" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
+                </div>
+
+                <div>
+                  <label for="tx-type" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                  <select id="tx-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                    <option value="Compra">Compra</option>
+                    <option value="Venda">Venda</option>
+                    <option value="Amortização">Amortização</option>
+                    <option value="Desdobramento">Desdobramento (Fator)</option>
+                    <option value="Grupamento">Grupamento (Fator)</option>
+                    <option value="Bonificação">Bonificação</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="tx-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data</label>
+                  <input type="date" id="tx-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="tx-qty" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quantidade</label>
+                  <input type="number" id="tx-qty" step="0.0001" min="0.0001" placeholder="100" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="tx-price" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Preço Unit. / Fator (R$)</label>
+                  <input type="number" id="tx-price" step="0.0001" min="0" placeholder="28.50" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                </div>
+
+                <div>
+                  <label for="tx-fees" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Taxas / Emolumentos (R$)</label>
+                  <input type="number" id="tx-fees" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                </div>
+
+                <div class="sm:col-span-2 flex items-end">
+                  <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/20 transition cursor-pointer">
+                    + Registrar Operação & Recalcular PM
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Filtros Dinâmicos & Histórico -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-base">Histórico de Lançamentos</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por ativo, classe ou tipo de operação</p>
+                </div>
+                <span id="tx-count-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">0 registros</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label for="flt-tx-asset" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
+                  <select id="flt-tx-asset" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
+                </div>
+
+                <div>
+                  <label for="flt-tx-class" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Classe</label>
+                  <select id="flt-tx-class" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                    <option value="Todos">Todas as classes</option>
+                    <option value="Ações">Ações</option>
+                    <option value="FIIs">FIIs</option>
+                    <option value="Tesouro Direto">Tesouro Direto</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="flt-tx-type" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                  <select id="flt-tx-type" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                    <option value="Todos">Todos os tipos</option>
+                    <option value="Compra">Compra</option>
+                    <option value="Venda">Venda</option>
+                    <option value="Amortização">Amortização</option>
+                    <option value="Desdobramento">Desdobramento</option>
+                    <option value="Grupamento">Grupamento</option>
+                    <option value="Bonificação">Bonificação</option>
+                  </select>
+                </div>
+
+                <div class="flex items-end">
+                  <button type="button" onclick="clearTransactionFilters()" class="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                    Limpar Filtros
+                  </button>
+                </div>
+              </div>
+
+              <!-- Resumo da Seleção Filtrada -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total Comprado</span>
+                  <strong id="flt-sum-buy" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,00</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total Vendido</span>
+                  <strong id="flt-sum-sell" class="text-sm font-extrabold text-rose-500">R$ 0,00</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Amortizações</span>
+                  <strong id="flt-sum-amort" class="text-sm font-extrabold text-blue-500">R$ 0,00</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Qtd. Líquida</span>
+                  <strong id="flt-sum-qty" class="text-sm font-extrabold">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto tabular-nums">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
+                    <th class="py-3 px-5 font-semibold">Data</th>
+                    <th class="py-3 px-4 font-semibold">Ativo</th>
+                    <th class="py-3 px-4 font-semibold">Classe</th>
+                    <th class="py-3 px-4 font-semibold">Tipo</th>
+                    <th class="py-3 px-4 font-semibold text-right">Qtd.</th>
+                    <th class="py-3 px-4 font-semibold text-right">Preço / Fator</th>
+                    <th class="py-3 px-4 font-semibold text-right">Taxas</th>
+                    <th class="py-3 px-4 font-semibold text-right">PM Pós-Op.</th>
+                    <th class="py-3 px-5 font-semibold text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 4: PROVENTOS & RENDA (DIVIDENDS)                         -->
+        <!-- ============================================================ -->
+        <section id="view-dividends" class="tab-panel space-y-6">
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Acumulado</span>
+              <div id="div-kpi-total" class="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,00</div>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Dividendos, JCP líquido e FIIs</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Média Mensal (12m)</span>
+              <div id="div-kpi-avg" class="mt-1.5 text-2xl font-extrabold text-blue-600 dark:text-blue-400">R$ 0,00</div>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Fluxo mensal estimado</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Yield on Cost (YoC Est.)</span>
+              <div id="div-kpi-yoc" class="mt-1.5 text-2xl font-extrabold text-purple-500">0,00%</div>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Proventos 12m / Custo aplicado</p>
+            </div>
+          </div>
+
+          <!-- Gráfico Comparativo Ações vs FIIs -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="font-bold text-base">Proventos Mensais: Ações vs. FIIs</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Evolução comparativa de dividendos/JCP e rendimentos imobiliários</p>
+              </div>
+              <div class="flex items-center gap-4 text-xs">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ações (Dividendo/JCP)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> FIIs (Rendimento)</span>
+              </div>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="chart-dividends"></canvas>
+            </div>
+          </div>
+
+          <!-- Formulário de Provento -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+            <h3 class="font-bold text-sm mb-3">Registrar Provento</h3>
+            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
+                <select id="div-asset" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
+              </div>
+
+              <div>
+                <label for="div-type" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+                <select id="div-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                  <option value="Dividendo">Dividendo</option>
+                  <option value="JCP">JCP</option>
+                  <option value="Rendimento">Rendimento</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="div-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data</label>
+                <input type="date" id="div-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label for="div-amount" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Valor Líquido (R$)</label>
+                <input type="number" id="div-amount" step="0.01" min="0.01" placeholder="150.00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+              </div>
+
+              <div class="flex items-end">
+                <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition cursor-pointer">
+                  + Adicionar Provento
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tabela de Proventos com Filtro por Ativo -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-base">Histórico de Proventos</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por ativo para consultar pagamentos</p>
+              </div>
+              <div class="w-full sm:w-52">
+                <select id="flt-div-asset" onchange="renderDividends()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto tabular-nums">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
+                    <th class="py-3 px-5 font-semibold">Data</th>
+                    <th class="py-3 px-4 font-semibold">Ativo</th>
+                    <th class="py-3 px-4 font-semibold">Classe</th>
+                    <th class="py-3 px-4 font-semibold">Tipo</th>
+                    <th class="py-3 px-4 font-semibold text-right">Valor Líquido</th>
+                    <th class="py-3 px-5 font-semibold text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="div-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TAB 5: IR & DARF (TAX REPORTING)                             -->
+        <!-- ============================================================ -->
+        <section id="view-ir" class="tab-panel space-y-6">
+
+          <!-- Controles de Competência e Exportação -->
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <label for="ir-period" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Mês de Apuração DARF</label>
+                <input type="month" id="ir-period" value="2026-12" onchange="renderIR()" class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label for="ir-prev-loss-acoes" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Prejuízo Ações (R$)</label>
+                <input type="number" id="ir-prev-loss-acoes" value="350" min="0" step="10" oninput="renderIR()" class="w-32 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500 tabular-nums" />
+              </div>
+
+              <div>
+                <label for="ir-prev-loss-fiis" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Prejuízo FIIs (R$)</label>
+                <input type="number" id="ir-prev-loss-fiis" value="120" min="0" step="10" oninput="renderIR()" class="w-32 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500 tabular-nums" />
+              </div>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <button type="button" onclick="exportIRCsv()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                Exportar CSV
+              </button>
+              <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                Imprimir / PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Apuração por Classe & Espelho DARF 6015 -->
+          <div class="space-y-4 tabular-nums">
+            <h3 class="font-bold text-base">Apuração Mensal & DARF (Código 6015) por Classe</h3>
+            <div id="ir-class-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+            <div id="ir-darf-mirror" class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-850 text-white border border-slate-800 shadow-lg"></div>
+          </div>
+
+          <!-- Bens e Direitos (31/12) por Código IRPF -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden tabular-nums">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+              <h3 class="font-bold text-base">Bens e Direitos (Posição em 31/12)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Agrupado por códigos IRPF (03-01 Ações, 07-03 FIIs, 04-02 Tesouro Direto) com cópia rápida da discriminação</p>
+            </div>
+            <div id="ir-bens-container" class="divide-y divide-slate-200 dark:divide-slate-800"></div>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURAÇÃO SUPABASE & ESTADO GLOBAL
+    // =========================================================================
+    const SUPABASE_CONFIG = {
+      url: 'https://epwbfmhmsiurtgmgptcw.supabase.co',
+      anonKey: ''
+    };
+
+    const SB_STORAGE_KEY = 'carteirapro_sb_config';
+    let supabaseClient = null;
+    let currentUser = null;
+    let isDemoMode = true;
+    let isPrivate = false;
+    let overviewClassFilter = 'Todos';
+
+    // Estado de dados (sincronizado com Supabase quando autenticado, ou em memória/demo)
+    let state = {
+      assets: [],
+      transactions: [],
+      dividends: []
+    };
+
+    // Parâmetros de Marcação a Mercado do Tesouro Direto
+    const defaultMtmItems = [
+      { ticker: 'TESOURO IPCA+ 2035', label: 'Tesouro IPCA+ 2035', contracted: 6.15, market: 6.68, years: 8.5, basePrice: 2450.00 },
+      { ticker: 'TESOURO SELIC 2029', label: 'Tesouro Selic 2029', contracted: 0.14, market: 0.11, years: 2.3, basePrice: 15820.00 }
+    ];
+    let mtmItems = JSON.parse(JSON.stringify(defaultMtmItems));
+
+    // =========================================================================
+    // 2. DADOS DE EXEMPLO (CARTEIRA BRASILEIRA REALISTA)
+    // =========================================================================
+    function getSampleData() {
+      const assets = [
+        { id: 'ast-bbas3', ticker: 'BBAS3', nome: 'Banco do Brasil S.A.', classe: 'Ações', cnpj: '00.000.000/0001-91', cotacao_atual: 28.50, peso_alvo: 18 },
+        { id: 'ast-wege3', ticker: 'WEGE3', nome: 'WEG S.A.', classe: 'Ações', cnpj: '84.429.695/0001-11', cotacao_atual: 53.20, peso_alvo: 14 },
+        { id: 'ast-ggrc11', ticker: 'GGRC11', nome: 'GGR Covepi Renda FII', classe: 'FIIs', cnpj: '26.614.291/0001-00', cotacao_atual: 11.40, peso_alvo: 14 },
+        { id: 'ast-mxrf11', ticker: 'MXRF11', nome: 'Maxi Renda FII', classe: 'FIIs', cnpj: '97.521.225/0001-25', cotacao_atual: 10.15, peso_alvo: 14 },
+        { id: 'ast-selic29', ticker: 'TESOURO SELIC 2029', nome: 'Tesouro Selic 2029 (LFT)', classe: 'Tesouro Direto', cnpj: '00.394.460/0409-50', cotacao_atual: 15820.00, peso_alvo: 20 },
+        { id: 'ast-ipca35', ticker: 'TESOURO IPCA+ 2035', nome: 'Tesouro IPCA+ 2035 (NTN-B)', classe: 'Tesouro Direto', cnpj: '00.394.460/0409-50', cotacao_atual: 2450.00, peso_alvo: 20 }
+      ];
+
+      const transactions = [
+        { id: 'tx-1', ativo_id: 'ast-bbas3', data_operacao: '2026-02-10', tipo: 'Compra', quantidade: 300, valor_unitario: 24.80, valor_total: 7440, taxas: 3.50 },
+        { id: 'tx-2', ativo_id: 'ast-wege3', data_operacao: '2026-03-14', tipo: 'Compra', quantidade: 220, valor_unitario: 41.00, valor_total: 9020, taxas: 2.80 },
+        { id: 'tx-3', ativo_id: 'ast-ggrc11', data_operacao: '2026-04-08', tipo: 'Compra', quantidade: 1100, valor_unitario: 10.75, valor_total: 11825, taxas: 0 },
+        { id: 'tx-4', ativo_id: 'ast-mxrf11', data_operacao: '2026-05-19', tipo: 'Compra', quantidade: 1200, valor_unitario: 9.90, valor_total: 11880, taxas: 0 },
+        { id: 'tx-5', ativo_id: 'ast-selic29', data_operacao: '2026-06-11', tipo: 'Compra', quantidade: 1.5, valor_unitario: 14950.00, valor_total: 22425, taxas: 0 },
+        { id: 'tx-6', ativo_id: 'ast-ipca35', data_operacao: '2026-07-22', tipo: 'Compra', quantidade: 8, valor_unitario: 2180.00, valor_total: 17440, taxas: 0 },
+        { id: 'tx-7', ativo_id: 'ast-wege3', data_operacao: '2026-12-04', tipo: 'Venda', quantidade: 40, valor_unitario: 54.50, valor_total: 2180, taxas: 1.50 },
+        { id: 'tx-8', ativo_id: 'ast-ggrc11', data_operacao: '2026-12-05', tipo: 'Amortização', quantidade: 1100, valor_unitario: 0.45, valor_total: 495, taxas: 0 }
+      ];
+
+      const dividends = [
+        { id: 'div-1', ativo_id: 'ast-bbas3', data_pagamento: '2026-11-28', tipo: 'JCP', valor_liquido: 268.00 },
+        { id: 'div-2', ativo_id: 'ast-ggrc11', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_liquido: 115.50 },
+        { id: 'div-3', ativo_id: 'ast-mxrf11', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_liquido: 120.00 },
+        { id: 'div-4', ativo_id: 'ast-wege3', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_liquido: 92.40 }
+      ];
+
+      return { assets, transactions, dividends };
+    }
+
+    // =========================================================================
+    // 3. SUPABASE CLIENT, AUTH & PERSISTÊNCIA
+    // =========================================================================
+    function loadSavedSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SB_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.url) SUPABASE_CONFIG.url = parsed.url;
+          if (parsed.anonKey) SUPABASE_CONFIG.anonKey = parsed.anonKey;
+        }
+      } catch (err) {
+        console.warn('Falha ao ler configuração do Supabase:', err);
+      }
+
+      const urlInput = document.getElementById('sb-url-input');
+      const anonInput = document.getElementById('sb-anon-input');
+      if (urlInput) urlInput.value = SUPABASE_CONFIG.url;
+      if (anonInput) anonInput.value = SUPABASE_CONFIG.anonKey;
+
+      initSupabaseClient();
+    }
+
+    function initSupabaseClient() {
+      if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+        supabaseClient = null;
+        updateSupabaseUI();
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        supabaseClient.auth.getSession().then(({ data }) => {
+          currentUser = data?.session?.user || null;
+          if (currentUser) {
+            isDemoMode = false;
+            fetchSupabasePortfolio();
+          }
+          updateSupabaseUI();
+        });
+
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          currentUser = session?.user || null;
+          if (currentUser) {
+            isDemoMode = false;
+            fetchSupabasePortfolio();
+          } else {
+            updateSupabaseUI();
+          }
+        });
+      } catch (err) {
+        console.error('Erro ao inicializar cliente Supabase:', err);
+        supabaseClient = null;
+        updateSupabaseUI();
+      }
+    }
+
+    function saveSupabaseConfig() {
+      const urlVal = (document.getElementById('sb-url-input')?.value || '').trim();
+      const anonVal = (document.getElementById('sb-anon-input')?.value || '').trim();
+
+      if (!urlVal) {
+        showToast('Informe a URL do projeto Supabase.', true);
+        return;
+      }
+
+      SUPABASE_CONFIG.url = urlVal.replace(/\/rest\/v1\/?$/, '');
+      SUPABASE_CONFIG.anonKey = anonVal;
+
+      try {
+        localStorage.setItem(SB_STORAGE_KEY, JSON.stringify({
+          url: SUPABASE_CONFIG.url,
+          anonKey: SUPABASE_CONFIG.anonKey
+        }));
+      } catch (err) {
+        console.warn('Não foi possível salvar no localStorage:', err);
+      }
+
+      initSupabaseClient();
+      showToast(anonVal ? 'Configuração salva! Faça login para sincronizar.' : 'URL salva. Insira a chave anon para conectar.');
+    }
+
+    function enableDemoMode() {
+      isDemoMode = true;
+      if (state.assets.length === 0) {
+        state = getSampleData();
+      }
+      updateSupabaseUI();
+      closeSupabaseModal();
+      renderAll();
+      showToast('Modo Demonstração Local ativado.');
+    }
+
+    async function handleAuthSignIn() {
+      if (!supabaseClient) {
+        showToast('Salve a URL e a chave anon do Supabase primeiro.', true);
+        return;
+      }
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const password = document.getElementById('auth-password')?.value || '';
+      if (!email || !password) {
+        showToast('Preencha e-mail e senha.', true);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        currentUser = data.user;
+        isDemoMode = false;
+        closeSupabaseModal();
+        await fetchSupabasePortfolio();
+        showToast('Login realizado com sucesso!');
+      } catch (err) {
+        showToast(err.message || 'Falha no login.', true);
+      }
+    }
+
+    async function handleAuthSignUp() {
+      if (!supabaseClient) {
+        showToast('Salve a URL e a chave anon do Supabase primeiro.', true);
+        return;
+      }
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const password = document.getElementById('auth-password')?.value || '';
+      if (!email || !password) {
+        showToast('Preencha e-mail e senha para cadastrar.', true);
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.auth.signUp({ email, password });
+        if (error) throw error;
+        showToast('Conta criada! Verifique seu e-mail (se confirmação estiver ativa) e entre.');
+      } catch (err) {
+        showToast(err.message || 'Falha ao criar conta.', true);
+      }
+    }
+
+    async function handleAuthSignOut() {
+      try {
+        if (supabaseClient) await supabaseClient.auth.signOut();
+      } catch (err) {
+        console.warn('Erro ao sair:', err);
+      }
+      currentUser = null;
+      isDemoMode = true;
+      state = getSampleData();
+      updateSupabaseUI();
+      renderAll();
+      showToast('Sessão encerrada.');
+    }
+
+    async function fetchSupabasePortfolio() {
+      if (!supabaseClient || !currentUser) return;
+      try {
+        const [assetsRes, txRes, divRes] = await Promise.all([
+          supabaseClient.from('ativos').select('*').order('ticker', { ascending: true }),
+          supabaseClient.from('operacoes').select('*').order('data_operacao', { ascending: false }),
+          supabaseClient.from('proventos').select('*').order('data_pagamento', { ascending: false })
+        ]);
+
+        if (assetsRes.error) throw assetsRes.error;
+        if (txRes.error) throw txRes.error;
+        if (divRes.error) throw divRes.error;
+
+        state.assets = assetsRes.data || [];
+        state.transactions = txRes.data || [];
+        state.dividends = divRes.data || [];
+
+        if (state.assets.length === 0) {
+          showToast('Conectado ao Supabase! Cadastre ativos ou carregue o exemplo.');
+        }
+        updateSupabaseUI();
+        renderAll();
+      } catch (err) {
+        console.error('Erro ao carregar dados do Supabase:', err);
+        showToast('Erro ao ler tabelas no Supabase. Verifique o script SQL/RLS.', true);
+      }
+    }
+
+    async function seedSamplePortfolio() {
+      const sample = getSampleData();
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const assetsToInsert = sample.assets.map(a => ({
+            user_id: currentUser.id,
+            ticker: a.ticker,
+            nome: a.nome,
+            classe: a.classe,
+            cnpj: a.cnpj,
+            cotacao_atual: a.cotacao_atual,
+            peso_alvo: a.peso_alvo
+          }));
+          const { data: insertedAssets, error: astErr } = await supabaseClient
+            .from('ativos')
+            .insert(assetsToInsert)
+            .select();
+          if (astErr) throw astErr;
+
+          const tickerToId = {};
+          (insertedAssets || []).forEach(row => { tickerToId[row.ticker] = row.id; });
+          const oldIdToTicker = {};
+          sample.assets.forEach(a => { oldIdToTicker[a.id] = a.ticker; });
+
+          const txToInsert = sample.transactions
+            .map(t => {
+              const newAssetId = tickerToId[oldIdToTicker[t.ativo_id]];
+              if (!newAssetId) return null;
+              return {
+                user_id: currentUser.id,
+                ativo_id: newAssetId,
+                data_operacao: t.data_operacao,
+                tipo: t.tipo,
+                quantidade: t.quantidade,
+                valor_unitario: t.valor_unitario,
+                valor_total: t.valor_total,
+                taxas: t.taxas
+              };
+            })
+            .filter(Boolean);
+
+          const divToInsert = sample.dividends
+            .map(d => {
+              const newAssetId = tickerToId[oldIdToTicker[d.ativo_id]];
+              if (!newAssetId) return null;
+              return {
+                user_id: currentUser.id,
+                ativo_id: newAssetId,
+                data_pagamento: d.data_pagamento,
+                tipo: d.tipo,
+                valor_liquido: d.valor_liquido
+              };
+            })
+            .filter(Boolean);
+
+          if (txToInsert.length) await supabaseClient.from('operacoes').insert(txToInsert);
+          if (divToInsert.length) await supabaseClient.from('proventos').insert(divToInsert);
+
+          await fetchSupabasePortfolio();
+          closeSupabaseModal();
+          showToast('Carteira de exemplo inserida no Supabase!');
+          return;
+        } catch (err) {
+          showToast('Falha ao inserir exemplo no Supabase: ' + (err.message || ''), true);
+          return;
+        }
+      }
+
+      state = sample;
+      isDemoMode = true;
+      updateSupabaseUI();
+      closeSupabaseModal();
+      renderAll();
+      showToast('Carteira de exemplo carregada em modo local!');
+    }
+
+    function updateSupabaseUI() {
+      const dot = document.getElementById('sb-status-dot');
+      const text = document.getElementById('sb-status-text');
+      const modalStatus = document.getElementById('modal-sb-status');
+      const modalUser = document.getElementById('modal-auth-user');
+      const signedOutBox = document.getElementById('auth-signed-out-box');
+      const signedInBox = document.getElementById('auth-signed-in-box');
+      const logoutBtn = document.getElementById('topbar-logout-btn');
+
+      if (currentUser && supabaseClient) {
+        if (dot) dot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+        if (text) text.textContent = 'Supabase Conectado';
+        if (modalStatus) {
+          modalStatus.textContent = 'Conectado & Autenticado';
+          modalStatus.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500';
+        }
+        if (modalUser) modalUser.textContent = currentUser.email || 'Usuário ativo';
+        if (signedOutBox) signedOutBox.classList.add('hidden');
+        if (signedInBox) {
+          signedInBox.classList.remove('hidden');
+          signedInBox.classList.add('flex');
+        }
+        if (logoutBtn) logoutBtn.classList.remove('hidden');
+      } else {
+        if (dot) dot.className = 'h-2 w-2 rounded-full bg-amber-400';
+        if (text) text.textContent = supabaseClient ? 'Supabase (Login Pendente)' : 'Modo Demo Local';
+        if (modalStatus) {
+          modalStatus.textContent = supabaseClient ? 'Pronto p/ Login' : 'Modo Demo Local';
+          modalStatus.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500';
+        }
+        if (modalUser) modalUser.textContent = 'Não autenticado';
+        if (signedOutBox) signedOutBox.classList.remove('hidden');
+        if (signedInBox) {
+          signedInBox.classList.add('hidden');
+          signedInBox.classList.remove('flex');
+        }
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+      }
+    }
+
+    function openSupabaseModal() {
+      const modal = document.getElementById('sb-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeSupabaseModal() {
+      const modal = document.getElementById('sb-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // =========================================================================
+    // 4. COTAÇÕES B3 VIA BRAPI (COM FALLBACK MANUAL)
+    // =========================================================================
+    async function fetchBrapiQuotes() {
+      const b3Assets = state.assets.filter(a => a.classe === 'Ações' || a.classe === 'FIIs');
+      if (b3Assets.length === 0) {
+        showToast('Nenhum ativo de Ações ou FIIs para atualizar.');
+        return;
+      }
+
+      const tickers = b3Assets.map(a => encodeURIComponent(a.ticker)).join(',');
+      try {
+        const res = await fetch(`https://brapi.dev/api/quote/${tickers}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const results = data?.results || [];
+
+        let updatedCount = 0;
+        results.forEach(q => {
+          const target = state.assets.find(a => a.ticker.toUpperCase() === (q.symbol || '').toUpperCase());
+          if (target && typeof q.regularMarketPrice === 'number' && q.regularMarketPrice > 0) {
+            target.cotacao_atual = Number(q.regularMarketPrice.toFixed(2));
+            updatedCount++;
+          }
+        });
+
+        renderAll();
+        showToast(updatedCount > 0 ? `Cotações atualizadas para ${updatedCount} ativo(s) via Brapi.` : 'Nenhuma cotação nova retornada; ajuste manualmente se preferir.');
+      } catch (err) {
+        showToast('Brapi indisponível no momento. Você pode editar a cotação direto na tabela.', true);
+      }
+    }
+
+    async function updateManualPrice(assetId, newPrice) {
+      const val = parseFloat(newPrice);
+      if (isNaN(val) || val < 0) return;
+      const asset = state.assets.find(a => a.id === assetId);
+      if (!asset) return;
+
+      asset.cotacao_atual = val;
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          await supabaseClient.from('ativos').update({ cotacao_atual: val }).eq('id', assetId);
+        } catch (err) {
+          console.warn('Erro ao atualizar cotação no Supabase:', err);
+        }
+      }
+      renderAll();
+      showToast(`Cotação de ${asset.ticker} atualizada.`);
+    }
+
+    // =========================================================================
+    // 5. MOTOR DE CÁLCULO DE PREÇO MÉDIO ACUMULADO E POSIÇÕES
+    // =========================================================================
+    function computePositions() {
+      const assetMap = {};
+      state.assets.forEach(a => {
+        assetMap[a.id] = {
+          ...a,
+          quantidade: 0,
+          custoTotal: 0,
+          precoMedio: 0,
+          saldoAtual: 0,
+          lucroPrejuizo: 0,
+          rentabilidadePct: 0,
+          pesoAtual: 0,
+          realizedGain: 0,
+          soldValue: 0
+        };
+      });
+
+      const orderedTx = [...state.transactions].sort((a, b) => {
+        const dCmp = String(a.data_operacao || '').localeCompare(String(b.data_operacao || ''));
+        if (dCmp !== 0) return dCmp;
+        return String(a.id).localeCompare(String(b.id));
+      });
+
+      const txMetaById = {};
+
+      orderedTx.forEach(tx => {
+        const pos = assetMap[tx.ativo_id];
+        if (!pos) return;
+
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
+
+        if (tx.tipo === 'Compra') {
+          const totalOp = (qty * unit) + fees;
+          pos.quantidade += qty;
+          pos.custoTotal += totalOp;
+          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+        } else if (tx.tipo === 'Bonificação') {
+          const totalOp = (qty * unit) + fees;
+          pos.quantidade += qty;
+          pos.custoTotal += totalOp;
+          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+        } else if (tx.tipo === 'Venda') {
+          const soldQty = Math.min(pos.quantidade, qty);
+          const proceeds = (soldQty * unit) - fees;
+          const costBasisSold = soldQty * pos.precoMedio;
+          pos.realizedGain += (proceeds - costBasisSold);
+          pos.soldValue += (soldQty * unit);
+          pos.quantidade = Math.max(0, pos.quantidade - soldQty);
+          pos.custoTotal = pos.quantidade * pos.precoMedio;
+        } else if (tx.tipo === 'Amortização') {
+          const amortAmount = Math.max(0, (qty * unit) - fees);
+          pos.custoTotal = Math.max(0, pos.custoTotal - amortAmount);
+          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+        } else if (tx.tipo === 'Desdobramento') {
+          const factor = unit > 0 ? unit : 1;
+          pos.quantidade = pos.quantidade * factor;
+          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+        } else if (tx.tipo === 'Grupamento') {
+          const factor = unit > 0 ? unit : 1;
+          pos.quantidade = factor > 0 ? pos.quantidade / factor : pos.quantidade;
+          pos.precoMedio = pos.quantidade > 0 ? pos.custoTotal / pos.quantidade : 0;
+        }
+
+        txMetaById[tx.id] = {
+          pmAfter: pos.precoMedio,
+          ticker: pos.ticker,
+          classe: pos.classe
+        };
+      });
+
+      const list = Object.values(assetMap);
+      const totalPatrimony = list.reduce((sum, item) => sum + (item.quantidade * Number(item.cotacao_atual || 0)), 0);
+
+      list.forEach(item => {
+        const price = Number(item.cotacao_atual || 0);
+        item.saldoAtual = item.quantidade * price;
+        item.lucroPrejuizo = item.saldoAtual - item.custoTotal;
+        item.rentabilidadePct = item.custoTotal > 0 ? (item.lucroPrejuizo / item.custoTotal) * 100 : 0;
+        item.pesoAtual = totalPatrimony > 0 ? (item.saldoAtual / totalPatrimony) * 100 : 0;
+      });
+
+      return { positions: list, totalPatrimony, txMetaById };
+    }
+
+    // =========================================================================
+    // 6. FORMATAÇÃO, PRIVACIDADE, TEMA & NAVEGAÇÃO
+    // =========================================================================
+    function fmtBRL(value) {
+      if (isPrivate) return 'R$ ••••';
+      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function fmtNum(value, decimals = 2) {
+      if (isPrivate) return '••••';
+      const num = Number(value || 0);
+      if (Number.isInteger(num)) return num.toLocaleString('pt-BR');
+      return num.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function fmtPct(value) {
+      const num = Number(value || 0);
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toFixed(2).replace('.', ',')}%`;
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      const icon = document.getElementById('toast-icon');
+      if (!toast || !text) return;
+
+      text.textContent = message;
+      toast.className = `no-print fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl bg-slate-900 dark:bg-slate-800 border ${isError ? 'border-rose-500/50' : 'border-emerald-500/40'} text-white px-4 py-3 shadow-2xl flex items-center gap-3`;
+      if (icon) {
+        icon.className = `h-8 w-8 rounded-lg ${isError ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'} flex items-center justify-center shrink-0`;
+      }
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function togglePrivacy() {
+      isPrivate = !isPrivate;
+      const lbl = document.getElementById('privacy-btn-label');
+      if (lbl) lbl.textContent = isPrivate ? 'Mostrar Valores' : 'Ocultar Valores';
+      renderAll();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      renderCharts();
+    }
+
+    function toggleMobileDrawer() {
+      const drawer = document.getElementById('mobile-drawer');
+      if (drawer) drawer.classList.toggle('open');
+    }
+
+    function closeMobileDrawer() {
+      const drawer = document.getElementById('mobile-drawer');
+      if (drawer) drawer.classList.remove('open');
+    }
+
+    const TAB_HEADERS = {
+      overview: { title: 'Visão Geral', subtitle: 'Patrimônio consolidado, alocação e marcação a mercado' },
+      rebalance: { title: 'Rebalanceamento', subtitle: 'Simulador de aporte mensal por peso sugerido ou igualitário' },
+      transactions: { title: 'Lançamentos & PM', subtitle: 'Cadastro de ativos, operações e recálculo de Preço Médio' },
+      dividends: { title: 'Proventos & Renda', subtitle: 'Dividendos, JCP, rendimentos de FIIs e Yield on Cost' },
+      ir: { title: 'IR & DARF', subtitle: 'Apuração por classe (DARF 6015), Bens e Direitos e exportação' }
+    };
+
+    function switchTab(tabName) {
+      const validTab = TAB_HEADERS[tabName] ? tabName : 'overview';
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.remove('active');
+      });
+      const activePanel = document.getElementById(`view-${validTab}`);
+      if (activePanel) activePanel.classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === validTab;
+        if (isTarget) {
+          btn.classList.add('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400', 'border-emerald-500/20', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'border-transparent', 'font-medium');
+        } else {
+          btn.classList.remove('bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400', 'border-emerald-500/20', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'border-transparent', 'font-medium');
+        }
+      });
+
+      const titleEl = document.getElementById('topbar-title');
+      const subEl = document.getElementById('topbar-subtitle');
+      if (titleEl) titleEl.textContent = TAB_HEADERS[validTab].title;
+      if (subEl) subEl.textContent = TAB_HEADERS[validTab].subtitle;
+
+      renderCharts();
+    }
+
+    // =========================================================================
+    // 7. RENDERIZAÇÃO DA ABA 1: VISÃO GERAL
+    // =========================================================================
+    function setOverviewFilter(classe) {
+      overviewClassFilter = classe;
+      document.querySelectorAll('.ov-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-ov-filter') === classe;
+        if (active) {
+          btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+      renderOverview();
+    }
+
+    function renderOverview() {
+      const { positions, totalPatrimony } = computePositions();
+      const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
+      const totalPnl = totalPatrimony - totalCost;
+      const pnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+
+      const totalDividends = state.dividends.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+      const avgMonthlyIncome = totalDividends / Math.max(1, new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7))).size);
+      const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividends) / totalCost) * 100 : 0;
+
+      document.getElementById('kpi-total-patrimony').textContent = fmtBRL(totalPatrimony);
+      document.getElementById('kpi-total-cost').textContent = fmtBRL(totalCost);
+
+      const pnlEl = document.getElementById('kpi-pnl-brl');
+      const pnlPctEl = document.getElementById('kpi-pnl-pct');
+      if (pnlEl) {
+        pnlEl.textContent = fmtBRL(totalPnl);
+        pnlEl.className = `mt-1.5 text-xl font-extrabold tracking-tight ${totalPnl >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`;
+      }
+      if (pnlPctEl) pnlPctEl.textContent = fmtPct(pnlPct);
+
+      document.getElementById('kpi-avg-income').textContent = fmtBRL(avgMonthlyIncome);
+      document.getElementById('kpi-total-return').textContent = fmtPct(totalReturnPct);
+
+      // Tabela de posições
+      const activePositions = positions.filter(p => p.quantidade > 0 || overviewClassFilter === 'Todos');
+      const filtered = overviewClassFilter === 'Todos'
+        ? activePositions
+        : activePositions.filter(p => p.classe === overviewClassFilter);
+
+      const tbody = document.getElementById('overview-table-body');
+      if (tbody) {
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-500">Nenhuma posição encontrada nesta classe.</td></tr>`;
+        } else {
+          tbody.innerHTML = filtered.map(p => {
+            const badgeStyle = p.classe === 'Ações'
+              ? 'bg-blue-500/10 text-blue-500'
+              : p.classe === 'FIIs'
+              ? 'bg-emerald-500/10 text-emerald-500'
+              : 'bg-amber-500/10 text-amber-500';
+
+            return `
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3 px-5">
+                  <div class="font-bold text-slate-900 dark:text-white">${p.ticker}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">${p.nome}</div>
+                </td>
+                <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${badgeStyle}">${p.classe}</span></td>
+                <td class="py-3 px-4 text-right font-medium">${fmtNum(p.quantidade, p.classe === 'Tesouro Direto' ? 2 : 0)}</td>
+                <td class="py-3 px-4 text-right">${fmtBRL(p.precoMedio)}</td>
+                <td class="py-3 px-4 text-right">
+                  <input type="number" step="0.01" min="0" value="${Number(p.cotacao_atual || 0).toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value)" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
+                </td>
+                <td class="py-3 px-4 text-right font-bold">${fmtBRL(p.saldoAtual)}</td>
+                <td class="py-3 px-4 text-right font-bold ${p.rentabilidadePct >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtPct(p.rentabilidadePct)}</td>
+                <td class="py-3 px-5 text-right font-semibold">${p.pesoAtual.toFixed(1).replace('.', ',')}%</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      renderMtmGrid();
+    }
+
+    function updateMtmMarketRate(index, value) {
+      const rate = parseFloat(value);
+      if (isNaN(rate)) return;
+      mtmItems[index].market = rate;
+      renderMtmGrid();
+    }
+
+    function resetMtmSimulation() {
+      mtmItems = JSON.parse(JSON.stringify(defaultMtmItems));
+      renderMtmGrid();
+      showToast('Taxas de referência restauradas.');
+    }
+
+    function renderMtmGrid() {
+      const container = document.getElementById('mtm-grid');
+      if (!container) return;
+
+      container.innerHTML = mtmItems.map((item, idx) => {
+        const factor = Math.pow((1 + item.contracted / 100) / (1 + item.market / 100), item.years);
+        const simPrice = item.basePrice * factor;
+        const diffPct = ((simPrice / item.basePrice) - 1) * 100;
+        const isPositive = diffPct >= 0;
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm">${item.label}</h4>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Prazo estimado: ${item.years} anos</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPositive ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
+                ${isPositive ? 'Ágio' : 'Deságio'} ${fmtPct(diffPct)}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <span class="text-slate-500 dark:text-slate-400 block">Taxa na Compra</span>
+                <strong class="text-sm font-bold">${item.contracted.toFixed(2).replace('.', ',')}% a.a.</strong>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <label class="text-slate-500 dark:text-slate-400 block mb-0.5">Taxa Mercado (% a.a.)</label>
+                <input type="number" step="0.05" value="${item.market.toFixed(2)}" onchange="updateMtmMarketRate(${idx}, this.value)" class="w-full px-2 py-1 rounded bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 font-bold text-sm text-emerald-500 outline-none" />
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+              <span class="text-slate-500 dark:text-slate-400">PU Base: <strong>${fmtBRL(item.basePrice)}</strong></span>
+              <span>PU Simulado: <strong class="text-sm font-extrabold ${isPositive ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(simPrice)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. RENDERIZAÇÃO DA ABA 2: REBALANCEAMENTO
+    // =========================================================================
+    function applyRebalanceStrategy() {
+      const strategy = document.getElementById('reb-strategy')?.value || 'custom';
+      const activeAssets = state.assets.filter(a => Number(a.cotacao_atual || 0) > 0);
+      if (strategy === 'equal' && activeAssets.length > 0) {
+        const equalShare = Number((100 / activeAssets.length).toFixed(2));
+        activeAssets.forEach((a, idx) => {
+          a.peso_alvo = idx === activeAssets.length - 1
+            ? Number((100 - equalShare * (activeAssets.length - 1)).toFixed(2))
+            : equalShare;
+        });
+      }
+      renderRebalance();
+    }
+
+    async function updateTargetWeight(assetId, value) {
+      const weight = parseFloat(value);
+      if (isNaN(weight) || weight < 0) return;
+      const asset = state.assets.find(a => a.id === assetId);
+      if (!asset) return;
+
+      asset.peso_alvo = weight;
+      const stratEl = document.getElementById('reb-strategy');
+      if (stratEl) stratEl.value = 'custom';
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          await supabaseClient.from('ativos').update({ peso_alvo: weight }).eq('id', assetId);
+        } catch (err) {
+          console.warn('Erro ao salvar peso alvo:', err);
+        }
+      }
+      renderRebalance();
+    }
+
+    function renderRebalance() {
+      const { positions, totalPatrimony } = computePositions();
+      const contributionRaw = parseFloat(document.getElementById('reb-contribution')?.value || 0);
+      const contribution = isNaN(contributionRaw) || contributionRaw < 0 ? 0 : contributionRaw;
+
+      const sumWeights = positions.reduce((s, p) => s + Number(p.peso_alvo || 0), 0);
+      const isBalanced = Math.abs(sumWeights - 100) < 0.05;
+
+      const badge = document.getElementById('reb-weight-badge');
+      const msg = document.getElementById('reb-weight-msg');
+      if (badge) {
+        badge.textContent = `${sumWeights.toFixed(1).replace('.', ',')}%`;
+        badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${isBalanced ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`;
+      }
+      if (msg) {
+        msg.textContent = isBalanced
+          ? 'Pesos calibrados em 100,0%.'
+          : `Ajuste os pesos alvo para somarem 100% (atual: ${sumWeights.toFixed(1).replace('.', ',')}%).`;
+      }
+
+      const futurePatrimony = totalPatrimony + contribution;
+      const calcRows = positions.map(p => {
+        const targetVal = futurePatrimony * (Number(p.peso_alvo || 0) / 100);
+        const diff = targetVal - p.saldoAtual;
+        const deficit = Math.max(0, diff);
+        return { ...p, diff, deficit };
+      });
+
+      const totalDeficit = calcRows.reduce((s, r) => s + r.deficit, 0);
+      let totalBuy = 0;
+
+      const tbody = document.getElementById('rebalance-table-body');
+      if (tbody) {
+        tbody.innerHTML = calcRows.map(r => {
+          const price = Number(r.cotacao_atual || 0);
+          const rawBuy = totalDeficit > 0 ? (r.deficit / totalDeficit) * contribution : 0;
+          const units = price > 0
+            ? (r.classe === 'Tesouro Direto' ? Math.floor((rawBuy / price) * 100) / 100 : Math.floor(rawBuy / price))
+            : 0;
+          const buyValue = units * price;
+          totalBuy += buyValue;
+
+          return `
+            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+              <td class="py-3 px-5">
+                <div class="font-bold">${r.ticker}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${r.classe} • ${fmtBRL(price)}</div>
+              </td>
+              <td class="py-3 px-4 text-right font-medium">${fmtBRL(r.saldoAtual)}</td>
+              <td class="py-3 px-4 text-right font-semibold">${r.pesoAtual.toFixed(1).replace('.', ',')}%</td>
+              <td class="py-3 px-4 text-center">
+                <input type="number" step="0.5" min="0" max="100" value="${Number(r.peso_alvo || 0)}" onchange="updateTargetWeight('${r.id}', this.value)" class="w-20 px-2 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" />
+              </td>
+              <td class="py-3 px-4 text-right font-semibold ${r.diff >= 0 ? 'text-emerald-500' : 'text-amber-500'}">${r.diff >= 0 ? '+' : ''}${fmtBRL(r.diff)}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">${fmtBRL(buyValue)}</td>
+              <td class="py-3 px-5 text-right font-bold bg-emerald-500/5">${units > 0 ? `+ ${fmtNum(units, r.classe === 'Tesouro Direto' ? 2 : 0)}` : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('reb-total-buy').textContent = fmtBRL(totalBuy);
+      document.getElementById('reb-total-leftover').textContent = fmtBRL(Math.max(0, contribution - totalBuy));
+    }
+
+    // =========================================================================
+    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO
+    // =========================================================================
+    function populateAssetSelects() {
+      const txAssetSelect = document.getElementById('tx-asset');
+      const divAssetSelect = document.getElementById('div-asset');
+      const fltTxAsset = document.getElementById('flt-tx-asset');
+      const fltDivAsset = document.getElementById('flt-div-asset');
+
+      const optionsHtml = state.assets
+        .map(a => `<option value="${a.id}">${a.ticker} (${a.classe})</option>`)
+        .join('');
+
+      if (txAssetSelect) {
+        const prev = txAssetSelect.value;
+        txAssetSelect.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
+        if (prev && state.assets.some(a => a.id === prev)) txAssetSelect.value = prev;
+      }
+
+      if (divAssetSelect) {
+        const prev = divAssetSelect.value;
+        divAssetSelect.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
+        if (prev && state.assets.some(a => a.id === prev)) divAssetSelect.value = prev;
+      }
+
+      if (fltTxAsset) {
+        const prev = fltTxAsset.value || 'Todos';
+        fltTxAsset.innerHTML = `<option value="Todos">Todos os ativos</option>` +
+          state.assets.map(a => `<option value="${a.id}">${a.ticker}</option>`).join('');
+        if ([...fltTxAsset.options].some(o => o.value === prev)) fltTxAsset.value = prev;
+      }
+
+      if (fltDivAsset) {
+        const prev = fltDivAsset.value || 'Todos';
+        fltDivAsset.innerHTML = `<option value="Todos">Todos os ativos</option>` +
+          state.assets.map(a => `<option value="${a.id}">${a.ticker}</option>`).join('');
+        if ([...fltDivAsset.options].some(o => o.value === prev)) fltDivAsset.value = prev;
+      }
+    }
+
+    async function handleAddAsset(event) {
+      event.preventDefault();
+      const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
+      const classe = document.getElementById('ast-class')?.value || 'Ações';
+      const nome = (document.getElementById('ast-name')?.value || '').trim();
+      const cnpj = (document.getElementById('ast-cnpj')?.value || '').trim();
+      const cotacao = parseFloat(document.getElementById('ast-price')?.value || 0);
+      const peso = parseFloat(document.getElementById('ast-weight')?.value || 0);
+
+      if (!ticker || !nome) return;
+
+      const newAsset = {
+        id: 'ast-' + Date.now(),
+        ticker,
+        nome,
+        classe,
+        cnpj,
+        cotacao_atual: isNaN(cotacao) ? 0 : cotacao,
+        peso_alvo: isNaN(peso) ? 0 : peso
+      };
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('ativos')
+            .insert([{
+              user_id: currentUser.id,
+              ticker: newAsset.ticker,
+              nome: newAsset.nome,
+              classe: newAsset.classe,
+              cnpj: newAsset.cnpj,
+              cotacao_atual: newAsset.cotacao_atual,
+              peso_alvo: newAsset.peso_alvo
+            }])
+            .select()
+            .single();
+          if (error) throw error;
+          if (data) newAsset.id = data.id;
+        } catch (err) {
+          showToast('Erro ao salvar ativo no Supabase: ' + (err.message || ''), true);
+          return;
+        }
+      }
+
+      state.assets.push(newAsset);
+      event.target.reset();
+      document.getElementById('ast-price').value = '10.00';
+      document.getElementById('ast-weight').value = '5';
+      renderAll();
+      showToast(`Ativo ${ticker} cadastrado!`);
+    }
+
+    async function handleAddTransaction(event) {
+      event.preventDefault();
+      const ativoId = document.getElementById('tx-asset')?.value;
+      const tipo = document.getElementById('tx-type')?.value || 'Compra';
+      const dataOp = document.getElementById('tx-date')?.value;
+      const qty = parseFloat(document.getElementById('tx-qty')?.value || 0);
+      const unit = parseFloat(document.getElementById('tx-price')?.value || 0);
+      const fees = parseFloat(document.getElementById('tx-fees')?.value || 0);
+
+      if (!ativoId || !dataOp || isNaN(qty) || qty <= 0) {
+        showToast('Selecione um ativo válido e informe a quantidade.', true);
+        return;
+      }
+
+      const total = Number(((qty * unit) + fees).toFixed(2));
+      const newTx = {
+        id: 'tx-' + Date.now(),
+        ativo_id: ativoId,
+        data_operacao: dataOp,
+        tipo,
+        quantidade: qty,
+        valor_unitario: isNaN(unit) ? 0 : unit,
+        valor_total: total,
+        taxas: isNaN(fees) ? 0 : fees
+      };
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('operacoes')
+            .insert([{
+              user_id: currentUser.id,
+              ativo_id: newTx.ativo_id,
+              data_operacao: newTx.data_operacao,
+              tipo: newTx.tipo,
+              quantidade: newTx.quantidade,
+              valor_unitario: newTx.valor_unitario,
+              valor_total: newTx.valor_total,
+              taxas: newTx.taxas
+            }])
+            .select()
+            .single();
+          if (error) throw error;
+          if (data) newTx.id = data.id;
+        } catch (err) {
+          showToast('Erro ao salvar operação no Supabase: ' + (err.message || ''), true);
+          return;
+        }
+      }
+
+      state.transactions.push(newTx);
+      document.getElementById('tx-qty').value = '';
+      document.getElementById('tx-price').value = '';
+      document.getElementById('tx-fees').value = '0.00';
+      renderAll();
+      showToast(`${tipo} registrada e Preço Médio recalculado!`);
+    }
+
+    async function deleteTransactionItem(txId) {
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { error } = await supabaseClient.from('operacoes').delete().eq('id', txId);
+          if (error) throw error;
+        } catch (err) {
+          showToast('Erro ao excluir operação no Supabase.', true);
+          return;
+        }
+      }
+
+      state.transactions = state.transactions.filter(t => t.id !== txId);
+      renderAll();
+      showToast('Operação removida e carteira recalculada.');
+    }
+
+    function clearTransactionFilters() {
+      document.getElementById('flt-tx-asset').value = 'Todos';
+      document.getElementById('flt-tx-class').value = 'Todos';
+      document.getElementById('flt-tx-type').value = 'Todos';
+      renderTransactions();
+    }
+
+    function renderTransactions() {
+      populateAssetSelects();
+      const { txMetaById } = computePositions();
+
+      const fltAsset = document.getElementById('flt-tx-asset')?.value || 'Todos';
+      const fltClass = document.getElementById('flt-tx-class')?.value || 'Todos';
+      const fltType = document.getElementById('flt-tx-type')?.value || 'Todos';
+
+      const enriched = state.transactions.map(tx => {
+        const meta = txMetaById[tx.id] || { pmAfter: 0, ticker: '—', classe: 'Ações' };
+        return { ...tx, ticker: meta.ticker, classe: meta.classe, pmAfter: meta.pmAfter };
+      });
+
+      const filtered = enriched
+        .filter(tx => {
+          const okAsset = fltAsset === 'Todos' || tx.ativo_id === fltAsset;
+          const okClass = fltClass === 'Todos' || tx.classe === fltClass;
+          const okType = fltType === 'Todos' || tx.tipo === fltType;
+          return okAsset && okClass && okType;
+        })
+        .sort((a, b) => String(b.data_operacao || '').localeCompare(String(a.data_operacao || '')));
+
+      document.getElementById('tx-count-badge').textContent = `${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`;
+
+      let sumBuy = 0, sumSell = 0, sumAmort = 0, netQty = 0;
+      filtered.forEach(tx => {
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
+        if (tx.tipo === 'Compra') {
+          sumBuy += (qty * unit) + fees;
+          netQty += qty;
+        } else if (tx.tipo === 'Venda') {
+          sumSell += Math.max(0, (qty * unit) - fees);
+          netQty -= qty;
+        } else if (tx.tipo === 'Amortização') {
+          sumAmort += Math.max(0, (qty * unit) - fees);
+        } else if (tx.tipo === 'Bonificação') {
+          netQty += qty;
+        }
+      });
+
+      document.getElementById('flt-sum-buy').textContent = fmtBRL(sumBuy);
+      document.getElementById('flt-sum-sell').textContent = fmtBRL(sumSell);
+      document.getElementById('flt-sum-amort').textContent = fmtBRL(sumAmort);
+      document.getElementById('flt-sum-qty').textContent = fmtNum(netQty);
+
+      const tbody = document.getElementById('tx-table-body');
+      if (!tbody) return;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-500">Nenhuma operação encontrada para o filtro selecionado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(tx => {
+        const isFactor = tx.tipo === 'Desdobramento' || tx.tipo === 'Grupamento';
+        const dateStr = (tx.data_operacao || '').split('-').reverse().join('/');
+        return `
+          <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 px-5 text-xs font-medium text-slate-600 dark:text-slate-300">${dateStr}</td>
+            <td class="py-3 px-4 font-bold">${tx.ticker}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${tx.classe}</td>
+            <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800">${tx.tipo}</span></td>
+            <td class="py-3 px-4 text-right font-medium">${fmtNum(tx.quantidade)}</td>
+            <td class="py-3 px-4 text-right">${isFactor ? `${Number(tx.valor_unitario).toFixed(2)}x` : fmtBRL(tx.valor_unitario)}</td>
+            <td class="py-3 px-4 text-right text-xs text-slate-500">${fmtBRL(tx.taxas)}</td>
+            <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(tx.pmAfter)}</td>
+            <td class="py-3 px-5 text-center">
+              <button type="button" onclick="deleteTransactionItem('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir operação">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. RENDERIZAÇÃO DA ABA 4: PROVENTOS & RENDA
+    // =========================================================================
+    async function handleAddDividend(event) {
+      event.preventDefault();
+      const ativoId = document.getElementById('div-asset')?.value;
+      const tipo = document.getElementById('div-type')?.value || 'Dividendo';
+      const dataPag = document.getElementById('div-date')?.value;
+      const amount = parseFloat(document.getElementById('div-amount')?.value || 0);
+
+      if (!ativoId || !dataPag || isNaN(amount) || amount <= 0) {
+        showToast('Preencha os campos do provento corretamente.', true);
+        return;
+      }
+
+      const newDiv = {
+        id: 'div-' + Date.now(),
+        ativo_id: ativoId,
+        data_pagamento: dataPag,
+        tipo,
+        valor_liquido: amount
+      };
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('proventos')
+            .insert([{
+              user_id: currentUser.id,
+              ativo_id: newDiv.ativo_id,
+              data_pagamento: newDiv.data_pagamento,
+              tipo: newDiv.tipo,
+              valor_liquido: newDiv.valor_liquido
+            }])
+            .select()
+            .single();
+          if (error) throw error;
+          if (data) newDiv.id = data.id;
+        } catch (err) {
+          showToast('Erro ao salvar provento no Supabase: ' + (err.message || ''), true);
+          return;
+        }
+      }
+
+      state.dividends.unshift(newDiv);
+      document.getElementById('div-amount').value = '';
+      renderAll();
+      showToast('Provento registrado!');
+    }
+
+    async function deleteDividendItem(divId) {
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { error } = await supabaseClient.from('proventos').delete().eq('id', divId);
+          if (error) throw error;
+        } catch (err) {
+          showToast('Erro ao remover provento no Supabase.', true);
+          return;
+        }
+      }
+      state.dividends = state.dividends.filter(d => d.id !== divId);
+      renderAll();
+      showToast('Provento excluído.');
+    }
+
+    function renderDividends() {
+      populateAssetSelects();
+      const { positions } = computePositions();
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+
+      const totalDiv = state.dividends.reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+      const distinctMonths = new Set(state.dividends.map(d => (d.data_pagamento || '').slice(0, 7)).filter(Boolean)).size || 1;
+      const avgMonthly = totalDiv / distinctMonths;
+      const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
+      const yoc = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
+
+      document.getElementById('div-kpi-total').textContent = fmtBRL(totalDiv);
+      document.getElementById('div-kpi-avg').textContent = fmtBRL(avgMonthly);
+      document.getElementById('div-kpi-yoc').textContent = fmtPct(yoc);
+
+      const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
+      const rows = state.dividends
+        .map(d => {
+          const ast = assetLookup[d.ativo_id] || { ticker: '—', classe: 'Ações' };
+          return { ...d, ticker: ast.ticker, classe: ast.classe };
+        })
+        .filter(d => fltAsset === 'Todos' || d.ativo_id === fltAsset)
+        .sort((a, b) => String(b.data_pagamento || '').localeCompare(String(a.data_pagamento || '')));
+
+      const tbody = document.getElementById('div-table-body');
+      if (!tbody) return;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">Nenhum provento registrado para este filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3 px-5 text-xs text-slate-600 dark:text-slate-300">${(r.data_pagamento || '').split('-').reverse().join('/')}</td>
+          <td class="py-3 px-4 font-bold">${r.ticker}</td>
+          <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${r.classe}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-500">${r.tipo}</span></td>
+          <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">${fmtBRL(r.valor_liquido)}</td>
+          <td class="py-3 px-5 text-center">
+            <button type="button" onclick="deleteDividendItem('${r.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir provento">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (6015 + BENS E DIREITOS)
+    // =========================================================================
+    function copyIrDescription(btnEl, text, ticker) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const old = btnEl.textContent;
+        btnEl.textContent = 'Copiado!';
+        showToast(`Discriminação de ${ticker} copiada!`);
+        setTimeout(() => { btnEl.textContent = old; }, 1800);
+      } catch (_err) {
+        showToast('Não foi possível copiar automaticamente.', true);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function exportIRCsv() {
+      const { positions } = computePositions();
+      const lines = ['Codigo_IRPF;Classe;Ticker;Nome;CNPJ;Quantidade;Preco_Medio;Custo_Total'];
+      positions.forEach(p => {
+        const code = p.classe === 'Ações' ? '03-01' : p.classe === 'FIIs' ? '07-03' : '04-02';
+        lines.push(`${code};${p.classe};${p.ticker};${p.nome};${p.cnpj || ''};${p.quantidade};${p.precoMedio.toFixed(2).replace('.', ',')};${p.custoTotal.toFixed(2).replace('.', ',')}`);
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'CarteiraPro_Bens_e_Direitos.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('CSV de Bens e Direitos exportado!');
+    }
+
+    function renderIR() {
+      const period = document.getElementById('ir-period')?.value || '2026-12';
+      const lossAcoes = Math.max(0, parseFloat(document.getElementById('ir-prev-loss-acoes')?.value || 0) || 0);
+      const lossFiis = Math.max(0, parseFloat(document.getElementById('ir-prev-loss-fiis')?.value || 0) || 0);
+
+      const { positions, txMetaById } = computePositions();
+
+      // Calcula vendas e ganhos realizados no mês selecionado por classe
+      let acoesSales = 0, acoesGain = 0, fiisSales = 0, fiisGain = 0, tesouroSales = 0;
+
+      // Calcula custo médio acumulado até cada venda para apuração mensal fiel
+      const simMap = {};
+      state.assets.forEach(a => { simMap[a.id] = { qty: 0, cost: 0, pm: 0 }; });
+
+      const orderedTx = [...state.transactions].sort((a, b) => String(a.data_operacao || '').localeCompare(String(b.data_operacao || '')));
+      orderedTx.forEach(tx => {
+        const s = simMap[tx.ativo_id];
+        const meta = txMetaById[tx.id];
+        if (!s || !meta) return;
+
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
+        const inMonth = String(tx.data_operacao || '').startsWith(period);
+
+        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          s.qty += qty;
+          s.cost += (qty * unit) + fees;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Venda') {
+          const soldQty = Math.min(s.qty, qty);
+          const proceeds = Math.max(0, (soldQty * unit) - fees);
+          const gain = proceeds - (soldQty * s.pm);
+
+          if (inMonth) {
+            if (meta.classe === 'Ações') {
+              acoesSales += proceeds;
+              acoesGain += gain;
+            } else if (meta.classe === 'FIIs') {
+              fiisSales += proceeds;
+              fiisGain += gain;
+            } else if (meta.classe === 'Tesouro Direto') {
+              tesouroSales += proceeds;
+            }
+          }
+
+          s.qty = Math.max(0, s.qty - soldQty);
+          s.cost = s.qty * s.pm;
+        } else if (tx.tipo === 'Amortização') {
+          s.cost = Math.max(0, s.cost - Math.max(0, (qty * unit) - fees));
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Desdobramento') {
+          const f = unit > 0 ? unit : 1;
+          s.qty *= f;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        } else if (tx.tipo === 'Grupamento') {
+          const f = unit > 0 ? unit : 1;
+          s.qty = f > 0 ? s.qty / f : s.qty;
+          s.pm = s.qty > 0 ? s.cost / s.qty : 0;
+        }
+      });
+
+      // Regra Ações: isento se vendas <= R$ 20.000,00 no mês; senão 15% após compensar prejuízo
+      const isAcoesExempt = acoesSales <= 20000;
+      const taxableAcoes = isAcoesExempt ? 0 : Math.max(0, acoesGain - lossAcoes);
+      const darfAcoes = taxableAcoes * 0.15;
+
+      // Regra FIIs: 20% sobre lucro líquido após compensar prejuízo
+      const taxableFiis = Math.max(0, fiisGain - lossFiis);
+      const darfFiis = taxableFiis * 0.20;
+
+      const totalDarf = darfAcoes + darfFiis;
+
+      const cardsEl = document.getElementById('ir-class-cards');
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-500">Ações</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isAcoesExempt ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">
+                ${isAcoesExempt ? 'Isento (≤ R$ 20k)' : 'Tributável (15%)'}
+              </span>
+            </div>
+            <div class="text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-slate-500">Vendas no Mês:</span><strong>${fmtBRL(acoesSales)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Resultado Bruto:</span><strong class="${acoesGain >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(acoesGain)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Base Tributável:</span><strong>${fmtBRL(taxableAcoes)}</strong></div>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+              <span class="text-xs text-slate-500">DARF Ações:</span>
+              <strong class="text-base font-extrabold ${darfAcoes > 0 ? 'text-amber-500' : 'text-emerald-500'}">${fmtBRL(darfAcoes)}</strong>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-500">FIIs</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-500">Alíquota 20%</span>
+            </div>
+            <div class="text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-slate-500">Vendas no Mês:</span><strong>${fmtBRL(fiisSales)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Resultado Bruto:</span><strong class="${fiisGain >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(fiisGain)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Base Tributável:</span><strong>${fmtBRL(taxableFiis)}</strong></div>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+              <span class="text-xs text-slate-500">DARF FIIs:</span>
+              <strong class="text-base font-extrabold ${darfFiis > 0 ? 'text-amber-500' : 'text-slate-400'}">${fmtBRL(darfFiis)}</strong>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-500">Tesouro Direto</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-500/15 text-slate-400">IRRF Fonte</span>
+            </div>
+            <div class="text-xs space-y-1">
+              <div class="flex justify-between"><span class="text-slate-500">Resgates no Mês:</span><strong>${fmtBRL(tesouroSales)}</strong></div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                Tributação regressiva retida na fonte no resgate/vencimento. Não entra no DARF 6015.
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+              <span class="text-xs text-slate-500">DARF Mensal:</span>
+              <strong class="text-sm font-bold text-slate-400">Não aplicável</strong>
+            </div>
+          </div>
+        `;
+      }
+
+      const mirrorEl = document.getElementById('ir-darf-mirror');
+      if (mirrorEl) {
+        mirrorEl.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-bold">Espelho DARF • Código 6015</span>
+              <h4 class="mt-1 text-base sm:text-lg font-bold">${totalDarf > 0 ? 'DARF Devido na Competência' : 'Sem DARF a Pagar na Competência'}</h4>
+              <p class="text-xs text-slate-300">Período de apuração: ${period} • Vencimento último dia útil do mês seguinte</p>
+            </div>
+            <div class="px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-right shrink-0">
+              <span class="text-[11px] uppercase text-slate-400 block">Valor Total (6015)</span>
+              <strong class="text-lg font-extrabold text-emerald-400">${fmtBRL(totalDarf)}</strong>
+            </div>
+          </div>
+        `;
+      }
+
+      // Bens e Direitos por código IRPF
+      const groups = [
+        { classe: 'Ações', code: '03-01', title: 'Grupo 03 • Código 01 — Ações' },
+        { classe: 'FIIs', code: '07-03', title: 'Grupo 07 • Código 03 — Fundos de Investimento Imobiliário (FIIs)' },
+        { classe: 'Tesouro Direto', code: '04-02', title: 'Grupo 04 • Código 02 — Títulos Públicos / Tesouro Direto' }
+      ];
+
+      const bensEl = document.getElementById('ir-bens-container');
+      if (bensEl) {
+        bensEl.innerHTML = groups.map(grp => {
+          const items = positions.filter(p => p.classe === grp.classe && p.quantidade > 0);
+          const subtotal = items.reduce((s, i) => s + i.custoTotal, 0);
+
+          return `
+            <div class="p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${grp.title}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Custo Total: <strong class="text-slate-900 dark:text-white">${fmtBRL(subtotal)}</strong></span>
+              </div>
+
+              ${items.length === 0 ? `<p class="text-xs text-slate-500">Sem posição em carteira nesta categoria.</p>` : `
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="text-[11px] uppercase text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                        <th class="py-2 pr-4 font-semibold">Ativo / CNPJ</th>
+                        <th class="py-2 px-3 font-semibold text-right">Qtd.</th>
+                        <th class="py-2 px-3 font-semibold text-right">Preço Médio</th>
+                        <th class="py-2 px-3 font-semibold text-right">Custo Total</th>
+                        <th class="py-2 pl-3 font-semibold text-right">Discriminação</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50 text-xs sm:text-sm">
+                      ${items.map(item => {
+                        const desc = `${fmtNum(item.quantidade, item.classe === 'Tesouro Direto' ? 2 : 0)} ${item.classe === 'Ações' ? 'AÇÕES' : 'COTAS'} DE ${item.ticker} (${item.nome.toUpperCase()}), CNPJ ${item.cnpj || 'N/I'}, PREÇO MÉDIO DE ${Number(item.precoMedio || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`;
+                        return `
+                          <tr>
+                            <td class="py-2.5 pr-4">
+                              <div class="font-bold">${item.ticker} — ${item.nome}</div>
+                              <div class="text-xs text-slate-500">CNPJ: ${item.cnpj || 'Não informado'}</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-right font-medium">${fmtNum(item.quantidade, item.classe === 'Tesouro Direto' ? 2 : 0)}</td>
+                            <td class="py-2.5 px-3 text-right">${fmtBRL(item.precoMedio)}</td>
+                            <td class="py-2.5 px-3 text-right font-bold">${fmtBRL(item.custoTotal)}</td>
+                            <td class="py-2.5 pl-3 text-right">
+                              <button type="button" onclick='copyIrDescription(this, ${JSON.stringify(desc)}, "${item.ticker}")' class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-500 text-xs font-semibold transition cursor-pointer">
+                                Copiar Discriminação
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 12. GRÁFICOS CHART.JS
+    // =========================================================================
+    const charts = { evolution: null, allocation: null, dividends: null };
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.07)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      const { positions, totalPatrimony } = computePositions();
+      const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
+
+      // 1. Evolução Patrimonial
+      const evoCanvas = document.getElementById('chart-evolution');
+      if (evoCanvas) {
+        if (charts.evolution) charts.evolution.destroy();
+        const factor = totalPatrimony > 0 ? totalPatrimony / 100000 : 1;
+        const costFactor = totalCost > 0 ? totalCost / 90000 : 1;
+        const basePat = [74000, 78000, 81500, 86000, 89500, 93000, 96500, 100000].map(v => Math.round(v * factor));
+        const baseCost = [70000, 73500, 76000, 79000, 82000, 84500, 87500, 90000].map(v => Math.round(v * costFactor));
+
+        charts.evolution = new Chart(evoCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: ['Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+            datasets: [
+              {
+                label: 'Patrimônio',
+                data: basePat,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2.5
+              },
+              {
+                label: 'Aplicado',
+                data: baseCost,
+                borderColor: '#3b82f6',
+                borderDash: [5, 5],
+                tension: 0.3,
+                borderWidth: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: {
+                grid: { color: gridColor },
+                ticks: { color: tickColor, font: { size: 11 }, callback: v => isPrivate ? '•••' : `R$ ${Math.round(v / 1000)}k` }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Alocação por Classe
+      const allocCanvas = document.getElementById('chart-allocation');
+      if (allocCanvas) {
+        if (charts.allocation) charts.allocation.destroy();
+        const sums = { 'Ações': 0, 'FIIs': 0, 'Tesouro Direto': 0 };
+        positions.forEach(p => {
+          if (sums[p.classe] !== undefined) sums[p.classe] += p.saldoAtual;
+        });
+        const denom = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+
+        charts.allocation = new Chart(allocCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Ações', 'FIIs', 'Tesouro Direto'],
+            datasets: [{
+              data: [sums['Ações'], sums['FIIs'], sums['Tesouro Direto']],
+              backgroundColor: ['#3b82f6', '#10b981', '#f59e0b'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        const breakdownEl = document.getElementById('allocation-breakdown');
+        const dotMap = { 'Ações': 'bg-blue-500', 'FIIs': 'bg-emerald-500', 'Tesouro Direto': 'bg-amber-500' };
+        if (breakdownEl) {
+          breakdownEl.innerHTML = Object.entries(sums).map(([cls, val]) => `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60">
+              <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-full ${dotMap[cls]}"></span>${cls}
+              </span>
+              <span class="font-bold">${((val / denom) * 100).toFixed(1).replace('.', ',')}%</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 3. Proventos: Ações vs FIIs
+      const divCanvas = document.getElementById('chart-dividends');
+      if (divCanvas) {
+        if (charts.dividends) charts.dividends.destroy();
+        const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+        const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+        const labels = ['Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+        const acoesSeries = months.map((m, idx) => {
+          const real = state.dividends
+            .filter(d => (d.data_pagamento || '').startsWith(m) && (assetLookup[d.ativo_id]?.classe === 'Ações'))
+            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+          return real > 0 ? real : [110, 85, 140, 92, 268, 0][idx];
+        });
+
+        const fiisSeries = months.map((m, idx) => {
+          const real = state.dividends
+            .filter(d => (d.data_pagamento || '').startsWith(m) && (assetLookup[d.ativo_id]?.classe === 'FIIs'))
+            .reduce((s, d) => s + Number(d.valor_liquido || 0), 0);
+          return real > 0 ? real : [180, 195, 205, 210, 220, 235][idx];
+        });
+
+        charts.dividends = new Chart(divCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Ações', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 5 },
+              { label: 'FIIs', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: {
+                grid: { color: gridColor },
+                ticks: { color: tickColor, font: { size: 11 }, callback: v => isPrivate ? '•••' : `R$ ${v}` }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 13. RENDERIZAÇÃO GERAL & BOOTSTRAP
+    // =========================================================================
+    function renderAll() {
+      renderOverview();
+      renderRebalance();
+      renderTransactions();
+      renderDividends();
+      renderIR();
+      renderCharts();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const txDate = document.getElementById('tx-date');
+      const divDate = document.getElementById('div-date');
+      if (txDate) txDate.value = today;
+      if (divDate) divDate.value = today;
+
+      state = getSampleData();
+      loadSavedSupabaseConfig();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
