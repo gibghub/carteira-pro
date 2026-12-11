@@ -942,16 +942,16 @@
                       </button>
                     </div>
                   </div>
+
+                  <div>
+                    <label for="ast-rf-regime-ir" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Regime de IR</label>
+                    <select id="ast-rf-regime-ir" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500">
+                      <option value="isento">Isento de IR (LCI / LCA / CRI / CRA)</option>
+                      <option value="regressivo">Tabela Regressiva IR (CDB / LC / RDB)</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label for="ast-rf-regime-ir" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Regime de IR</label>
-                  <select id="ast-rf-regime-ir" class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500">
-                    <option value="isento">Isento de IR (LCI / LCA / CRI / CRA)</option>
-                    <option value="regressivo">Tabela Regressiva IR (CDB / LC / RDB)</option>
-                  </select>
-                </div>
-                
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label for="ast-cnpj" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">CNPJ (Opcional)</label>
@@ -1929,6 +1929,157 @@
     // =========================================================================
     // 3. SUPABASE CLIENT, AUTH & PERSISTÊNCIA
     // =========================================================================
+        // =========================================================================
+    // MOTOR DE RENDA FIXA: CDI DIÁRIO OFICIAL (BCB SGS 12) + REGIME DE IR
+    // =========================================================================
+    const CDI_BCB_CACHE_KEY = 'carteirapro_bcb_cdi_sgs12_v1';
+    let bcbDailyCdiMap = {};
+    let bcbSortedCdiDates = [];
+    let bcbCdiFetchInFlight = null;
+
+    function inferDefaultRfRegimeIr(ticker) {
+      const t = String(ticker || '').trim().toUpperCase();
+      if (/^(CDB|LC\b|LCI\b|LCA\b|CRI\b|CRA\b|RDB|DEB)/.test(t)) {
+        if (/^(LCI|LCA|CRI|CRA)/.test(t)) return 'isento';
+        if (/^(CDB|LC\b|RDB|DEB)/.test(t)) return 'regressivo';
+      }
+      return 'isento';
+    }
+
+    function getRegressiveIrRate(diasCorridos) {
+      if (diasCorridos <= 180) return 0.225;
+      if (diasCorridos <= 360) return 0.20;
+      if (diasCorridos <= 720) return 0.175;
+      return 0.15;
+    }
+
+    function loadBcbCdiCache() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CDI_BCB_CACHE_KEY) || '{}');
+        if (parsed && typeof parsed === 'object') {
+          bcbDailyCdiMap = parsed;
+          bcbSortedCdiDates = Object.keys(bcbDailyCdiMap).sort();
+        }
+      } catch (_e) {
+        bcbDailyCdiMap = {};
+        bcbSortedCdiDates = [];
+      }
+    }
+    loadBcbCdiCache();
+
+    function formatIsoToBcbBr(isoDate) {
+      if (!isoDate) return '';
+      const clean = String(isoDate).slice(0, 10);
+      const parts = clean.split('-');
+      if (parts.length !== 3) return '';
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function parseBcbBrToIso(brDate) {
+      if (!brDate) return '';
+      const parts = String(brDate).trim().split('/');
+      if (parts.length !== 3) return '';
+      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    }
+
+    function getEarliestRendaFixaDateISO() {
+      const rfAssetIds = new Set(
+        (state?.assets || [])
+          .filter(a => a.classe === 'Renda Fixa')
+          .map(a => String(a.id))
+      );
+      if (rfAssetIds.size === 0) return '';
+      let earliest = '';
+      for (const tx of (state?.transactions || [])) {
+        if (!rfAssetIds.has(String(tx.ativo_id))) continue;
+        const d = normalizeDateToISO(tx.data_operacao);
+        if (d && (!earliest || d < earliest)) earliest = d;
+      }
+      return earliest;
+    }
+
+    async function ensureBcbDailyCdiSeries(forceRefresh = false) {
+      const earliestIso = getEarliestRendaFixaDateISO();
+      if (!earliestIso) return false;
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const cachedEarliest = bcbSortedCdiDates[0] || '9999-12-31';
+      const cachedLatest = bcbSortedCdiDates[bcbSortedCdiDates.length - 1] || '0000-01-01';
+
+      // Só busca se não tiver cache cobrindo o intervalo ou se for solicitado refresh
+      const needsFetch =
+        forceRefresh ||
+        bcbSortedCdiDates.length === 0 ||
+        earliestIso < cachedEarliest ||
+        cachedLatest < todayIso;
+
+      if (!needsFetch) return true;
+      if (bcbCdiFetchInFlight) return bcbCdiFetchInFlight;
+
+      const queryStartIso = (bcbSortedCdiDates.length === 0 || earliestIso < cachedEarliest)
+        ? earliestIso
+        : cachedLatest;
+
+      const dataInicial = formatIsoToBcbBr(queryStartIso);
+      const dataFinal = formatIsoToBcbBr(todayIso);
+      if (!dataInicial || !dataFinal) return false;
+
+      const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=${encodeURIComponent(dataInicial)}&dataFinal=${encodeURIComponent(dataFinal)}`;
+
+      bcbCdiFetchInFlight = (async () => {
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) return false;
+          const rows = await resp.json();
+          if (!Array.isArray(rows) || rows.length === 0) return false;
+
+          let updatedCount = 0;
+          for (const row of rows) {
+            const iso = parseBcbBrToIso(row.data);
+            const ratePct = parseFloat(String(row.valor).replace(',', '.'));
+            if (iso && !isNaN(ratePct)) {
+              bcbDailyCdiMap[iso] = ratePct; // % ao dia útil (ex: 0.045123)
+              updatedCount++;
+            }
+          }
+          if (updatedCount > 0) {
+            bcbSortedCdiDates = Object.keys(bcbDailyCdiMap).sort();
+            try {
+              localStorage.setItem(CDI_BCB_CACHE_KEY, JSON.stringify(bcbDailyCdiMap));
+            } catch (_e) {}
+            return true;
+          }
+          return false;
+        } catch (err) {
+          console.warn('Erro ao buscar CDI diário do Banco Central (SGS 12):', err);
+          return false;
+        } finally {
+          bcbCdiFetchInFlight = null;
+        }
+      })();
+
+      return bcbCdiFetchInFlight;
+    }
+
+    function computeDailyCdiAccumulatedFactor(startIso, endIso, pctCdiDecimal) {
+      if (!bcbSortedCdiDates.length || !startIso || endIso < startIso) return null;
+      let factor = 1;
+      let usedDays = 0;
+      for (let i = 0; i < bcbSortedCdiDates.length; i++) {
+        const d = bcbSortedCdiDates[i];
+        if (d < startIso) continue;
+        if (d > endIso) break;
+        const dailyPct = Number(bcbDailyCdiMap[d] || 0);
+        if (dailyPct > 0) {
+          const dailyRate = dailyPct / 100;
+          // Convenção de capitalização diária ajustada pelo % contratado do CDI
+          factor *= Math.pow(1 + dailyRate, pctCdiDecimal);
+          usedDays++;
+        }
+      }
+      return usedDays > 0 ? { factor, usedDays } : null;
+    }
+
     const LOCAL_RF_META_STORAGE = 'carteirapro_rf_meta_v1';
 
     function loadRfMetaMap() {
@@ -1963,7 +2114,8 @@
         forma_rentabilidade: row.forma_rentabilidade ?? localRf.forma_rentabilidade ?? 'Pós-fixado',
         taxa_cdi: Number(row.taxa_cdi ?? localRf.taxa_cdi ?? 0),
         liquidez_diaria: Boolean(row.liquidez_diaria ?? localRf.liquidez_diaria ?? false),
-        data_validade: normalizeDateToISO(row.data_validade ?? localRf.data_validade ?? '')
+        data_validade: normalizeDateToISO(row.data_validade ?? localRf.data_validade ?? ''),
+        regime_ir: row.regime_ir ?? localRf.regime_ir ?? inferDefaultRfRegimeIr(ticker)
       };
     }
 
@@ -2178,6 +2330,9 @@
         }
         updateSupabaseUI();
         renderAll();
+        ensureBcbDailyCdiSeries().then(updated => {
+          if (updated) renderAll();
+        });
       } catch (err) {
         console.error('Erro ao carregar dados do Supabase:', err);
         showToast('Erro ao ler tabelas no Supabase: ' + (err.message || ''), true);
@@ -2199,7 +2354,8 @@
         forma_rentabilidade: assetObj.forma_rentabilidade || null,
         taxa_cdi: assetObj.taxa_cdi ?? null,
         liquidez_diaria: Boolean(assetObj.liquidez_diaria),
-        data_validade: assetObj.data_validade || null
+        data_validade: assetObj.data_validade || null,
+        regime_ir: assetObj.regime_ir || 'isento'
       };
 
       let { data, error } = await supabaseClient
@@ -2245,7 +2401,8 @@
         forma_rentabilidade: assetObj.forma_rentabilidade || null,
         taxa_cdi: assetObj.taxa_cdi ?? null,
         liquidez_diaria: Boolean(assetObj.liquidez_diaria),
-        data_validade: assetObj.data_validade || null
+        data_validade: assetObj.data_validade || null,
+        regime_ir: assetObj.regime_ir || 'isento'
       };
 
       let { data, error } = await supabaseClient
@@ -2938,62 +3095,99 @@
         };
       });
 
-      // Cálculo de valor atualizado para Renda Fixa com base na taxa/indexador e datas das operações
+      // Cálculo de valor atualizado para Renda Fixa com CDI diário oficial (BCB SGS 12) + Regime de IR
       const todayISO = new Date().toISOString().slice(0, 10);
-      function computeRendaFixaUpdatedValueOrig(asset, upToISO = todayISO) {
+      function computeRendaFixaUpdatedDetailsOrig(asset, upToISO = todayISO) {
         const assetTxs = orderedTx.filter(t => String(t.ativo_id) === String(asset.id) && normalizeDateToISO(t.data_operacao) <= upToISO);
-        if (assetTxs.length === 0) return 0;
+        if (assetTxs.length === 0) return null;
 
         const indexador = String(asset.indexador || 'CDI').toUpperCase();
         const forma = String(asset.forma_rentabilidade || 'Pós-fixado');
         const taxaInput = Number(asset.taxa_cdi || 0);
+        const regimeIr = asset.regime_ir || inferDefaultRfRegimeIr(asset.ticker);
 
-        // Taxas anuais de referência para projeção patrimonial de Renda Fixa
         const CDI_ANUAL = 0.1225;
         const IPCA_ANUAL = 0.045;
         let annualRate = 0;
+        const isCdiPos = (forma === 'Pós-fixado' && indexador === 'CDI');
+        const pctCdi = taxaInput > 0 ? taxaInput / 100 : 1.0;
 
         if (forma === 'Pré-fixado' || indexador === 'PREFIXADO') {
           annualRate = taxaInput / 100;
         } else if (forma === 'Híbrido' || indexador === 'IPCA' || indexador === 'IGPM') {
           annualRate = ((1 + IPCA_ANUAL) * (1 + taxaInput / 100)) - 1;
         } else {
-          // Pós-fixado (% do CDI ou SELIC)
-          const pctCdi = taxaInput > 0 ? taxaInput / 100 : 1.0;
           annualRate = CDI_ANUAL * pctCdi;
         }
 
         const endDate = new Date(upToISO + 'T12:00:00');
-        let accruedTotal = 0;
+        let grossTotal = 0;
+        let netTotal = 0;
+        let irTotal = 0;
+        let usedOfficialBcb = false;
 
         assetTxs.forEach(tx => {
-          const opDate = new Date(normalizeDateToISO(tx.data_operacao) + 'T12:00:00');
+          const opIso = normalizeDateToISO(tx.data_operacao);
+          const opDate = new Date(opIso + 'T12:00:00');
           const diffDays = Math.max(0, Math.floor((endDate - opDate) / 86400000));
-          const businessDays = Math.round(diffDays * (252 / 365));
-          const factor = annualRate > 0 ? Math.pow(1 + annualRate, businessDays / 252) : 1;
+
+          let factor = 1;
+          if (isCdiPos) {
+            const bcbRes = computeDailyCdiAccumulatedFactor(opIso, upToISO, pctCdi);
+            if (bcbRes && bcbRes.factor > 0) {
+              factor = bcbRes.factor;
+              usedOfficialBcb = true;
+            } else {
+              const businessDays = Math.round(diffDays * (252 / 365));
+              factor = annualRate > 0 ? Math.pow(1 + annualRate, businessDays / 252) : 1;
+            }
+          } else {
+            const businessDays = Math.round(diffDays * (252 / 365));
+            factor = annualRate > 0 ? Math.pow(1 + annualRate, businessDays / 252) : 1;
+          }
 
           const qty = Number(tx.quantidade || 0);
           const unit = Number(tx.valor_unitario || 0);
           const fees = Number(tx.taxas || 0);
 
           if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
-            accruedTotal += ((qty * unit) + fees) * factor;
-          } else if (tx.tipo === 'Venda') {
-            accruedTotal = Math.max(0, accruedTotal - ((qty * unit) - fees));
-          } else if (tx.tipo === 'Amortização') {
-            accruedTotal = Math.max(0, accruedTotal - ((qty * unit) - fees));
+            const principal = (qty * unit) + fees;
+            const grossOp = principal * factor;
+            const gainOp = Math.max(0, grossOp - principal);
+            const irRate = regimeIr === 'regressivo' ? getRegressiveIrRate(diffDays) : 0;
+            const irOp = gainOp * irRate;
+            const netOp = grossOp - irOp;
+
+            grossTotal += grossOp;
+            irTotal += irOp;
+            netTotal += netOp;
+          } else if (tx.tipo === 'Venda' || tx.tipo === 'Amortização') {
+            const outflow = Math.max(0, (qty * unit) - fees);
+            if (grossTotal > 0) {
+              const ratio = Math.max(0, 1 - (outflow / grossTotal));
+              grossTotal *= ratio;
+              netTotal *= ratio;
+              irTotal *= ratio;
+            }
           }
         });
 
-        return accruedTotal;
+        return {
+          grossTotal,
+          netTotal,
+          irTotal,
+          regimeIr,
+          usedOfficialBcb
+        };
       }
 
       const list = Object.values(assetMap);
       list.forEach(item => {
         if (item.classe === 'Renda Fixa' && item.quantidade > 0) {
-          const rfUpdated = computeRendaFixaUpdatedValueOrig(item, todayISO);
+          const rfDetails = computeRendaFixaUpdatedDetailsOrig(item, todayISO);
           const manualTotal = item.quantidade * Number(item.cotacao_atual || 0);
-          item.saldoAtualOrig = rfUpdated > 0 ? rfUpdated : manualTotal;
+          item.rfDetails = rfDetails;
+          item.saldoAtualOrig = (rfDetails && rfDetails.netTotal > 0) ? rfDetails.netTotal : manualTotal;
           item.cotacao_calculada = item.quantidade > 0 ? (item.saldoAtualOrig / item.quantidade) : Number(item.cotacao_atual || 0);
         } else {
           const priceOrig = Number(item.cotacao_atual || 0);
@@ -3178,8 +3372,12 @@
 
             const curSym = CURRENCY_META[p.moeda]?.symbol || 'R$';
             const isForeign = p.moeda !== 'BRL';
+            const rfIrLabel = p.classe === 'Renda Fixa'
+              ? ((p.regime_ir || inferDefaultRfRegimeIr(p.ticker)) === 'regressivo' ? 'IR Regressivo' : 'Isento IR')
+              : '';
+            const rfBcbTag = (p.classe === 'Renda Fixa' && p.rfDetails?.usedOfficialBcb) ? ' • CDI BCB' : '';
             const rfSubtitle = p.classe === 'Renda Fixa'
-              ? ` • ${p.emissor || 'Emissor N/I'} • ${p.indexador || 'CDI'} (${p.forma_rentabilidade || 'Pós'}) ${p.taxa_cdi ? p.taxa_cdi + '%' : ''} • ${p.liquidez_diaria ? 'Liquidez Diária' : (p.data_validade ? 'Venc. ' + formatISOToBR(p.data_validade) : 'Sem Liquidez Diária')}`
+              ? ` • ${p.emissor || 'Emissor N/I'} • ${p.indexador || 'CDI'} (${p.forma_rentabilidade || 'Pós'}) ${p.taxa_cdi ? p.taxa_cdi + '%' : ''} • ${p.liquidez_diaria ? 'Liquidez Diária' : (p.data_validade ? 'Venc. ' + formatISOToBR(p.data_validade) : 'Sem Liquidez Diária')} • ${rfIrLabel}${rfBcbTag}`
               : '';
             const displayQuote = p.classe === 'Renda Fixa' ? Number(p.cotacao_calculada || p.cotacao_atual || 0) : Number(p.cotacao_atual || 0);
 
@@ -3207,6 +3405,7 @@
                 <td class="py-3 px-4 text-right">
                   <div class="font-bold">${fmtBRL(p.saldoAtual)}</div>
                   ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtOrigCurrency(p.saldoAtualOrig, p.moeda)}</div>` : ''}
+                  ${(p.classe === 'Renda Fixa' && p.rfDetails && p.rfDetails.irTotal > 0) ? `<div class="text-[10px] text-slate-400">Bruto: ${fmtBRL(p.rfDetails.grossTotal * p.fxRate)} • IR: -${fmtBRL(p.rfDetails.irTotal * p.fxRate)}</div>` : ''}
                 </td>
                 <td class="py-3 px-4 text-right font-bold ${p.rentabilidadePct >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtPct(p.rentabilidadePct)}</td>
                 <td class="py-3 px-5 text-right font-semibold">${p.pesoAtual.toFixed(1).replace('.', ',')}%</td>
@@ -3763,7 +3962,6 @@
       if (!asset) return;
 
       const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
-      document.getElementById('ast-rf-regime-ir').value = asset.regime_ir || 'isento';
       document.getElementById('ast-edit-id').value = String(asset.id);
       document.getElementById('ast-ticker').value = asset.ticker || '';
       document.getElementById('ast-class').value = asset.classe || 'Ações';
@@ -3781,6 +3979,8 @@
       document.getElementById('ast-rf-taxa').value = asset.taxa_cdi || '';
       document.getElementById('ast-rf-liquidez').checked = Boolean(asset.liquidez_diaria);
       document.getElementById('ast-rf-validade').value = formatISOToBR(asset.data_validade || '');
+      const regimeEl = document.getElementById('ast-rf-regime-ir');
+      if (regimeEl) regimeEl.value = asset.regime_ir || inferDefaultRfRegimeIr(asset.ticker);
       toggleRendaFixaValidade();
 
       document.getElementById('ast-form-title').textContent = 'Atualizar Ativo';
@@ -3802,13 +4002,14 @@
         syncSearchableSelectUI('ast-existing-select');
       }
 
-      document.getElementById('ast-rf-regime-ir').value = 'isento';
       document.getElementById('asset-form')?.reset();
       document.getElementById('ast-currency').value = 'BRL';
       updateAssetCurrencyLabels();
       document.getElementById('ast-price').value = '10.00';
       document.getElementById('ast-weight').value = '5';
       document.getElementById('ast-rf-liquidez').checked = false;
+      const regimeResetEl = document.getElementById('ast-rf-regime-ir');
+      if (regimeResetEl) regimeResetEl.value = 'isento';
       toggleRendaFixaValidade();
       toggleRendaFixaFields();
 
@@ -3836,7 +4037,6 @@
       const cotacao = parseFloat(document.getElementById('ast-price')?.value || 0);
       const peso = parseFloat(document.getElementById('ast-weight')?.value || 0);
 
-      const regime_ir = isRf ? (document.getElementById('ast-rf-regime-ir')?.value || 'isento') : 'isento';
       const isRf = classe === 'Renda Fixa';
       const emissor = isRf ? (document.getElementById('ast-rf-emissor')?.value || '').trim() : '';
       const indexador = isRf ? (document.getElementById('ast-rf-indexador')?.value || 'CDI') : '';
@@ -3845,6 +4045,7 @@
       const liquidez_diaria = isRf ? Boolean(document.getElementById('ast-rf-liquidez')?.checked) : false;
       const validadeBr = isRf && !liquidez_diaria ? (document.getElementById('ast-rf-validade')?.value || '').trim() : '';
       const data_validade = validadeBr ? parseBRToISO(validadeBr) : '';
+      const regime_ir = isRf ? (document.getElementById('ast-rf-regime-ir')?.value || inferDefaultRfRegimeIr(ticker)) : 'isento';
 
       if (isRf && !liquidez_diaria && validadeBr && !data_validade) {
         showToast('Informe uma data de validade válida (DD/MM/AAAA).', true);
@@ -3861,7 +4062,8 @@
           forma_rentabilidade,
           taxa_cdi: isNaN(taxa_cdi) ? 0 : taxa_cdi,
           liquidez_diaria,
-          data_validade: data_validade || ''
+          data_validade: data_validade || '',
+          regime_ir
         });
       }
 
@@ -3886,7 +4088,8 @@
           forma_rentabilidade,
           taxa_cdi: isNaN(taxa_cdi) ? 0 : taxa_cdi,
           liquidez_diaria,
-          data_validade: data_validade || ''
+          data_validade: data_validade || '',
+          regime_ir
         };
 
         if (supabaseClient && currentUser && !isDemoMode) {
@@ -3900,6 +4103,9 @@
 
         state.assets[idx] = updatedAsset;
         resetAssetForm();
+        if (isRf) {
+          await ensureBcbDailyCdiSeries();
+        }
         renderAll();
         showToast(`Ativo ${ticker} atualizado!`);
         return;
@@ -3919,7 +4125,8 @@
         forma_rentabilidade,
         taxa_cdi: isNaN(taxa_cdi) ? 0 : taxa_cdi,
         liquidez_diaria,
-        data_validade: data_validade || ''
+        data_validade: data_validade || '',
+        regime_ir
       };
 
       if (supabaseClient && currentUser && !isDemoMode) {
@@ -3934,6 +4141,9 @@
 
       state.assets.push(newAsset);
       resetAssetForm();
+      if (isRf) {
+        await ensureBcbDailyCdiSeries();
+      }
       renderAll();
       showToast(`Ativo ${ticker} (${moeda}) cadastrado!`);
     }
@@ -5042,146 +5252,6 @@
       }
     }
 
-
-    // =========================================================================
-    // MOTOR DE RENDA FIXA: CDI DIÁRIO OFICIAL (BCB SGS 12) + REGIME DE IR
-    // =========================================================================
-    const CDI_CACHE_KEY = 'carteirapro_bcb_cdi_sgs12_v1';
-
-    function formatIsoToBcbDate(isoDate) {
-      if (!isoDate) return '';
-      const [y, m, d] = isoDate.split('T')[0].split('-');
-      return `${d}/${m}/${y}`;
-    }
-
-    function parseBcbDateToIso(brDate) {
-      if (!brDate) return '';
-      const [d, m, y] = brDate.split('/');
-      return `${y}-${m}-${d}`;
-    }
-
-    // Busca série diária do CDI (% ao dia) no Banco Central com cache local
-    async function fetchBcbDailyCdiSeries(startIsoDate) {
-      const todayIso = new Date().toISOString().slice(0, 10);
-      let cache = {};
-      try {
-        cache = JSON.parse(localStorage.getItem(CDI_CACHE_KEY) || '{}');
-      } catch (_) {
-        cache = {};
-      }
-
-      const cachedDates = Object.keys(cache).sort();
-      const earliestCached = cachedDates[0] || '9999-12-31';
-      const latestCached = cachedDates[cachedDates.length - 1] || '0000-01-01';
-
-      // Atualiza se faltar histórico anterior ou dias mais recentes
-      const needsFetch =
-        !cachedDates.length ||
-        startIsoDate < earliestCached ||
-        latestCached < todayIso;
-
-      if (needsFetch) {
-        const queryStart = startIsoDate < earliestCached ? startIsoDate : latestCached;
-        const dataInicial = formatIsoToBcbDate(queryStart);
-        const dataFinal = formatIsoToBcbDate(todayIso);
-        const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=${dataInicial}&dataFinal=${dataFinal}`;
-
-        try {
-          const resp = await fetch(url);
-          if (resp.ok) {
-            const rows = await resp.json();
-            if (Array.isArray(rows)) {
-              for (const row of rows) {
-                const iso = parseBcbDateToIso(row.data);
-                const ratePct = parseFloat(String(row.valor).replace(',', '.'));
-                if (iso && !isNaN(ratePct)) {
-                  cache[iso] = ratePct; // taxa diária em % (ex: 0.045123)
-                }
-              }
-              localStorage.setItem(CDI_CACHE_KEY, JSON.stringify(cache));
-            }
-          }
-        } catch (err) {
-          console.warn('Falha ao consultar série CDI no BCB; usando cache local/fallback.', err);
-        }
-      }
-
-      return cache;
-    }
-
-    // Alíquota regressiva de IR conforme dias corridos
-    function getRegressiveIrRate(diasCorridos) {
-      if (diasCorridos <= 180) return 0.225;
-      if (diasCorridos <= 360) return 0.20;
-      if (diasCorridos <= 720) return 0.175;
-      return 0.15;
-    }
-
-    /**
-     * Calcula o valor bruto e líquido de um ativo de Renda Fixa Pós-fixado (% CDI)
-     * acumulando operação por operação a partir da data_operacao até hoje.
-     */
-    function calculateRendaFixaCdiPosition(asset, assetTransactions, cdiDailyMap) {
-      const pctCdi = Number(asset.taxa_cdi || 0) / 100;
-      const regimeIr = asset.regime_ir || 'isento';
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const todayDate = new Date(todayIso + 'T00:00:00');
-      const allCdiDates = Object.keys(cdiDailyMap).sort();
-
-      // Mantém apenas operações ativas de entrada (Compra / Bonificação) ordenadas
-      const compras = assetTransactions
-        .filter(t => ['Compra', 'Bonificação'].includes(t.tipo))
-        .sort((a, b) => String(a.data_operacao).localeCompare(String(b.data_operacao)));
-
-      if (!compras.length || pctCdi <= 0 || !allCdiDates.length) {
-        return null; // Aciona fallback para cotacao_atual manual
-      }
-
-      let totalBruto = 0;
-      let totalLiquido = 0;
-      let totalIrDevido = 0;
-      let totalInvestido = 0;
-
-      for (const op of compras) {
-        const opIso = String(op.data_operacao).slice(0, 10);
-        const principal = Number(op.quantidade || 0) * Number(op.valor_unitario || 0);
-        if (principal <= 0) continue;
-
-        let fatorAcumulado = 1;
-        for (const d of allCdiDates) {
-          if (d >= opIso && d <= todayIso) {
-            const taxaDia = cdiDailyMap[d] / 100;
-            // Fator diário ajustado pelo % do CDI contratado
-            const fatorDia = Math.pow(1 + taxaDia, pctCdi);
-            fatorAcumulado *= fatorDia;
-          }
-        }
-
-        const valorBrutoOp = principal * fatorAcumulado;
-        const rendimentoOp = Math.max(0, valorBrutoOp - principal);
-
-        const opDate = new Date(opIso + 'T00:00:00');
-        const diasCorridos = Math.max(0, Math.floor((todayDate - opDate) / 86400000));
-        const aliquotaIr = regimeIr === 'regressivo' ? getRegressiveIrRate(diasCorridos) : 0;
-        const irOp = rendimentoOp * aliquotaIr;
-        const valorLiquidoOp = valorBrutoOp - irOp;
-
-        totalInvestido += principal;
-        totalBruto += valorBrutoOp;
-        totalIrDevido += irOp;
-        totalLiquido += valorLiquidoOp;
-      }
-
-      return {
-        valorInvestido: totalInvestido,
-        valorBruto: totalBruto,
-        irDevido: totalIrDevido,
-        valorLiquido: totalLiquido,
-        regimeIr
-      };
-    }
-
-    
     // =========================================================================
     // 12. GRÁFICOS CHART.JS
     // =========================================================================
@@ -6049,6 +6119,9 @@
       loadSavedSupabaseConfig();
       fetchExchangeRates(true).then(ok => {
         if (ok) renderAll();
+      });
+      ensureBcbDailyCdiSeries().then(updated => {
+        if (updated) renderAll();
       });
     });
   </script>
