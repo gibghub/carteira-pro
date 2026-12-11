@@ -145,6 +145,61 @@
       appearance: textfield;
     }
 
+    /* Combobox Pesquisável Customizado (contido dentro do quadro pai) */
+    .ss-wrapper {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .ss-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      min-width: 0;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .ss-trigger-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ss-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 65;
+      max-width: 100%;
+      border-radius: 0.75rem;
+      overflow: hidden;
+    }
+
+    .ss-list {
+      max-height: 215px;
+      overflow-y: auto;
+    }
+
+    .ss-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.75rem;
+      line-height: 1.25rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
     /* Mascaramento visual seguro sem acionar gerenciador de senhas do navegador */
     .masked-secret {
       -webkit-text-security: disc;
@@ -341,6 +396,58 @@
           <div id="excel-import-summary" class="hidden p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal de Registro de Pagamento do DARF 6015 -->
+  <div id="darf-pay-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Registrar Pagamento DARF (6015)</h3>
+          <p id="darf-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Competência: Dez/2026</p>
+        </div>
+        <button type="button" onclick="closeDarfPayModal(true)" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar modal DARF">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="darf-pay-form" onsubmit="confirmDarfPayment(event)" class="p-6 space-y-4" novalidate>
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs tabular-nums">
+          <span class="text-slate-500 dark:text-slate-400">Valor Apurado no Sistema:</span>
+          <strong id="darf-modal-calc-value" class="text-sm font-extrabold text-amber-500">R$ 0,00</strong>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="darf-pay-date" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Data do Pagamento (DD/MM/AAAA)</label>
+            <div class="relative flex items-center">
+              <input type="text" id="darf-pay-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+              <button type="button" onclick="openBrCalendar('darf-pay-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário em português">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="darf-pay-amount" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Valor Pago (R$)</label>
+            <input type="number" id="darf-pay-amount" step="0.01" min="0" placeholder="0.00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold tabular-nums outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          Caso tenha pago com multa/juros ou compensado saldo diferente, ajuste a data e o valor pago acima antes de confirmar.
+        </p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeDarfPayModal(true)" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+            Confirmar Pagamento
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -695,8 +802,8 @@
 
               <div class="mb-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <label for="ast-existing-select" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Atualizar Ativo Já Cadastrado</label>
-                <div class="flex items-center gap-1.5">
-                  <select id="ast-existing-select" onchange="loadAssetIntoForm(this.value)" class="flex-1 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <select id="ast-existing-select" onchange="loadAssetIntoForm(this.value)" class="flex-1 min-w-0 truncate px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
                     <option value="">— Novo cadastro —</option>
                   </select>
                   <button type="button" id="ast-reset-btn" onclick="resetAssetForm()" class="hidden px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer" title="Voltar para novo cadastro">
@@ -777,7 +884,7 @@
 
               <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" novalidate>
                 <input type="hidden" id="tx-edit-id" value="" />
-                <div>
+                <div class="min-w-0">
                   <label for="tx-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                   <select id="tx-asset" onchange="syncTransactionCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
                 </div>
@@ -854,7 +961,7 @@
                   </select>
                 </div>
 
-                <div>
+                <div class="min-w-0">
                   <label for="flt-tx-asset" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                   <select id="flt-tx-asset" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
                 </div>
@@ -978,7 +1085,7 @@
               </button>
             </div>
             <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" novalidate>
-              <div>
+              <div class="min-w-0">
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                 <select id="div-asset" onchange="syncDividendCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
               </div>
@@ -1351,7 +1458,7 @@
       const pop = document.getElementById('br-calendar-popover');
       if (!pop || pop.classList.contains('hidden')) return;
       const clickedInsidePop = pop.contains(e.target);
-      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#div-date');
+      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#div-date') || e.target.closest('#darf-pay-date');
       if (!clickedInsidePop && !clickedTrigger) {
         closeBrCalendar();
       }
@@ -1832,7 +1939,10 @@
         if (!darfRes.error && Array.isArray(darfRes.data)) {
           darfRes.data.forEach(row => {
             if (row.competencia && row.pago !== false) {
-              darfMap[row.competencia] = row.data_pagamento || new Date().toISOString().slice(0, 10);
+              darfMap[row.competencia] = {
+                paidDate: row.data_pagamento || new Date().toISOString().slice(0, 10),
+                paidAmount: row.valor_pago !== undefined && row.valor_pago !== null ? Number(row.valor_pago) : null
+              };
             }
           });
         }
@@ -2862,6 +2972,144 @@
     }
 
     // =========================================================================
+    // 8.2 COMBOBOX PESQUISÁVEL PARA CAMPOS DE ATIVOS (CONTIDO NO QUADRO)
+    // =========================================================================
+    const SEARCHABLE_ASSET_SELECT_IDS = [
+      'ast-existing-select',
+      'tx-asset',
+      'flt-tx-asset',
+      'div-asset',
+      'flt-div-asset'
+    ];
+
+    function syncSearchableSelectUI(selectId) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+
+      let wrapper = select.parentElement?.querySelector(`.ss-wrapper[data-for="${selectId}"]`);
+      if (!wrapper) {
+        select.classList.add('hidden');
+        wrapper = document.createElement('div');
+        wrapper.className = 'ss-wrapper';
+        wrapper.dataset.for = selectId;
+        wrapper.innerHTML = `
+          <button type="button" class="ss-trigger px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 focus:border-emerald-500 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none transition">
+            <span class="ss-trigger-label"></span>
+            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="ss-dropdown hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div class="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+              <div class="relative flex items-center">
+                <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" class="ss-search w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-emerald-500 text-slate-900 dark:text-slate-100" placeholder="Buscar ticker ou nome..." autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+            <div class="ss-list divide-y divide-slate-100 dark:divide-slate-800/60"></div>
+          </div>
+        `;
+        select.insertAdjacentElement('afterend', wrapper);
+
+        const trigger = wrapper.querySelector('.ss-trigger');
+        const dropdown = wrapper.querySelector('.ss-dropdown');
+        const searchInput = wrapper.querySelector('.ss-search');
+
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = !dropdown.classList.contains('hidden');
+          closeAllSearchableSelects();
+          if (!isOpen) {
+            dropdown.classList.remove('hidden');
+            searchInput.value = '';
+            renderSearchableOptions(selectId, '');
+            setTimeout(() => searchInput.focus(), 10);
+          }
+        });
+
+        searchInput.addEventListener('input', () => {
+          renderSearchableOptions(selectId, searchInput.value);
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeAllSearchableSelects();
+            trigger.focus();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            const firstOpt = dropdown.querySelector('.ss-option');
+            if (firstOpt) firstOpt.click();
+          }
+        });
+
+        dropdown.addEventListener('click', (e) => e.stopPropagation());
+      }
+
+      const selectedOpt = select.options[select.selectedIndex];
+      const labelEl = wrapper.querySelector('.ss-trigger-label');
+      if (labelEl) {
+        const txt = selectedOpt ? selectedOpt.textContent : 'Selecione...';
+        labelEl.textContent = txt;
+        labelEl.title = txt;
+      }
+      renderSearchableOptions(selectId, '');
+    }
+
+    function renderSearchableOptions(selectId, query) {
+      const select = document.getElementById(selectId);
+      const wrapper = select?.parentElement?.querySelector(`.ss-wrapper[data-for="${selectId}"]`);
+      const listEl = wrapper?.querySelector('.ss-list');
+      if (!select || !listEl) return;
+
+      const normQuery = String(query || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      const options = [...select.options].filter(opt => {
+        if (!normQuery) return true;
+        const normText = String(opt.textContent || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return normText.includes(normQuery);
+      });
+
+      if (options.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400 text-center">Nenhum ativo encontrado.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = opt.value === select.value;
+        btn.className = `ss-option transition ${
+          isSelected
+            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
+            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+        btn.textContent = opt.textContent;
+        btn.title = opt.textContent;
+        btn.addEventListener('click', () => {
+          select.value = opt.value;
+          closeAllSearchableSelects();
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+          syncSearchableSelectUI(selectId);
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    function closeAllSearchableSelects() {
+      document.querySelectorAll('.ss-dropdown').forEach(d => d.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', () => {
+      closeAllSearchableSelects();
+    });
+
+    // =========================================================================
     // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO (CADASTRO & ATUALIZAÇÃO DE ATIVOS)
     // =========================================================================
     function updateAssetCurrencyLabels() {
@@ -2942,6 +3190,8 @@
           state.assets.map(a => `<option value="${a.id}">${a.ticker}</option>`).join('');
         if ([...fltDivAsset.options].some(o => o.value === prev)) fltDivAsset.value = prev;
       }
+
+      SEARCHABLE_ASSET_SELECT_IDS.forEach(syncSearchableSelectUI);
     }
 
     function loadAssetIntoForm(assetId) {
@@ -2977,7 +3227,10 @@
     function resetAssetForm() {
       document.getElementById('ast-edit-id').value = '';
       const existingSelect = document.getElementById('ast-existing-select');
-      if (existingSelect) existingSelect.value = '';
+      if (existingSelect) {
+        existingSelect.value = '';
+        syncSearchableSelectUI('ast-existing-select');
+      }
 
       document.getElementById('asset-form')?.reset();
       document.getElementById('ast-currency').value = 'BRL';
@@ -3094,6 +3347,7 @@
       if (editIdEl) editIdEl.value = String(tx.id);
       if (assetEl) {
         assetEl.value = tx.ativo_id;
+        syncSearchableSelectUI('tx-asset');
         syncTransactionCurrencyLabel();
       }
       if (typeEl) typeEl.value = tx.tipo || 'Compra';
@@ -3633,57 +3887,153 @@
       showToast('CSV de Bens e Direitos exportado!');
     }
 
+    let currentCalculatedDarfTotal = 0;
+
     function getDarfPaidMap() {
       return state.darfPayments || {};
     }
 
-    function isDarfPeriodPaid(ym) {
-      const map = getDarfPaidMap();
-      return Boolean(map[ym]);
+    function getDarfPaymentRecord(ym) {
+      const raw = getDarfPaidMap()[ym];
+      if (!raw) return null;
+      if (typeof raw === 'string') {
+        return { paidDate: raw, paidAmount: null };
+      }
+      return {
+        paidDate: raw.paidDate || new Date().toISOString().slice(0, 10),
+        paidAmount: raw.paidAmount !== undefined && raw.paidAmount !== null ? Number(raw.paidAmount) : null
+      };
     }
 
-    async function toggleDarfPaidStatus(checked) {
+    function isDarfPeriodPaid(ym) {
+      return Boolean(getDarfPaymentRecord(ym));
+    }
+
+    function openDarfPayModal(period, calcAmount) {
+      const modal = document.getElementById('darf-pay-modal');
+      const subtitleEl = document.getElementById('darf-modal-subtitle');
+      const calcEl = document.getElementById('darf-modal-calc-value');
+      const dateInput = document.getElementById('darf-pay-date');
+      const amountInput = document.getElementById('darf-pay-amount');
+
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const todayBR = `${dd}/${mm}/${yyyy}`;
+
+      if (subtitleEl) subtitleEl.textContent = `Competência: ${formatYearMonthPT(period)}`;
+      if (calcEl) calcEl.textContent = fmtBRL(calcAmount);
+      if (dateInput) dateInput.value = todayBR;
+      if (amountInput) amountInput.value = Number(calcAmount || 0).toFixed(2);
+
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeDarfPayModal(revertCheckbox = false) {
+      const modal = document.getElementById('darf-pay-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      if (revertCheckbox) {
+        const period = document.getElementById('ir-period')?.value || '2026-12';
+        const cb = document.getElementById('ir-darf-paid-checkbox');
+        if (cb) cb.checked = isDarfPeriodPaid(period);
+      }
+    }
+
+    async function confirmDarfPayment(event) {
+      event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
       const period = document.getElementById('ir-period')?.value || '2026-12';
-      const todayISO = new Date().toISOString().slice(0, 10);
+      const dateBrRaw = document.getElementById('darf-pay-date')?.value;
+      const paidDateISO = parseBRToISO(dateBrRaw);
+      const paidAmount = parseFloat(document.getElementById('darf-pay-amount')?.value || '0');
+
+      if (!paidDateISO) {
+        showToast('Informe uma data de pagamento válida (DD/MM/AAAA).', true);
+        return;
+      }
+
+      if (isNaN(paidAmount) || paidAmount < 0) {
+        showToast('Informe um valor pago válido.', true);
+        return;
+      }
+
+      const finalAmount = Number(paidAmount.toFixed(2));
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          if (checked) {
-            const { error } = await supabaseClient
+          const fullPayload = {
+            user_id: currentUser.id,
+            competencia: period,
+            codigo_darf: '6015',
+            pago: true,
+            data_pagamento: paidDateISO,
+            valor_pago: finalAmount
+          };
+
+          let { error } = await supabaseClient
+            .from('darf_pagamentos')
+            .upsert([fullPayload], { onConflict: 'user_id,competencia' });
+
+          if (error && /column .*valor_pago.* does not exist/i.test(error.message || '')) {
+            const { valor_pago, ...fallbackPayload } = fullPayload;
+            const retry = await supabaseClient
               .from('darf_pagamentos')
-              .upsert([{
-                user_id: currentUser.id,
-                competencia: period,
-                codigo_darf: '6015',
-                pago: true,
-                data_pagamento: todayISO
-              }], { onConflict: 'user_id,competencia' });
-            if (error) throw error;
-          } else {
-            const { error } = await supabaseClient
-              .from('darf_pagamentos')
-              .delete()
-              .eq('user_id', currentUser.id)
-              .eq('competencia', period);
-            if (error) throw error;
+              .upsert([fallbackPayload], { onConflict: 'user_id,competencia' });
+            error = retry.error;
           }
+
+          if (error) throw error;
         } catch (err) {
-          showToast('Erro ao atualizar DARF pago no Supabase: ' + (err.message || ''), true);
-          const cb = document.getElementById('ir-darf-paid-checkbox');
-          if (cb) cb.checked = !checked;
+          showToast('Erro ao registrar pagamento do DARF no Supabase: ' + (err.message || ''), true);
           return;
         }
       }
 
       if (!state.darfPayments) state.darfPayments = {};
+      state.darfPayments[period] = {
+        paidDate: paidDateISO,
+        paidAmount: finalAmount
+      };
+
+      closeDarfPayModal(false);
+      renderIR();
+      showToast(`DARF de ${formatYearMonthPT(period)} registrado (${fmtBRL(finalAmount)} em ${formatISOToBR(paidDateISO)})!`);
+    }
+
+    async function toggleDarfPaidStatus(checked) {
+      const period = document.getElementById('ir-period')?.value || '2026-12';
+
       if (checked) {
-        state.darfPayments[period] = todayISO;
-        showToast(`DARF de ${formatYearMonthPT(period)} marcado como pago!`);
-      } else {
-        delete state.darfPayments[period];
-        showToast(`Status de pagamento de ${formatYearMonthPT(period)} desmarcado.`);
+        openDarfPayModal(period, currentCalculatedDarfTotal);
+        return;
       }
 
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const { error } = await supabaseClient
+            .from('darf_pagamentos')
+            .delete()
+            .eq('user_id', currentUser.id)
+            .eq('competencia', period);
+          if (error) throw error;
+        } catch (err) {
+          showToast('Erro ao desmarcar DARF pago no Supabase: ' + (err.message || ''), true);
+          const cb = document.getElementById('ir-darf-paid-checkbox');
+          if (cb) cb.checked = true;
+          return;
+        }
+      }
+
+      if (state.darfPayments) delete state.darfPayments[period];
+      showToast(`Status de pagamento de ${formatYearMonthPT(period)} desmarcado.`);
       renderIR();
     }
 
@@ -3833,15 +4183,19 @@
       if (autoAcoesEl) autoAcoesEl.textContent = fmtBRL(r.prevLossAcoes);
       if (autoFiisEl) autoFiisEl.textContent = fmtBRL(r.prevLossFiis);
 
-      const isPaid = isDarfPeriodPaid(period);
+      currentCalculatedDarfTotal = Number((r.totalDarf || 0).toFixed(2));
+      const paidRec = getDarfPaymentRecord(period);
+      const isPaid = Boolean(paidRec);
       const paidCheckbox = document.getElementById('ir-darf-paid-checkbox');
       const paidHint = document.getElementById('ir-darf-paid-hint');
       if (paidCheckbox) paidCheckbox.checked = isPaid;
       if (paidHint) {
-        const paidDate = getDarfPaidMap()[period];
-        paidHint.textContent = isPaid
-          ? `Quitado em ${formatISOToBR(paidDate)}`
-          : 'Marque após quitar o DARF 6015';
+        if (isPaid) {
+          const amtTxt = paidRec.paidAmount !== null ? ` • ${fmtBRL(paidRec.paidAmount)}` : '';
+          paidHint.textContent = `Pago em ${formatISOToBR(paidRec.paidDate)}${amtTxt}`;
+        } else {
+          paidHint.textContent = 'Marque após quitar o DARF 6015';
+        }
       }
 
       const cardsEl = document.getElementById('ir-class-cards');
@@ -3906,19 +4260,23 @@
 
       const mirrorEl = document.getElementById('ir-darf-mirror');
       if (mirrorEl) {
-        const statusTitle = r.totalDarf <= 0
-          ? 'Sem DARF a Pagar na Competência'
-          : isPaid
+        const statusTitle = isPaid
           ? 'DARF 6015 Quitado na Competência'
+          : r.totalDarf <= 0
+          ? 'Sem DARF a Pagar na Competência'
           : r.totalDarf < 10
           ? 'DARF Abaixo de R$ 10,00 (Acumular p/ Próximo Mês)'
           : 'DARF Devido na Competência';
 
-        const statusBadge = r.totalDarf <= 0
-          ? '<span class="px-2.5 py-0.5 rounded bg-slate-700/80 text-slate-200 text-xs font-bold">Isento / Sem Saldo Devedor</span>'
-          : isPaid
+        const statusBadge = isPaid
           ? '<span class="px-2.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-xs font-bold">✓ PAGO</span>'
+          : r.totalDarf <= 0
+          ? '<span class="px-2.5 py-0.5 rounded bg-slate-700/80 text-slate-200 text-xs font-bold">Isento / Sem Saldo Devedor</span>'
           : '<span class="px-2.5 py-0.5 rounded bg-amber-500/25 text-amber-300 text-xs font-bold">PENDENTE DE PAGAMENTO</span>';
+
+        const paidDetailsHtml = (isPaid && paidRec)
+          ? `<div class="mt-1 text-[11px] text-emerald-300 font-semibold">Quitado em ${formatISOToBR(paidRec.paidDate)}${paidRec.paidAmount !== null ? ` • Valor Pago: ${fmtBRL(paidRec.paidAmount)}` : ''}</div>`
+          : '';
 
         mirrorEl.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -3929,10 +4287,12 @@
               </div>
               <h4 class="mt-1.5 text-base sm:text-lg font-bold">${statusTitle}</h4>
               <p class="text-xs text-slate-300">Período de apuração: ${formatYearMonthPT(period)} • Vencimento último dia útil do mês seguinte</p>
+              ${paidDetailsHtml}
             </div>
             <div class="px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-right shrink-0">
-              <span class="text-[11px] uppercase text-slate-400 block">Valor Total (6015)</span>
-              <strong class="text-lg font-extrabold ${isPaid ? 'text-emerald-400 line-through opacity-80' : r.totalDarf > 0 ? 'text-amber-400' : 'text-emerald-400'}">${fmtBRL(r.totalDarf)}</strong>
+              <span class="text-[11px] uppercase text-slate-400 block">${isPaid && paidRec && paidRec.paidAmount !== null ? 'Valor Pago (6015)' : 'Valor Total (6015)'}</span>
+              <strong class="text-lg font-extrabold ${isPaid ? 'text-emerald-400' : r.totalDarf > 0 ? 'text-amber-400' : 'text-emerald-400'}">${fmtBRL(isPaid && paidRec && paidRec.paidAmount !== null ? paidRec.paidAmount : r.totalDarf)}</strong>
+              ${isPaid && paidRec && paidRec.paidAmount !== null && Math.abs(paidRec.paidAmount - r.totalDarf) > 0.009 ? `<span class="block text-[10px] text-slate-400 mt-0.5">Apurado: ${fmtBRL(r.totalDarf)}</span>` : ''}
             </div>
           </div>
         `;
