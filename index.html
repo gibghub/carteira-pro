@@ -665,6 +665,7 @@
                       <option value="BRL">BRL (R$)</option>
                       <option value="USD">USD (US$)</option>
                       <option value="EUR">EUR (€)</option>
+                      <option value="GBP">GBP (£)</option>
                     </select>
                   </div>
                 </div>
@@ -1341,14 +1342,51 @@
     const fxRatesToBRL = {
       BRL: 1.0,
       USD: 5.75,
-      EUR: 6.20
+      EUR: 6.20,
+      GBP: 7.35
     };
 
     const CURRENCY_META = {
       BRL: { symbol: 'R$', locale: 'pt-BR', label: 'BRL (R$)' },
       USD: { symbol: 'US$', locale: 'en-US', label: 'USD (US$)' },
-      EUR: { symbol: '€', locale: 'de-DE', label: 'EUR (€)' }
+      EUR: { symbol: '€', locale: 'de-DE', label: 'EUR (€)' },
+      GBP: { symbol: '£', locale: 'en-GB', label: 'GBP (£)' }
     };
+
+    const EXCHANGE_PREFIX_MAP = {
+      LON: { suffix: '.L', currency: 'GBP' },
+      LSE: { suffix: '.L', currency: 'GBP' },
+      BVMF: { suffix: '.SA', currency: 'BRL' },
+      ETR: { suffix: '.DE', currency: 'EUR' },
+      FRA: { suffix: '.F', currency: 'EUR' },
+      EPA: { suffix: '.PA', currency: 'EUR' },
+      AMS: { suffix: '.AS', currency: 'EUR' },
+      BIT: { suffix: '.MI', currency: 'EUR' },
+      BME: { suffix: '.MC', currency: 'EUR' },
+      TSE: { suffix: '.TO', currency: 'USD' },
+      NYSE: { suffix: '', currency: 'USD' },
+      NASDAQ: { suffix: '', currency: 'USD' },
+      NYSEARCA: { suffix: '', currency: 'USD' }
+    };
+
+    function normalizeTickerAndMarket(rawTicker) {
+      const t = String(rawTicker || '').trim().toUpperCase();
+      if (!t) return { yahooSymbol: '', currency: null };
+
+      if (t.includes(':')) {
+        const [prefix, sym] = t.split(':');
+        const mapping = EXCHANGE_PREFIX_MAP[prefix];
+        if (mapping && sym) {
+          return {
+            yahooSymbol: `${sym}${mapping.suffix}`,
+            currency: mapping.currency
+          };
+        }
+        return { yahooSymbol: sym || t, currency: null };
+      }
+
+      return { yahooSymbol: t, currency: null };
+    }
 
     const LOCAL_CURRENCY_STORAGE = 'carteirapro_asset_currencies';
 
@@ -1375,11 +1413,17 @@
       const savedMap = loadAssetCurrenciesMap();
       if (savedMap[t] && CURRENCY_META[savedMap[t]]) return savedMap[t];
       if (!t) return 'BRL';
-      if (t.startsWith('TESOURO')) return 'BRL';
-      if (t.endsWith('.SA')) return 'BRL';
-      if (/^[A-Z]{4}(3|4|5|6|11|31|32|33|34|35|39)$/.test(t)) return 'BRL';
-      if (t.endsWith('.DE') || t.endsWith('.PA') || t.endsWith('.AS') || t.endsWith('.MC') || t.endsWith('.MI')) return 'EUR';
-      if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(t)) return 'USD';
+
+      const parsed = normalizeTickerAndMarket(t);
+      if (parsed.currency) return parsed.currency;
+
+      const sym = parsed.yahooSymbol;
+      if (/^(TESOURO|IPCA|SELIC|PREFIXADO)/.test(sym)) return 'BRL';
+      if (sym.endsWith('.SA')) return 'BRL';
+      if (sym.endsWith('.L')) return 'GBP';
+      if (/^[A-Z]{4}(3|4|5|6|11|31|32|33|34|35|39)$/.test(sym)) return 'BRL';
+      if (sym.endsWith('.DE') || sym.endsWith('.PA') || sym.endsWith('.AS') || sym.endsWith('.MC') || sym.endsWith('.MI')) return 'EUR';
+      if (/^[A-Z]{1,5}(\.[A-Z]{1,2})?$/.test(sym)) return 'USD';
       return 'BRL';
     }
 
@@ -1427,13 +1471,15 @@
 
     async function fetchExchangeRates(silent = false) {
       try {
-        const res = await fetchWithTimeout('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL', 6000);
+        const res = await fetchWithTimeout('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL,GBP-BRL', 6000);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const usd = parseFloat(data?.USDBRL?.bid);
         const eur = parseFloat(data?.EURBRL?.bid);
+        const gbp = parseFloat(data?.GBPBRL?.bid);
         if (!isNaN(usd) && usd > 0) fxRatesToBRL.USD = Number(usd.toFixed(4));
         if (!isNaN(eur) && eur > 0) fxRatesToBRL.EUR = Number(eur.toFixed(4));
+        if (!isNaN(gbp) && gbp > 0) fxRatesToBRL.GBP = Number(gbp.toFixed(4));
         updateFxBadgeUI();
         return true;
       } catch (_err) {
@@ -1443,10 +1489,14 @@
             const d2 = await res2.json();
             const brlPerUsd = parseFloat(d2?.rates?.BRL);
             const eurPerUsd = parseFloat(d2?.rates?.EUR);
+            const gbpPerUsd = parseFloat(d2?.rates?.GBP);
             if (!isNaN(brlPerUsd) && brlPerUsd > 0) {
               fxRatesToBRL.USD = Number(brlPerUsd.toFixed(4));
               if (!isNaN(eurPerUsd) && eurPerUsd > 0) {
                 fxRatesToBRL.EUR = Number((brlPerUsd / eurPerUsd).toFixed(4));
+              }
+              if (!isNaN(gbpPerUsd) && gbpPerUsd > 0) {
+                fxRatesToBRL.GBP = Number((brlPerUsd / gbpPerUsd).toFixed(4));
               }
               updateFxBadgeUI();
               return true;
@@ -1454,7 +1504,7 @@
           }
         } catch (_e2) {}
         if (!silent) {
-          showToast('Usando taxa de câmbio de referência local (USD/EUR).', true);
+          showToast('Usando taxa de câmbio de referência local (USD/EUR/GBP).', true);
         }
         return false;
       }
@@ -1945,12 +1995,19 @@
     // =========================================================================
     function formatSymbolForYahoo(ticker, currency) {
       const t = String(ticker || '').trim().toUpperCase();
-      if (!t || t.startsWith('TESOURO')) return null;
-      if (t.includes('.')) return t;
-      if (currency === 'BRL' && /^[A-Z]{4}\d{1,2}$/.test(t)) {
-        return `${t}.SA`;
+      if (!t || /^(TESOURO|IPCA|SELIC|PREFIXADO)/.test(t)) return null;
+
+      const parsed = normalizeTickerAndMarket(t);
+      const sym = parsed.yahooSymbol;
+
+      if (sym.includes('.')) return sym;
+      if (currency === 'BRL' && /^[A-Z]{4}\d{1,2}$/.test(sym)) {
+        return `${sym}.SA`;
       }
-      return t;
+      if (currency === 'GBP') {
+        return `${sym}.L`;
+      }
+      return sym;
     }
 
     async function fetchJsonViaCorsFallbacks(targetUrl) {
@@ -2003,7 +2060,7 @@
 
     async function fetchQuoteSingleSymbol(ticker, currency) {
       const cleanTicker = String(ticker || '').trim().toUpperCase();
-      if (!cleanTicker || cleanTicker.startsWith('TESOURO')) return null;
+      if (!cleanTicker || /^(TESOURO|IPCA|SELIC|PREFIXADO)/.test(cleanTicker)) return null;
 
       if (currency === 'BRL') {
         try {
@@ -2033,11 +2090,17 @@
           const meta = resultObj?.meta;
           const closes = resultObj?.indicators?.quote?.[0]?.close || [];
           const validClose = [...closes].reverse().find(v => typeof v === 'number' && !isNaN(v) && v > 0);
-          const price = Number(meta?.regularMarketPrice || meta?.previousClose || validClose);
-          if (!isNaN(price) && price > 0) {
-            const detCur = CURRENCY_META[meta?.currency] ? meta.currency : currency;
+          let rawPrice = Number(meta?.regularMarketPrice || meta?.previousClose || validClose);
+          if (!isNaN(rawPrice) && rawPrice > 0) {
+            let detCur = currency;
+            if (meta?.currency === 'GBp') {
+              rawPrice = rawPrice / 100;
+              detCur = 'GBP';
+            } else if (CURRENCY_META[meta?.currency]) {
+              detCur = meta.currency;
+            }
             return {
-              price: Number(price.toFixed(2)),
+              price: Number(rawPrice.toFixed(2)),
               name: meta?.longName || meta?.shortName || '',
               currency: detCur
             };
@@ -2129,12 +2192,28 @@
       const ticker = (tickerInput?.value || '').trim().toUpperCase();
       if (!ticker) return;
 
+      const isTesouro =
+        classSel?.value === 'Tesouro Direto' ||
+        /^(TESOURO|IPCA|SELIC|PREFIXADO)/i.test(ticker);
+
+      if (isTesouro) {
+        if (classSel) classSel.value = 'Tesouro Direto';
+        if (currencySel) {
+          currencySel.value = 'BRL';
+          updateAssetCurrencyLabels();
+        }
+        if (showFeedback) {
+          showToast('Títulos do Tesouro Direto usam preenchimento manual do PU (Preço Unitário).');
+        }
+        return;
+      }
+
       const inferredCur = inferCurrencyFromTicker(ticker);
       if (currencySel) {
         currencySel.value = inferredCur;
         updateAssetCurrencyLabels();
       }
-      if (inferredCur === 'USD' && classSel && classSel.value === 'FIIs') {
+      if ((inferredCur === 'USD' || inferredCur === 'GBP') && classSel && classSel.value === 'FIIs') {
         classSel.value = 'ETF';
       }
 
