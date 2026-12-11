@@ -4410,12 +4410,17 @@
 
         let editedFx = state.transactions[idx].taxa_cambio;
         if (isForeignAsset) {
-          const fxInputVal = parseFloat((document.getElementById('tx-fx-rate')?.value || '').replace(',', '.'));
-          if (isNaN(fxInputVal) || fxInputVal <= 0) {
-            showToast('Informe uma cotação de câmbio válida maior que zero para o ativo estrangeiro.', true);
-            return;
+          const rawFxStr = (document.getElementById('tx-fx-rate')?.value || '').trim().replace(',', '.');
+          if (!rawFxStr) {
+            editedFx = await fetchHistoricalFxForDate(assetCurrency, dataOpISO);
+          } else {
+            const fxInputVal = parseFloat(rawFxStr);
+            if (isNaN(fxInputVal) || fxInputVal <= 0) {
+              showToast('Informe uma cotação de câmbio válida maior que zero para o ativo estrangeiro.', true);
+              return;
+            }
+            editedFx = Number(fxInputVal.toFixed(4));
           }
-          editedFx = Number(fxInputVal.toFixed(4));
         } else {
           editedFx = null;
         }
@@ -4443,8 +4448,7 @@
               quantidade: updatedTx.quantidade,
               valor_unitario: updatedTx.valor_unitario,
               valor_total: updatedTx.valor_total,
-              taxas: updatedTx.taxas,
-              ...(editedFx ? { taxa_cambio: editedFx } : {})
+              taxas: updatedTx.taxas
             };
 
             let { error } = await supabaseClient
@@ -4512,8 +4516,7 @@
             quantidade: newTx.quantidade,
             valor_unitario: newTx.valor_unitario,
             valor_total: newTx.valor_total,
-            taxas: newTx.taxas,
-            ...(autoFx ? { taxa_cambio: autoFx } : {})
+            taxas: newTx.taxas
           };
 
           let { data, error } = await supabaseClient
