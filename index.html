@@ -705,12 +705,51 @@
                   <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 text-xs font-bold">Tesouro Direto</span>
                   <h3 class="font-bold text-base">Simulador de Marcação a Mercado (MTM)</h3>
                 </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Simule o impacto da variação da taxa de mercado (% a.a.) no PU antes do vencimento</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Adicione novos títulos ou simule o impacto da variação da taxa de mercado (% a.a.) no PU antes do vencimento</p>
               </div>
-              <button type="button" onclick="resetMtmSimulation()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
-                Restaurar Taxas
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="toggleAddMtmForm()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                  + Novo Título MTM
+                </button>
+                <button type="button" onclick="resetMtmSimulation()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                  Restaurar Padrão
+                </button>
+              </div>
             </div>
+
+            <div id="mtm-add-panel" class="hidden p-5 bg-slate-50/90 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800">
+              <form id="mtm-add-form" onsubmit="handleAddMtmItem(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3" novalidate>
+                <div class="sm:col-span-2">
+                  <label for="mtm-new-label" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Nome do Título</label>
+                  <input type="text" id="mtm-new-label" placeholder="Ex: Tesouro Prefixado 2029" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="mtm-new-contracted" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Taxa Compra (% a.a.)</label>
+                  <input type="number" id="mtm-new-contracted" step="0.01" min="0" placeholder="11.80" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="mtm-new-market" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Taxa Mercado (% a.a.)</label>
+                  <input type="number" id="mtm-new-market" step="0.01" min="0" placeholder="12.40" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="mtm-new-years" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">Prazo (Anos)</label>
+                  <input type="number" id="mtm-new-years" step="0.1" min="0.1" placeholder="2.5" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                </div>
+                <div>
+                  <label for="mtm-new-price" class="block text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400 mb-1">PU Base (R$)</label>
+                  <input type="number" id="mtm-new-price" step="0.01" min="0.01" placeholder="760.00" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                </div>
+                <div class="sm:col-span-2 lg:col-span-6 flex items-center justify-end gap-2 pt-1">
+                  <button type="button" onclick="toggleAddMtmForm(false)" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer">
+                    Cancelar
+                  </button>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                    Salvar Título na Simulação
+                  </button>
+                </div>
+              </form>
+            </div>
+
             <div id="mtm-grid" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 tabular-nums"></div>
           </div>
         </section>
@@ -1252,11 +1291,32 @@
       darfPayments: {}
     };
 
+    const MTM_STORAGE_KEY = 'carteirapro_mtm_items_v1';
     const defaultMtmItems = [
-      { ticker: 'TESOURO IPCA+ 2035', label: 'Tesouro IPCA+ 2035', contracted: 6.15, market: 6.68, years: 8.5, basePrice: 2450.00 },
-      { ticker: 'TESOURO SELIC 2029', label: 'Tesouro Selic 2029', contracted: 0.14, market: 0.11, years: 2.3, basePrice: 15820.00 }
+      { id: 'mtm-ipca35', ticker: 'TESOURO IPCA+ 2035', label: 'Tesouro IPCA+ 2035', contracted: 6.15, market: 6.68, years: 8.5, basePrice: 2450.00 },
+      { id: 'mtm-selic29', ticker: 'TESOURO SELIC 2029', label: 'Tesouro Selic 2029', contracted: 0.14, market: 0.11, years: 2.3, basePrice: 15820.00 }
     ];
-    let mtmItems = JSON.parse(JSON.stringify(defaultMtmItems));
+
+    function loadSavedMtmItems() {
+      try {
+        const raw = localStorage.getItem(MTM_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (_e) {}
+      return JSON.parse(JSON.stringify(defaultMtmItems));
+    }
+
+    function saveMtmItems() {
+      try {
+        localStorage.setItem(MTM_STORAGE_KEY, JSON.stringify(mtmItems));
+      } catch (_e) {}
+    }
+
+    let mtmItems = loadSavedMtmItems();
 
     // =========================================================================
     // 1.1 CALENDÁRIO & MÁSCARA DE DATA NO PADRÃO BRASIL (DD/MM/AAAA)
@@ -2742,22 +2802,81 @@
       renderMtmGrid();
     }
 
+    function toggleAddMtmForm(forceState) {
+      const panel = document.getElementById('mtm-add-panel');
+      if (!panel) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        const labelInput = document.getElementById('mtm-new-label');
+        if (labelInput) setTimeout(() => labelInput.focus(), 10);
+      }
+    }
+
+    function handleAddMtmItem(event) {
+      event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
+      const label = (document.getElementById('mtm-new-label')?.value || '').trim();
+      const contracted = parseFloat(document.getElementById('mtm-new-contracted')?.value || '0');
+      const market = parseFloat(document.getElementById('mtm-new-market')?.value || '0');
+      const years = parseFloat(document.getElementById('mtm-new-years')?.value || '1');
+      const basePrice = parseFloat(document.getElementById('mtm-new-price')?.value || '0');
+
+      if (!label || isNaN(contracted) || isNaN(market) || isNaN(years) || years <= 0 || isNaN(basePrice) || basePrice <= 0) {
+        showToast('Preencha nome, taxas, prazo (> 0) e PU base (> 0).', true);
+        return;
+      }
+
+      mtmItems.push({
+        id: 'mtm-' + Date.now(),
+        ticker: label.toUpperCase(),
+        label,
+        contracted,
+        market,
+        years,
+        basePrice
+      });
+
+      saveMtmItems();
+      event.target.reset();
+      toggleAddMtmForm(false);
+      renderMtmGrid();
+      showToast(`Título "${label}" adicionado ao simulador MTM!`);
+    }
+
+    function removeMtmItem(index) {
+      if (index < 0 || index >= mtmItems.length) return;
+      const removed = mtmItems[index];
+      mtmItems.splice(index, 1);
+      saveMtmItems();
+      renderMtmGrid();
+      showToast(`Título "${removed?.label || ''}" removido da simulação.`);
+    }
+
     function updateMtmMarketRate(index, value) {
       const rate = parseFloat(value);
       if (isNaN(rate)) return;
       mtmItems[index].market = rate;
+      saveMtmItems();
       renderMtmGrid();
     }
 
     function resetMtmSimulation() {
       mtmItems = JSON.parse(JSON.stringify(defaultMtmItems));
+      saveMtmItems();
       renderMtmGrid();
-      showToast('Taxas de referência restauradas.');
+      showToast('Simulação restaurada para os 2 títulos padrão.');
     }
 
     function renderMtmGrid() {
       const container = document.getElementById('mtm-grid');
       if (!container) return;
+
+      if (!Array.isArray(mtmItems) || mtmItems.length === 0) {
+        container.innerHTML = `<div class="md:col-span-2 py-8 text-center text-xs text-slate-500">Nenhum título adicionado. Clique em "+ Novo Título MTM" para simular.</div>`;
+        return;
+      }
 
       container.innerHTML = mtmItems.map((item, idx) => {
         const factor = Math.pow((1 + item.contracted / 100) / (1 + item.market / 100), item.years);
@@ -2768,13 +2887,18 @@
         return `
           <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div>
-                <h4 class="font-bold text-sm">${item.label}</h4>
+              <div class="min-w-0">
+                <h4 class="font-bold text-sm truncate">${item.label}</h4>
                 <span class="text-[11px] text-slate-500 dark:text-slate-400">Prazo estimado: ${item.years} anos</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPositive ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
-                ${isPositive ? 'Ágio' : 'Deságio'} ${fmtPct(diffPct)}
-              </span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isPositive ? 'bg-emerald-500/15 text-emerald-500' : 'bg-rose-500/15 text-rose-500'}">
+                  ${isPositive ? 'Ágio' : 'Deságio'} ${fmtPct(diffPct)}
+                </span>
+                <button type="button" onclick="removeMtmItem(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Remover título da simulação">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3 text-xs">
