@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- SheetJS (XLSX Import/Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -285,6 +287,63 @@
     </div>
   </div>
 
+  <!-- Modal de Importação e Planilha Padrão Excel (.xlsx) -->
+  <div id="excel-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Importar / Exportar Planilha Excel (.xlsx)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Baixe o modelo padrão com 3 abas (Ativos, Operações, Proventos), preencha e envie de volta</p>
+        </div>
+        <button type="button" onclick="closeExcelImportModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar modal Excel">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Passo 1: Baixar Excel Padrão -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-500">Passo 1 • Baixar Planilha Padrão</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-500">Formato .xlsx</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Gera um arquivo Excel com as abas <strong>Ativos</strong>, <strong>Operacoes</strong> e <strong>Proventos</strong> contendo cabeçalhos padronizados, instruções e seus registros atuais (ou exemplos caso a carteira esteja vazia).
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="downloadStandardExcel(true)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>Baixar Excel Padrão (com dados atuais)</span>
+            </button>
+            <button type="button" onclick="downloadStandardExcel(false)" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
+              <span>Baixar Modelo Limpo (Exemplos)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Passo 2: Subir Planilha Preenchida -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-500">Passo 2 • Importar Planilha Preenchida</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500">Atualiza Existentes</span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            Se um registro já existir na sua base (mesmo <strong>Ticker</strong>, mesma <strong>Operação</strong> ou mesmo <strong>Provento</strong>), ele será <strong>apenas atualizado</strong> sem gerar duplicidade. Novos registros serão inseridos automaticamente.
+          </p>
+
+          <label for="excel-file-input" class="flex flex-col items-center justify-center w-full p-5 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 bg-white dark:bg-slate-900/80 transition cursor-pointer text-center">
+            <svg class="w-7 h-7 text-emerald-500 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <span id="excel-file-label" class="text-xs font-bold text-slate-700 dark:text-slate-200">Clique para selecionar o arquivo .xlsx ou .xls</span>
+            <span class="text-[11px] text-slate-400 mt-0.5">Datas aceitas em DD/MM/AAAA ou formato de data do Excel</span>
+            <input type="file" id="excel-file-input" accept=".xlsx,.xls" onchange="handleExcelFileSelected(event)" class="hidden" />
+          </label>
+
+          <div id="excel-import-summary" class="hidden p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- SHELL PRINCIPAL -->
   <div class="app-shell">
 
@@ -360,6 +419,9 @@
             <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer" title="Alternar Tema">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             </button>
+            <button type="button" onclick="openExcelImportModal()" class="p-2 rounded-xl bg-blue-500/15 text-blue-500 cursor-pointer" title="Importar / Baixar Excel Padrão">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            </button>
             <button type="button" onclick="openSupabaseModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold cursor-pointer">
               Supabase
             </button>
@@ -394,6 +456,11 @@
               <span class="opacity-40">•</span>
               <span id="fx-eur-badge">EUR: R$ 6,20</span>
             </div>
+
+            <button type="button" onclick="openExcelImportModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 text-xs font-semibold transition cursor-pointer" title="Baixar planilha padrão Excel (.xlsx) e importar ativos, operações e proventos">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+              <span>Importar Excel</span>
+            </button>
 
             <button type="button" id="btn-sync-quotes" onclick="fetchAllQuotes()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer" title="Atualizar cotações automáticas da B3 e Exterior (EUA/ETFs) + Câmbio">
               <svg id="sync-quotes-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -771,7 +838,12 @@
                   <h3 class="font-bold text-base">Histórico de Lançamentos</h3>
                   <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por ativo, classe ou tipo de operação</p>
                 </div>
-                <span id="tx-count-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">0 registros</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="openExcelImportModal()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold transition cursor-pointer">
+                    <span>Excel Padrão / Importar</span>
+                  </button>
+                  <span id="tx-count-badge" class="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold">0 registros</span>
+                </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -899,7 +971,12 @@
           </div>
 
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
-            <h3 class="font-bold text-sm mb-3">Registrar Provento</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-bold text-sm">Registrar Provento</h3>
+              <button type="button" onclick="openExcelImportModal()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold transition cursor-pointer">
+                <span>Excel Padrão / Importar</span>
+              </button>
+            </div>
             <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" novalidate>
               <div>
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
@@ -4163,6 +4240,572 @@
             }
           }
         });
+      }
+    }
+
+    // =========================================================================
+    // 12.1 EXPORTAÇÃO DE EXCEL PADRÃO (.XLSX) & IMPORTAÇÃO COM UPSERT
+    // =========================================================================
+    function openExcelImportModal() {
+      const modal = document.getElementById('excel-modal');
+      const summary = document.getElementById('excel-import-summary');
+      const fileInput = document.getElementById('excel-file-input');
+      const fileLabel = document.getElementById('excel-file-label');
+      if (summary) {
+        summary.classList.add('hidden');
+        summary.innerHTML = '';
+      }
+      if (fileInput) fileInput.value = '';
+      if (fileLabel) fileLabel.textContent = 'Clique para selecionar o arquivo .xlsx ou .xls';
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeExcelImportModal() {
+      const modal = document.getElementById('excel-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function parseExcelNumber(val, fallback = 0) {
+      if (val === null || val === undefined || val === '') return fallback;
+      if (typeof val === 'number') return isNaN(val) ? fallback : val;
+      let str = String(val).trim();
+      if (!str) return fallback;
+      str = str.replace(/[R$€£US\s]/gi, '');
+      if (str.includes(',') && str.includes('.')) {
+        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+          str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      } else if (str.includes(',')) {
+        str = str.replace(',', '.');
+      }
+      const num = parseFloat(str);
+      return isNaN(num) ? fallback : num;
+    }
+
+    function parseExcelDateToISO(val) {
+      if (val === null || val === undefined || val === '') return null;
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const y = val.getUTCFullYear();
+        const m = String(val.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(val.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      if (typeof val === 'number' && val > 20000 && val < 90000) {
+        const utcDays = Math.floor(val - 25569);
+        const dt = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dt.getTime())) {
+          const y = dt.getUTCFullYear();
+          const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(dt.getUTCDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      const str = String(val).trim();
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+        return parseBRToISO(str);
+      }
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      return null;
+    }
+
+    function normalizeHeaderKey(key) {
+      return String(key || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]/g, '_');
+    }
+
+    function getRowField(row, candidates) {
+      const normalizedMap = {};
+      Object.keys(row || {}).forEach(k => {
+        normalizedMap[normalizeHeaderKey(k)] = row[k];
+      });
+      for (const c of candidates) {
+        const nk = normalizeHeaderKey(c);
+        if (normalizedMap[nk] !== undefined && normalizedMap[nk] !== null && String(normalizedMap[nk]).trim() !== '') {
+          return normalizedMap[nk];
+        }
+      }
+      return '';
+    }
+
+    function normalizeAssetClass(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) return 'Ações';
+      if (s.includes('fii') || s.includes('imob')) return 'FIIs';
+      if (s.includes('etf')) return 'ETF';
+      if (s.includes('tesouro') || s.includes('selic') || s.includes('ipca') || s.includes('prefixado')) return 'Tesouro Direto';
+      return 'Ações';
+    }
+
+    function normalizeTxType(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (s.startsWith('vend')) return 'Venda';
+      if (s.startsWith('amort')) return 'Amortização';
+      if (s.startsWith('desd')) return 'Desdobramento';
+      if (s.startsWith('grup')) return 'Grupamento';
+      if (s.startsWith('bonif')) return 'Bonificação';
+      return 'Compra';
+    }
+
+    function normalizeDivType(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (s.includes('jcp') || s.includes('juros')) return 'JCP';
+      if (s.includes('rend')) return 'Rendimento';
+      return 'Dividendo';
+    }
+
+    function downloadStandardExcel(useCurrentData = true) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Biblioteca Excel ainda carregando. Tente novamente em instantes.', true);
+        return;
+      }
+
+      const source = (useCurrentData && state.assets.length > 0) ? state : getSampleData();
+      const assetLookup = Object.fromEntries(source.assets.map(a => [a.id, a]));
+
+      const ativosRows = source.assets.map(a => ({
+        Ticker: (a.ticker || '').toUpperCase(),
+        Nome: a.nome || a.ticker,
+        Classe: a.classe || 'Ações',
+        Moeda: inferCurrencyFromTicker(a.ticker, a.moeda),
+        CNPJ: a.cnpj || '',
+        Cotacao_Atual: Number(a.cotacao_atual || 0),
+        Peso_Alvo_Pct: Number(a.peso_alvo || 0)
+      }));
+
+      const operacoesRows = source.transactions.map(t => {
+        const ast = assetLookup[t.ativo_id];
+        return {
+          Data: formatISOToBR(t.data_operacao),
+          Ticker: ast ? ast.ticker.toUpperCase() : '',
+          Tipo: t.tipo || 'Compra',
+          Quantidade: Number(t.quantidade || 0),
+          Preco_Unitario: Number(t.valor_unitario || 0),
+          Taxas: Number(t.taxas || 0)
+        };
+      });
+
+      const proventosRows = source.dividends.map(d => {
+        const ast = assetLookup[d.ativo_id];
+        return {
+          Data_Pagamento: formatISOToBR(d.data_pagamento),
+          Ticker: ast ? ast.ticker.toUpperCase() : '',
+          Tipo: d.tipo || 'Dividendo',
+          Valor_Liquido: Number(d.valor_liquido || 0)
+        };
+      });
+
+      const instrucoesRows = [
+        { Aba: 'Ativos', Regra_Chave_Unica: 'Ticker (ex: BBAS3, TFLO)', Observacoes: 'Se o Ticker já existir na carteira, os dados cadastrais (Nome, Classe, Moeda, CNPJ, Cotação e Peso Alvo) serão atualizados.' },
+        { Aba: 'Operacoes', Regra_Chave_Unica: 'Data + Ticker + Tipo + Quantidade + Preco_Unitario', Observacoes: 'Tipos válidos: Compra, Venda, Amortização, Desdobramento, Grupamento, Bonificação. Se já existir registro idêntico na data/ativo/tipo/qtd/preço, atualiza taxas sem duplicar.' },
+        { Aba: 'Proventos', Regra_Chave_Unica: 'Data_Pagamento + Ticker + Tipo', Observacoes: 'Tipos válidos: Dividendo, JCP, Rendimento. Se já existir provento para o mesmo ativo, data e tipo, o Valor_Liquido será atualizado.' }
+      ];
+
+      const wb = XLSX.utils.book_new();
+
+      const wsAtivos = XLSX.utils.json_to_sheet(ativosRows);
+      wsAtivos['!cols'] = [{ wch: 20 }, { wch: 36 }, { wch: 16 }, { wch: 10 }, { wch: 20 }, { wch: 15 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(wb, wsAtivos, 'Ativos');
+
+      const wsOperacoes = XLSX.utils.json_to_sheet(operacoesRows);
+      wsOperacoes['!cols'] = [{ wch: 14 }, { wch: 20 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, wsOperacoes, 'Operacoes');
+
+      const wsProventos = XLSX.utils.json_to_sheet(proventosRows);
+      wsProventos['!cols'] = [{ wch: 16 }, { wch: 20 }, { wch: 15 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsProventos, 'Proventos');
+
+      const wsInstrucoes = XLSX.utils.json_to_sheet(instrucoesRows);
+      wsInstrucoes['!cols'] = [{ wch: 14 }, { wch: 45 }, { wch: 80 }];
+      XLSX.utils.book_append_sheet(wb, wsInstrucoes, 'Instrucoes');
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const fileName = useCurrentData
+        ? `CarteiraPro_Padrao_${todayStr}.xlsx`
+        : `CarteiraPro_Modelo_Limpo.xlsx`;
+
+      XLSX.writeFile(wb, fileName);
+      showToast(`Planilha "${fileName}" baixada com sucesso!`);
+    }
+
+    async function handleExcelFileSelected(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+
+      const fileLabel = document.getElementById('excel-file-label');
+      if (fileLabel) fileLabel.textContent = `Processando: ${file.name}...`;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Biblioteca Excel indisponível no momento.', true);
+        return;
+      }
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+
+        const findSheetRows = (possibleNames) => {
+          const sheetName = workbook.SheetNames.find(name => {
+            const norm = normalizeHeaderKey(name);
+            return possibleNames.some(p => norm.includes(p));
+          });
+          if (!sheetName) return [];
+          return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+        };
+
+        const rawAtivos = findSheetRows(['ativo', 'asset', 'carteira']);
+        const rawOperacoes = findSheetRows(['operac', 'lancament', 'transac', 'moviment']);
+        const rawProventos = findSheetRows(['provent', 'dividend', 'rendiment']);
+
+        if (rawAtivos.length === 0 && rawOperacoes.length === 0 && rawProventos.length === 0) {
+          showToast('Nenhuma aba reconhecida (Ativos, Operacoes, Proventos) no arquivo.', true);
+          if (fileLabel) fileLabel.textContent = 'Clique para selecionar o arquivo .xlsx ou .xls';
+          return;
+        }
+
+        const stats = {
+          assetsInserted: 0,
+          assetsUpdated: 0,
+          txInserted: 0,
+          txUpdated: 0,
+          divInserted: 0,
+          divUpdated: 0
+        };
+
+        const useSupabase = Boolean(supabaseClient && currentUser && !isDemoMode);
+
+        const ensureAssetByTicker = async (tickerRaw, defaultClass = 'Ações') => {
+          const ticker = String(tickerRaw || '').trim().toUpperCase();
+          if (!ticker) return null;
+          let existing = state.assets.find(a => (a.ticker || '').toUpperCase() === ticker);
+          if (existing) return existing;
+
+          const moeda = inferCurrencyFromTicker(ticker);
+          const newAst = {
+            id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            ticker,
+            nome: ticker,
+            classe: defaultClass,
+            moeda,
+            cnpj: '',
+            cotacao_atual: 0,
+            peso_alvo: 0
+          };
+          saveAssetCurrencyLocal(ticker, moeda);
+          if (useSupabase) {
+            const inserted = await insertAssetToSupabase(newAst);
+            if (inserted) newAst.id = inserted.id;
+          }
+          state.assets.push(newAst);
+          stats.assetsInserted++;
+          return newAst;
+        };
+
+        // 1. PROCESSAR ABA ATIVOS (Upsert por Ticker)
+        for (const row of rawAtivos) {
+          const ticker = String(getRowField(row, ['Ticker', 'Ativo', 'Codigo'])).trim().toUpperCase();
+          if (!ticker) continue;
+
+          const nome = String(getRowField(row, ['Nome', 'Descricao', 'Emissor']) || ticker).trim();
+          const classe = normalizeAssetClass(getRowField(row, ['Classe', 'Categoria', 'Tipo']));
+          const rawMoeda = String(getRowField(row, ['Moeda', 'Currency'])).trim().toUpperCase();
+          const moeda = CURRENCY_META[rawMoeda] ? rawMoeda : inferCurrencyFromTicker(ticker);
+          const cnpj = String(getRowField(row, ['CNPJ'])).trim();
+          const cotacao = parseExcelNumber(getRowField(row, ['Cotacao_Atual', 'Cotacao', 'Preco_Atual']), 0);
+          const pesoAlvo = parseExcelNumber(getRowField(row, ['Peso_Alvo_Pct', 'Peso_Alvo', 'Peso']), 0);
+
+          saveAssetCurrencyLocal(ticker, moeda);
+
+          const existingIdx = state.assets.findIndex(a => (a.ticker || '').toUpperCase() === ticker);
+          if (existingIdx !== -1) {
+            const updatedAst = {
+              ...state.assets[existingIdx],
+              ticker,
+              nome: nome || state.assets[existingIdx].nome,
+              classe,
+              moeda,
+              cnpj: cnpj || state.assets[existingIdx].cnpj || '',
+              cotacao_atual: cotacao > 0 ? cotacao : state.assets[existingIdx].cotacao_atual,
+              peso_alvo: pesoAlvo
+            };
+            if (useSupabase) {
+              await updateAssetInSupabase(updatedAst);
+            }
+            state.assets[existingIdx] = updatedAst;
+            stats.assetsUpdated++;
+          } else {
+            const newAst = {
+              id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              ticker,
+              nome,
+              classe,
+              moeda,
+              cnpj,
+              cotacao_atual: cotacao,
+              peso_alvo: pesoAlvo
+            };
+            if (useSupabase) {
+              const inserted = await insertAssetToSupabase(newAst);
+              if (inserted) newAst.id = inserted.id;
+            }
+            state.assets.push(newAst);
+            stats.assetsInserted++;
+          }
+        }
+
+        // 2. PROCESSAR ABA OPERAÇÕES (Upsert por Data + Ticker + Tipo + Quantidade + Preco_Unitario)
+        for (const row of rawOperacoes) {
+          const ticker = String(getRowField(row, ['Ticker', 'Ativo'])).trim().toUpperCase();
+          const isoDate = parseExcelDateToISO(getRowField(row, ['Data', 'Data_Operacao']));
+          if (!ticker || !isoDate) continue;
+
+          const tipo = normalizeTxType(getRowField(row, ['Tipo', 'Operacao']));
+          const qty = parseExcelNumber(getRowField(row, ['Quantidade', 'Qtd']), 0);
+          const unit = parseExcelNumber(getRowField(row, ['Preco_Unitario', 'Valor_Unitario', 'Preco', 'Fator']), 0);
+          const fees = parseExcelNumber(getRowField(row, ['Taxas', 'Emolumentos']), 0);
+
+          if (qty <= 0) continue;
+
+          const asset = await ensureAssetByTicker(ticker, 'Ações');
+          if (!asset) continue;
+
+          const total = Number(((qty * unit) + fees).toFixed(2));
+
+          const existingTxIdx = state.transactions.findIndex(t => {
+            const sameAsset = String(t.ativo_id) === String(asset.id);
+            const sameDate = normalizeDateToISO(t.data_operacao) === isoDate;
+            const sameType = (t.tipo || 'Compra') === tipo;
+            const sameQty = Math.abs(Number(t.quantidade || 0) - qty) < 0.0001;
+            const sameUnit = Math.abs(Number(t.valor_unitario || 0) - unit) < 0.0001;
+            return sameAsset && sameDate && sameType && sameQty && sameUnit;
+          });
+
+          if (existingTxIdx !== -1) {
+            const existingTx = state.transactions[existingTxIdx];
+            const updatedTx = {
+              ...existingTx,
+              ativo_id: asset.id,
+              data: isoDate,
+              data_operacao: isoDate,
+              tipo,
+              quantidade: qty,
+              preco: unit,
+              valor_unitario: unit,
+              valor_total: total,
+              taxas: fees
+            };
+
+            if (useSupabase) {
+              const payload = {
+                ativo_id: updatedTx.ativo_id,
+                data_operacao: updatedTx.data_operacao,
+                tipo: updatedTx.tipo,
+                quantidade: updatedTx.quantidade,
+                valor_unitario: updatedTx.valor_unitario,
+                valor_total: updatedTx.valor_total,
+                taxas: updatedTx.taxas
+              };
+              let { error } = await supabaseClient.from('operacoes').update(payload).eq('id', existingTx.id);
+              if (error && /column .* does not exist/i.test(error.message || '')) {
+                const retry = await supabaseClient.from('operacoes').update({
+                  ativo_id: updatedTx.ativo_id,
+                  data_operacao: updatedTx.data_operacao,
+                  data: updatedTx.data,
+                  tipo: updatedTx.tipo,
+                  quantidade: updatedTx.quantidade,
+                  preco: updatedTx.preco,
+                  taxas: updatedTx.taxas
+                }).eq('id', existingTx.id);
+                error = retry.error;
+              }
+              if (error) throw error;
+            }
+
+            state.transactions[existingTxIdx] = updatedTx;
+            stats.txUpdated++;
+          } else {
+            const newTx = {
+              id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              ativo_id: asset.id,
+              data: isoDate,
+              data_operacao: isoDate,
+              tipo,
+              quantidade: qty,
+              preco: unit,
+              valor_unitario: unit,
+              valor_total: total,
+              taxas: fees
+            };
+
+            if (useSupabase) {
+              const payload = {
+                user_id: currentUser.id,
+                ativo_id: newTx.ativo_id,
+                data_operacao: newTx.data_operacao,
+                tipo: newTx.tipo,
+                quantidade: newTx.quantidade,
+                valor_unitario: newTx.valor_unitario,
+                valor_total: newTx.valor_total,
+                taxas: newTx.taxas
+              };
+              let { data, error } = await supabaseClient.from('operacoes').insert([payload]).select().single();
+              if (error && /column .* does not exist/i.test(error.message || '')) {
+                const retry = await supabaseClient.from('operacoes').insert([{
+                  user_id: currentUser.id,
+                  ativo_id: newTx.ativo_id,
+                  data_operacao: newTx.data_operacao,
+                  data: newTx.data,
+                  tipo: newTx.tipo,
+                  quantidade: newTx.quantidade,
+                  preco: newTx.preco,
+                  taxas: newTx.taxas
+                }]).select().single();
+                data = retry.data;
+                error = retry.error;
+              }
+              if (error) throw error;
+              if (data) newTx.id = data.id;
+            }
+
+            state.transactions.push(newTx);
+            stats.txInserted++;
+          }
+        }
+
+        // 3. PROCESSAR ABA PROVENTOS (Upsert por Data_Pagamento + Ticker + Tipo)
+        for (const row of rawProventos) {
+          const ticker = String(getRowField(row, ['Ticker', 'Ativo'])).trim().toUpperCase();
+          const isoDate = parseExcelDateToISO(getRowField(row, ['Data_Pagamento', 'Data']));
+          if (!ticker || !isoDate) continue;
+
+          const tipo = normalizeDivType(getRowField(row, ['Tipo']));
+          const valorLiquido = parseExcelNumber(getRowField(row, ['Valor_Liquido', 'Valor']), 0);
+          if (valorLiquido <= 0) continue;
+
+          const asset = await ensureAssetByTicker(ticker, tipo === 'Rendimento' ? 'FIIs' : 'Ações');
+          if (!asset) continue;
+
+          const existingDivIdx = state.dividends.findIndex(d => {
+            const sameAsset = String(d.ativo_id) === String(asset.id);
+            const sameDate = normalizeDateToISO(d.data_pagamento) === isoDate;
+            const sameType = (d.tipo || 'Dividendo') === tipo;
+            return sameAsset && sameDate && sameType;
+          });
+
+          if (existingDivIdx !== -1) {
+            const existingDiv = state.dividends[existingDivIdx];
+            const updatedDiv = {
+              ...existingDiv,
+              ativo_id: asset.id,
+              data: isoDate,
+              data_pagamento: isoDate,
+              tipo,
+              valor_liquido: valorLiquido
+            };
+
+            if (useSupabase) {
+              let { error } = await supabaseClient.from('proventos').update({
+                ativo_id: updatedDiv.ativo_id,
+                data_pagamento: updatedDiv.data_pagamento,
+                tipo: updatedDiv.tipo,
+                valor_liquido: updatedDiv.valor_liquido
+              }).eq('id', existingDiv.id);
+
+              if (error && /column .* does not exist/i.test(error.message || '')) {
+                const retry = await supabaseClient.from('proventos').update({
+                  ativo_id: updatedDiv.ativo_id,
+                  data: updatedDiv.data,
+                  tipo: updatedDiv.tipo,
+                  valor_liquido: updatedDiv.valor_liquido
+                }).eq('id', existingDiv.id);
+                error = retry.error;
+              }
+              if (error) throw error;
+            }
+
+            state.dividends[existingDivIdx] = updatedDiv;
+            stats.divUpdated++;
+          } else {
+            const newDiv = {
+              id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              ativo_id: asset.id,
+              data: isoDate,
+              data_pagamento: isoDate,
+              tipo,
+              valor_liquido: valorLiquido
+            };
+
+            if (useSupabase) {
+              let { data, error } = await supabaseClient.from('proventos').insert([{
+                user_id: currentUser.id,
+                ativo_id: newDiv.ativo_id,
+                data_pagamento: newDiv.data_pagamento,
+                tipo: newDiv.tipo,
+                valor_liquido: newDiv.valor_liquido
+              }]).select().single();
+
+              if (error && /column .* does not exist/i.test(error.message || '')) {
+                const retry = await supabaseClient.from('proventos').insert([{
+                  user_id: currentUser.id,
+                  ativo_id: newDiv.ativo_id,
+                  data: newDiv.data,
+                  tipo: newDiv.tipo,
+                  valor_liquido: newDiv.valor_liquido
+                }]).select().single();
+                data = retry.data;
+                error = retry.error;
+              }
+              if (error) throw error;
+              if (data) newDiv.id = data.id;
+            }
+
+            state.dividends.unshift(newDiv);
+            stats.divInserted++;
+          }
+        }
+
+        renderAll();
+
+        const summaryEl = document.getElementById('excel-import-summary');
+        if (summaryEl) {
+          summaryEl.classList.remove('hidden');
+          summaryEl.innerHTML = `
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">Importação concluída (${file.name}):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <span class="text-slate-500 block">Ativos</span>
+                <strong>+${stats.assetsInserted} novos • ${stats.assetsUpdated} atualizados</strong>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <span class="text-slate-500 block">Operações</span>
+                <strong>+${stats.txInserted} novas • ${stats.txUpdated} atualizadas</strong>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                <span class="text-slate-500 block">Proventos</span>
+                <strong>+${stats.divInserted} novos • ${stats.divUpdated} atualizados</strong>
+              </div>
+            </div>
+          `;
+        }
+        if (fileLabel) fileLabel.textContent = `Arquivo importado: ${file.name} (clique para enviar outro)`;
+        showToast('Planilha Excel importada e carteira recalculada!');
+      } catch (err) {
+        console.error('Erro na importação Excel:', err);
+        if (fileLabel) fileLabel.textContent = 'Clique para selecionar o arquivo .xlsx ou .xls';
+        showToast('Erro ao importar planilha Excel: ' + (err.message || 'verifique o formato.'), true);
       }
     }
 
