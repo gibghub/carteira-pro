@@ -1969,9 +1969,9 @@
 
     function inferDefaultRfRegimeIr(ticker) {
       const t = String(ticker || '').trim().toUpperCase();
-      if (/^(CDB|LC\b|LCI\b|LCA\b|CRI\b|CRA\b|RDB|DEB)/.test(t)) {
+      if (/^(CDB|LC|LCI|LCA|CRI|CRA|RDB|DEB)/.test(t)) {
         if (/^(LCI|LCA|CRI|CRA)/.test(t)) return 'isento';
-        if (/^(CDB|LC\b|RDB|DEB)/.test(t)) return 'regressivo';
+        if (/^(CDB|LC|RDB|DEB)/.test(t)) return 'regressivo';
       }
       return 'isento';
     }
@@ -2754,7 +2754,7 @@
       return String(str || '')
         .toUpperCase()
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[̀-ͯ]/g, '')
         .replace(/\(LFT\)|\(NTN-B\)|\(NTN-B PRINCIPAL\)|\(LTN\)|\(NTN-F\)/g, '')
         .replace(/[^A-Z0-9+\s]/g, ' ')
         .replace(/\s+/g, ' ')
@@ -2943,7 +2943,8 @@
           const stooqTarget = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
           const csv = await fetchTextViaCorsFallbacks(stooqTarget);
           if (csv) {
-            const lines = csv.trim().split(/\r?\n/);
+            const lines = csv.trim().split(/?
+/);
             if (lines.length >= 2) {
               const cols = lines[1].split(',');
               const closeVal = parseFloat(cols[6]);
@@ -3849,331 +3850,280 @@
             <div class="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
               <div class="relative flex items-center">
                 <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" placeholder="Buscar ticker ou nome..." class="ss-search w-full pl-8 pr-6 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500" />
-                <button type="button" title="Limpar busca" class="ss-clear hidden absolute right-1.5 p-0.5 rounded text-slate-400 hover:text-rose-500 cursor-pointer">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+                <input type="text" class="ss-search w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-emerald-500 text-slate-900 dark:text-slate-100" placeholder="Pesquisar ativo..." autocomplete="off" />
               </div>
             </div>
-            <div class="ss-list divide-y divide-slate-100/80 dark:divide-slate-800/70"></div>
+            <div class="ss-list py-1"></div>
           </div>
         `;
         select.insertAdjacentElement('afterend', wrapper);
 
-        const trigger = wrapper.querySelector('.ss-trigger');
+        const triggerBtn = wrapper.querySelector('.ss-trigger');
         const dropdown = wrapper.querySelector('.ss-dropdown');
         const searchInput = wrapper.querySelector('.ss-search');
-        const clearBtn = wrapper.querySelector('.ss-clear');
 
-        trigger.addEventListener('click', (e) => {
+        triggerBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const willOpen = dropdown.classList.contains('hidden');
-          closeAllSearchableDropdowns(selectId);
-          if (willOpen) {
+          const wasHidden = dropdown.classList.contains('hidden');
+          closeAllSearchableSelects();
+          if (wasHidden) {
             dropdown.classList.remove('hidden');
             searchInput.value = '';
-            clearBtn.classList.add('hidden');
-            renderSearchableOptions(selectId, '');
+            renderSearchableSelectOptions(selectId, '');
             setTimeout(() => searchInput.focus(), 10);
-          } else {
-            dropdown.classList.add('hidden');
           }
         });
 
-        dropdown.addEventListener('click', (e) => e.stopPropagation());
-
         searchInput.addEventListener('input', () => {
-          const q = searchInput.value;
-          clearBtn.classList.toggle('hidden', !q.length);
-          renderSearchableOptions(selectId, q);
+          renderSearchableSelectOptions(selectId, searchInput.value);
         });
 
-        clearBtn.addEventListener('click', () => {
-          searchInput.value = '';
-          clearBtn.classList.add('hidden');
-          renderSearchableOptions(selectId, '');
-          searchInput.focus();
-        });
+        searchInput.addEventListener('click', (e) => e.stopPropagation());
       }
 
-      const selectedOption = select.options[select.selectedIndex];
-      const labelSpan = wrapper.querySelector('.ss-trigger-label');
-      if (labelSpan) {
-        labelSpan.textContent = selectedOption ? selectedOption.textContent : 'Selecionar...';
+      const selectedOpt = select.options[select.selectedIndex] || select.options[0];
+      const labelEl = wrapper.querySelector('.ss-trigger-label');
+      if (labelEl) {
+        labelEl.textContent = selectedOpt ? selectedOpt.textContent : 'Selecione...';
       }
-
-      const dropdown = wrapper.querySelector('.ss-dropdown');
-      if (dropdown && !dropdown.classList.contains('hidden')) {
-        const searchVal = wrapper.querySelector('.ss-search')?.value || '';
-        renderSearchableOptions(selectId, searchVal);
-      }
+      renderSearchableSelectOptions(selectId, '');
     }
 
-    function renderSearchableOptions(selectId, query = '') {
+    function renderSearchableSelectOptions(selectId, queryStr) {
       const select = document.getElementById(selectId);
       const wrapper = select?.parentElement?.querySelector(`.ss-wrapper[data-for="${selectId}"]`);
       const listEl = wrapper?.querySelector('.ss-list');
       if (!select || !listEl) return;
 
-      const normalizedQ = String(query || '').trim().toLowerCase();
-      const options = [...select.options].filter(opt => {
-        if (!normalizedQ) return true;
-        return (opt.textContent || '').toLowerCase().includes(normalizedQ);
-      });
+      const q = String(queryStr || '').trim().toLowerCase();
+      const options = [...select.options];
+      const filtered = q
+        ? options.filter(o => o.textContent.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+        : options;
 
-      if (options.length === 0) {
-        listEl.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400 text-center">Nenhum ativo encontrado para "${query.trim()}"</div>`;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-3 text-center text-xs text-slate-400">Nenhum ativo encontrado</div>`;
         return;
       }
 
-      listEl.innerHTML = options.map(opt => {
+      listEl.innerHTML = filtered.map(opt => {
         const isSelected = opt.value === select.value;
-        const activeCls = isSelected
-          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold'
-          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800';
-        return `<button type="button" data-val="${encodeURIComponent(opt.value)}" class="ss-option ${activeCls}" title="${opt.textContent}">${opt.textContent}</button>`;
+        const safeText = opt.textContent.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeVal = opt.value.replace(/'/g, "\'");
+        return `<button type="button" onclick="pickSearchableSelectOption('${selectId}', '${safeVal}')" title="${safeText}" class="ss-option transition ${isSelected ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}">${safeText}</button>`;
       }).join('');
-
-      listEl.querySelectorAll('.ss-option').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const val = decodeURIComponent(btn.dataset.val || '');
-          select.value = val;
-          select.dispatchEvent(new Event('change', { bubbles: true }));
-          syncSearchableSelectUI(selectId);
-          closeAllSearchableDropdowns();
-        });
-      });
     }
 
-    function closeAllSearchableDropdowns(exceptSelectId = null) {
-      document.querySelectorAll('.ss-wrapper').forEach(w => {
-        if (exceptSelectId && w.dataset.for === exceptSelectId) return;
-        w.querySelector('.ss-dropdown')?.classList.add('hidden');
-      });
+    function pickSearchableSelectOption(selectId, val) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      select.value = val;
+      syncSearchableSelectUI(selectId);
+      closeAllSearchableSelects();
+      select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    function refreshAllSearchableSelects() {
-      SEARCHABLE_ASSET_SELECT_IDS.forEach(id => syncSearchableSelectUI(id));
+    function closeAllSearchableSelects() {
+      document.querySelectorAll('.ss-dropdown').forEach(dd => dd.classList.add('hidden'));
     }
 
-    document.addEventListener('click', () => closeAllSearchableDropdowns());
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.ss-wrapper')) {
+        closeAllSearchableSelects();
+      }
+    });
 
     // =========================================================================
-    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS & PREÇO MÉDIO
+    // 9. RENDERIZAÇÃO DA ABA 3: LANÇAMENTOS, CADASTRO/ATUALIZAÇÃO & PM
     // =========================================================================
-    function getAssetCurrencyMeta(assetId) {
-      const asset = state.assets.find(a => a.id === assetId);
-      const cur = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
-      return CURRENCY_META[cur] || CURRENCY_META.BRL;
-    }
-
     function updateAssetCurrencyLabels() {
       const cur = document.getElementById('ast-currency')?.value || 'BRL';
       const sym = CURRENCY_META[cur]?.symbol || 'R$';
-      const priceLbl = document.getElementById('ast-price-label');
-      if (priceLbl) priceLbl.textContent = `Cotação (${sym})`;
-    }
-
-    function toggleRendaFixaValidade() {
-      const isLiquidez = Boolean(document.getElementById('ast-rf-liquidez')?.checked);
-      const validadeBox = document.getElementById('ast-rf-validade-box');
-      if (validadeBox) {
-        validadeBox.classList.toggle('hidden', isLiquidez);
-      }
+      const lbl = document.getElementById('ast-price-label');
+      if (lbl) lbl.textContent = `Cotação (${sym})`;
     }
 
     function toggleRendaFixaFields() {
-      const classe = document.getElementById('ast-class')?.value || '';
+      const classe = document.getElementById('ast-class')?.value || 'Ações';
       const rfBox = document.getElementById('ast-rf-fields');
-      const tickerVal = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
-      const regimeSel = document.getElementById('ast-rf-regime-ir');
-      if (rfBox) {
-        rfBox.classList.toggle('hidden', classe !== 'Renda Fixa');
+      const curSel = document.getElementById('ast-currency');
+      const priceInput = document.getElementById('ast-price');
+      if (!rfBox) return;
+
+      const isRF = classe === 'Renda Fixa';
+      rfBox.classList.toggle('hidden', !isRF);
+
+      if (isRF) {
+        if (curSel && curSel.value !== 'BRL') {
+          curSel.value = 'BRL';
+          updateAssetCurrencyLabels();
+        }
+        if (priceInput && (!priceInput.value || Number(priceInput.value) === 10)) {
+          priceInput.value = '1.00';
+        }
+        toggleRendaFixaValidade();
       }
-      if (classe === 'Renda Fixa' && regimeSel && !regimeSel.dataset.userTouched) {
-        regimeSel.value = inferDefaultRfRegimeIr(tickerVal);
-      }
-      toggleRendaFixaValidade();
+    }
+
+    function toggleRendaFixaValidade() {
+      const hasDailyLiq = Boolean(document.getElementById('ast-rf-liquidez')?.checked);
+      const valBox = document.getElementById('ast-rf-validade-box');
+      if (!valBox) return;
+      valBox.classList.toggle('hidden', hasDailyLiq);
     }
 
     function syncTransactionCurrencyLabel() {
       const assetId = document.getElementById('tx-asset')?.value;
-      const meta = getAssetCurrencyMeta(assetId);
-      const priceLbl = document.getElementById('tx-price-label');
-      const feesLbl = document.getElementById('tx-fees-label');
-      if (priceLbl) priceLbl.textContent = `Preço Unit. / Fator (${meta.symbol})`;
-      if (feesLbl) feesLbl.textContent = `Taxas / Emolumentos (${meta.symbol})`;
+      const asset = state.assets.find(a => String(a.id) === String(assetId));
+      const cur = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
+      const sym = CURRENCY_META[cur]?.symbol || 'R$';
+      const pLbl = document.getElementById('tx-price-label');
+      const fLbl = document.getElementById('tx-fees-label');
+      if (pLbl) pLbl.textContent = `Preço Unit. / Fator (${sym})`;
+      if (fLbl) fLbl.textContent = `Taxas / Emolumentos (${sym})`;
 
-      const editId = (document.getElementById('tx-edit-id')?.value || '').trim();
-      if (editId) {
-        const currentTx = state.transactions.find(t => String(t.id) === editId);
-        const assetObj = state.assets.find(a => String(a.id) === String(assetId));
-        updateEditTxFxVisibility(true, assetObj, currentTx?.taxa_cambio);
+      const isEditing = Boolean(document.getElementById('tx-edit-id')?.value);
+      if (isEditing) {
+        const currentFx = parseFloat(document.getElementById('tx-fx-rate')?.value || '');
+        updateEditTxFxVisibility(true, asset, !isNaN(currentFx) && currentFx > 0 ? currentFx : null);
       } else {
-        updateEditTxFxVisibility(false, null, null);
+        updateEditTxFxVisibility(false, asset);
       }
     }
 
     function syncDividendCurrencyLabel() {
       const assetId = document.getElementById('div-asset')?.value;
-      const meta = getAssetCurrencyMeta(assetId);
-      const amtLbl = document.getElementById('div-amount-label');
-      if (amtLbl) amtLbl.textContent = `Valor Líquido (${meta.symbol})`;
-    }
-
-    function populateExistingAssetsDropdown() {
-      const existingSel = document.getElementById('ast-existing-select');
-      const editId = (document.getElementById('ast-edit-id')?.value || '').trim();
-      if (!existingSel) return;
-
-      const sortedAssets = [...state.assets].sort((a, b) => (a.ticker || '').localeCompare(b.ticker || ''));
-      existingSel.innerHTML =
-        `<option value="">— Novo cadastro —</option>` +
-        sortedAssets.map(a => `<option value="${a.id}">${a.ticker} — ${a.nome} (${inferCurrencyFromTicker(a.ticker, a.moeda)})</option>`).join('');
-
-      if (editId && sortedAssets.some(a => String(a.id) === editId)) {
-        existingSel.value = editId;
-      } else {
-        existingSel.value = '';
-      }
-      syncSearchableSelectUI('ast-existing-select');
+      const asset = state.assets.find(a => String(a.id) === String(assetId));
+      const cur = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
+      const sym = CURRENCY_META[cur]?.symbol || 'R$';
+      const dLbl = document.getElementById('div-amount-label');
+      if (dLbl) dLbl.textContent = `Valor Líquido (${sym})`;
     }
 
     function loadAssetIntoForm(assetId) {
+      const editIdInput = document.getElementById('ast-edit-id');
+      const titleEl = document.getElementById('ast-form-title');
+      const badgeEl = document.getElementById('ast-edit-badge');
+      const resetBtn = document.getElementById('ast-reset-btn');
+      const submitBtn = document.getElementById('ast-submit-btn');
+
       if (!assetId) {
         resetAssetForm();
         return;
       }
+
       const asset = state.assets.find(a => String(a.id) === String(assetId));
       if (!asset) return;
 
-      const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
-      const rfMeta = loadRfMetaMap()[(asset.ticker || '').toUpperCase()] || {};
-      document.getElementById('ast-edit-id').value = asset.id;
+      if (editIdInput) editIdInput.value = asset.id;
       document.getElementById('ast-ticker').value = asset.ticker || '';
       document.getElementById('ast-class').value = asset.classe || 'Ações';
-      document.getElementById('ast-currency').value = cur;
+      document.getElementById('ast-currency').value = inferCurrencyFromTicker(asset.ticker, asset.moeda);
       document.getElementById('ast-name').value = asset.nome || '';
       document.getElementById('ast-cnpj').value = asset.cnpj || '';
-      document.getElementById('ast-price').value = Number(asset.cotacao_atual || 0);
+      document.getElementById('ast-price').value = Number(asset.cotacao_atual || 0).toFixed(2);
       document.getElementById('ast-weight').value = Number(asset.peso_alvo || 0);
 
-      document.getElementById('ast-rf-emissor').value = asset.emissor ?? rfMeta.emissor ?? '';
-      document.getElementById('ast-rf-indexador').value = asset.indexador ?? rfMeta.indexador ?? 'CDI';
-      document.getElementById('ast-rf-forma').value = asset.forma_rentabilidade ?? rfMeta.forma_rentabilidade ?? 'Pós-fixado';
-      document.getElementById('ast-rf-taxa').value = Number(asset.taxa_cdi ?? rfMeta.taxa_cdi ?? 0) || '';
-      const liquidezVal = Boolean(asset.liquidez_diaria ?? rfMeta.liquidez_diaria ?? false);
-      document.getElementById('ast-rf-liquidez').checked = liquidezVal;
-      const validadeIso = normalizeDateToISO(asset.data_validade ?? rfMeta.data_validade ?? '');
-      document.getElementById('ast-rf-validade').value = validadeIso ? formatISOToBR(validadeIso) : '';
-      const regimeSel = document.getElementById('ast-rf-regime-ir');
-      if (regimeSel) {
-        regimeSel.value = asset.regime_ir ?? rfMeta.regime_ir ?? inferDefaultRfRegimeIr(asset.ticker);
-        regimeSel.dataset.userTouched = '1';
-      }
+      document.getElementById('ast-rf-emissor').value = asset.emissor || '';
+      document.getElementById('ast-rf-indexador').value = asset.indexador || 'CDI';
+      document.getElementById('ast-rf-forma').value = asset.forma_rentabilidade || 'Pós-fixado';
+      document.getElementById('ast-rf-taxa').value = asset.taxa_cdi || '';
+      document.getElementById('ast-rf-liquidez').checked = Boolean(asset.liquidez_diaria);
+      document.getElementById('ast-rf-validade').value = asset.data_validade ? formatISOToBR(asset.data_validade) : '';
+      document.getElementById('ast-rf-regime-ir').value = asset.regime_ir || inferDefaultRfRegimeIr(asset.ticker);
       toggleRendaFixaFields();
 
       updateAssetCurrencyLabels();
-
-      document.getElementById('ast-form-title').textContent = `Atualizar Ativo (${asset.ticker})`;
-      document.getElementById('ast-edit-badge').classList.remove('hidden');
-      document.getElementById('ast-reset-btn').classList.remove('hidden');
-      document.getElementById('ast-submit-btn').textContent = '✓ Atualizar Ativo';
-      syncSearchableSelectUI('ast-existing-select');
+      if (titleEl) titleEl.textContent = `Atualizar Ativo (${asset.ticker})`;
+      if (badgeEl) badgeEl.classList.remove('hidden');
+      if (resetBtn) resetBtn.classList.remove('hidden');
+      if (submitBtn) submitBtn.textContent = `Salvar Alterações (${asset.ticker})`;
     }
 
     function resetAssetForm() {
       const form = document.getElementById('asset-form');
       if (form) form.reset();
-      document.getElementById('ast-edit-id').value = '';
-      document.getElementById('ast-currency').value = 'BRL';
-      document.getElementById('ast-price').value = '10.00';
-      document.getElementById('ast-weight').value = '5';
-      document.getElementById('ast-rf-liquidez').checked = false;
-      document.getElementById('ast-rf-validade').value = '';
-      const regimeSel = document.getElementById('ast-rf-regime-ir');
-      if (regimeSel) {
-        regimeSel.value = 'isento';
-        delete regimeSel.dataset.userTouched;
-      }
-      toggleRendaFixaFields();
-      updateAssetCurrencyLabels();
-
-      document.getElementById('ast-form-title').textContent = 'Cadastrar Ativo';
-      document.getElementById('ast-edit-badge').classList.add('hidden');
-      document.getElementById('ast-reset-btn').classList.add('hidden');
-      document.getElementById('ast-submit-btn').textContent = '+ Salvar Ativo';
-
+      const editIdInput = document.getElementById('ast-edit-id');
+      if (editIdInput) editIdInput.value = '';
       const existingSel = document.getElementById('ast-existing-select');
       if (existingSel) {
         existingSel.value = '';
         syncSearchableSelectUI('ast-existing-select');
       }
+
+      document.getElementById('ast-currency').value = 'BRL';
+      document.getElementById('ast-price').value = '10.00';
+      document.getElementById('ast-weight').value = '5';
+      document.getElementById('ast-rf-emissor').value = '';
+      document.getElementById('ast-rf-indexador').value = 'CDI';
+      document.getElementById('ast-rf-forma').value = 'Pós-fixado';
+      document.getElementById('ast-rf-taxa').value = '';
+      document.getElementById('ast-rf-liquidez').checked = false;
+      document.getElementById('ast-rf-validade').value = '';
+      document.getElementById('ast-rf-regime-ir').value = 'isento';
+      toggleRendaFixaFields();
+      updateAssetCurrencyLabels();
+
+      const titleEl = document.getElementById('ast-form-title');
+      const badgeEl = document.getElementById('ast-edit-badge');
+      const resetBtn = document.getElementById('ast-reset-btn');
+      const submitBtn = document.getElementById('ast-submit-btn');
+
+      if (titleEl) titleEl.textContent = 'Cadastrar Ativo';
+      if (badgeEl) badgeEl.classList.add('hidden');
+      if (resetBtn) resetBtn.classList.add('hidden');
+      if (submitBtn) submitBtn.textContent = '+ Salvar Ativo';
     }
 
     function populateAssetSelects() {
-      populateExistingAssetsDropdown();
+      const sortedAssets = [...state.assets].sort((a, b) => a.ticker.localeCompare(b.ticker));
+      const optionsHtml = sortedAssets
+        .map(a => {
+          const cur = inferCurrencyFromTicker(a.ticker, a.moeda);
+          return `<option value="${a.id}">${a.ticker} — ${a.nome} (${a.classe} • ${cur})</option>`;
+        })
+        .join('');
 
-      const txSel = document.getElementById('tx-asset');
-      const divSel = document.getElementById('div-asset');
-      const fltTxSel = document.getElementById('flt-tx-asset');
-      const fltDivSel = document.getElementById('flt-div-asset');
+      const filterOptionsHtml = `<option value="Todos">Todos os ativos</option>` + sortedAssets
+        .map(a => `<option value="${a.id}">${a.ticker} (${a.classe})</option>`)
+        .join('');
 
-      const prevTx = txSel?.value;
-      const prevDiv = divSel?.value;
-      const prevFltTx = fltTxSel?.value || 'Todos';
-      const prevFltDiv = fltDivSel?.value || 'Todos';
+      const existingOptionsHtml = `<option value="">— Novo cadastro —</option>` + sortedAssets
+        .map(a => {
+          const cur = inferCurrencyFromTicker(a.ticker, a.moeda);
+          return `<option value="${a.id}">${a.ticker} • ${a.nome} (${cur})</option>`;
+        })
+        .join('');
 
-      const optionsHtml = state.assets.map(a => {
-        const cur = inferCurrencyFromTicker(a.ticker, a.moeda);
-        return `<option value="${a.id}">${a.ticker} — ${a.nome} (${cur})</option>`;
-      }).join('');
+      ['tx-asset', 'div-asset'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = optionsHtml || `<option value="">Cadastre um ativo primeiro</option>`;
+          if ([...el.options].some(o => o.value === prev)) el.value = prev;
+        }
+      });
 
-      if (txSel) {
-        txSel.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
-        if (prevTx && state.assets.some(a => a.id === prevTx)) txSel.value = prevTx;
-        syncSearchableSelectUI('tx-asset');
-        syncTransactionCurrencyLabel();
+      ['flt-tx-asset', 'flt-div-asset'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value || 'Todos';
+          el.innerHTML = filterOptionsHtml;
+          el.value = [...el.options].some(o => o.value === prev) ? prev : 'Todos';
+        }
+      });
+
+      const existingEl = document.getElementById('ast-existing-select');
+      if (existingEl) {
+        const currentEditId = document.getElementById('ast-edit-id')?.value || '';
+        existingEl.innerHTML = existingOptionsHtml;
+        existingEl.value = currentEditId;
       }
-      if (divSel) {
-        divSel.innerHTML = optionsHtml || '<option value="">Cadastre um ativo primeiro</option>';
-        if (prevDiv && state.assets.some(a => a.id === prevDiv)) divSel.value = prevDiv;
-        syncSearchableSelectUI('div-asset');
-        syncDividendCurrencyLabel();
-      }
 
-      const filterOptionsHtml = `<option value="Todos">Todos os ativos</option>` +
-        state.assets.map(a => `<option value="${a.id}">${a.ticker} — ${a.nome}</option>`).join('');
+      SEARCHABLE_ASSET_SELECT_IDS.forEach(syncSearchableSelectUI);
 
-      if (fltTxSel) {
-        fltTxSel.innerHTML = filterOptionsHtml;
-        fltTxSel.value = prevFltTx;
-        syncSearchableSelectUI('flt-tx-asset');
-      }
-      if (fltDivSel) {
-        fltDivSel.innerHTML = filterOptionsHtml;
-        fltDivSel.value = prevFltDiv;
-        syncSearchableSelectUI('flt-div-asset');
-      }
-
-      populatePeriodDropdown('flt-tx-period', state.transactions.map(t => t.data_operacao));
-      populatePeriodDropdown('flt-div-period', state.dividends.map(d => d.data_pagamento));
-    }
-
-    function clearTransactionFilters() {
-      const p = document.getElementById('flt-tx-period');
-      const a = document.getElementById('flt-tx-asset');
-      const c = document.getElementById('flt-tx-class');
-      const t = document.getElementById('flt-tx-type');
-      if (p) p.value = 'Todos';
-      if (a) {
-        a.value = 'Todos';
-        syncSearchableSelectUI('flt-tx-asset');
-      }
-      if (c) c.value = 'Todos';
-      if (t) t.value = 'Todos';
-      renderTransactions();
+      syncTransactionCurrencyLabel();
+      syncDividendCurrencyLabel();
     }
 
     async function handleSaveAsset(event) {
@@ -4181,127 +4131,115 @@
       if (!validateFormInPortuguese(event.target)) return;
 
       const editId = (document.getElementById('ast-edit-id')?.value || '').trim();
-      const rawTicker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
-      const parsedMarket = normalizeTickerAndMarket(rawTicker);
-      const ticker = parsedMarket.yahooSymbol || rawTicker;
-      const nome = (document.getElementById('ast-name')?.value || '').trim();
+      const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
       const classe = document.getElementById('ast-class')?.value || 'Ações';
-      const moeda = document.getElementById('ast-currency')?.value || parsedMarket.currency || inferCurrencyFromTicker(ticker);
+      const moeda = document.getElementById('ast-currency')?.value || inferCurrencyFromTicker(ticker);
+      const nome = (document.getElementById('ast-name')?.value || '').trim();
       const cnpj = (document.getElementById('ast-cnpj')?.value || '').trim();
-      const cotacao = parseFloat(document.getElementById('ast-price')?.value || 0);
-      const peso = parseFloat(document.getElementById('ast-weight')?.value || 0);
+      const price = parseFloat(document.getElementById('ast-price')?.value || '0');
+      const weight = parseFloat(document.getElementById('ast-weight')?.value || '0');
 
-      const emissor = (document.getElementById('ast-rf-emissor')?.value || '').trim();
-      const indexador = document.getElementById('ast-rf-indexador')?.value || 'CDI';
-      const formaRentabilidade = document.getElementById('ast-rf-forma')?.value || 'Pós-fixado';
-      const taxaCdiRaw = parseFloat(document.getElementById('ast-rf-taxa')?.value || '0');
-      const taxaCdi = isNaN(taxaCdiRaw) ? 0 : taxaCdiRaw;
-      const liquidezDiaria = Boolean(document.getElementById('ast-rf-liquidez')?.checked);
-      const validadeBr = (document.getElementById('ast-rf-validade')?.value || '').trim();
-      let dataValidade = '';
-      if (classe === 'Renda Fixa' && !liquidezDiaria && validadeBr) {
+      const isRF = classe === 'Renda Fixa';
+      const emissor = isRF ? (document.getElementById('ast-rf-emissor')?.value || '').trim() : '';
+      const indexador = isRF ? (document.getElementById('ast-rf-indexador')?.value || 'CDI') : '';
+      const forma_rentabilidade = isRF ? (document.getElementById('ast-rf-forma')?.value || 'Pós-fixado') : '';
+      const taxa_cdi = isRF ? (parseFloat(document.getElementById('ast-rf-taxa')?.value || '0') || 0) : 0;
+      const liquidez_diaria = isRF ? Boolean(document.getElementById('ast-rf-liquidez')?.checked) : false;
+      const regime_ir = isRF ? (document.getElementById('ast-rf-regime-ir')?.value || inferDefaultRfRegimeIr(ticker)) : 'isento';
+      const validadeBr = isRF && !liquidez_diaria ? (document.getElementById('ast-rf-validade')?.value || '').trim() : '';
+      let data_validade = '';
+
+      if (isRF && !liquidez_diaria && validadeBr) {
         const parsedVal = parseBRToISO(validadeBr);
         if (!parsedVal) {
           showToast('Informe a data de validade no formato DD/MM/AAAA.', true);
+          document.getElementById('ast-rf-validade')?.focus();
           return;
         }
-        dataValidade = parsedVal;
+        data_validade = parsedVal;
       }
-      const regimeIr = document.getElementById('ast-rf-regime-ir')?.value || inferDefaultRfRegimeIr(ticker);
 
-      if (!ticker || !nome || isNaN(cotacao) || cotacao < 0) {
-        showToast('Preencha ticker, nome e cotação válida.', true);
+      if (!ticker || !nome) {
+        showToast('Informe o Ticker e o Nome do ativo.', true);
         return;
       }
 
-      if (classe === 'Renda Fixa') {
-        saveRfMetaLocal(ticker, {
-          emissor,
-          indexador,
-          forma_rentabilidade: formaRentabilidade,
-          taxa_cdi: taxaCdi,
-          liquidez_diaria: liquidezDiaria,
-          data_validade: dataValidade,
-          regime_ir: regimeIr
-        });
+      const existingById = editId ? state.assets.find(a => String(a.id) === String(editId)) : null;
+      const existingByTicker = !existingById ? state.assets.find(a => a.ticker === ticker) : null;
+      const targetAsset = existingById || existingByTicker;
+
+      saveAssetCurrencyLocal(ticker, moeda);
+      if (isRF) {
+        saveRfMetaLocal(ticker, { emissor, indexador, forma_rentabilidade, taxa_cdi, liquidez_diaria, data_validade, regime_ir });
       }
 
-      const existingById = editId ? state.assets.find(a => String(a.id) === editId) : null;
-      const existingByTicker = !existingById ? state.assets.find(a => a.ticker.toUpperCase() === ticker) : null;
-      const targetExisting = existingById || existingByTicker;
-
-      if (targetExisting) {
-        const updatedAsset = normalizeAssetRow({
-          ...targetExisting,
+      if (targetAsset) {
+        const updatedPayload = {
+          ...targetAsset,
           ticker,
           nome,
           classe,
           moeda,
           cnpj,
-          cotacao_atual: cotacao,
-          peso_alvo: isNaN(peso) ? 0 : peso,
+          cotacao_atual: isNaN(price) ? 0 : price,
+          peso_alvo: isNaN(weight) ? 0 : weight,
           emissor,
           indexador,
-          forma_rentabilidade: formaRentabilidade,
-          taxa_cdi: taxaCdi,
-          liquidez_diaria: liquidezDiaria,
-          data_validade: dataValidade,
-          regime_ir: regimeIr
-        });
-        saveAssetCurrencyLocal(ticker, moeda);
+          forma_rentabilidade,
+          taxa_cdi,
+          liquidez_diaria,
+          data_validade,
+          regime_ir
+        };
 
         if (supabaseClient && currentUser && !isDemoMode) {
           try {
-            const savedRow = await updateAssetInSupabase(updatedAsset);
-            if (savedRow) {
-              Object.assign(updatedAsset, normalizeAssetRow(savedRow));
-            }
+            const saved = await updateAssetInSupabase(updatedPayload);
+            Object.assign(targetAsset, normalizeAssetRow({ ...updatedPayload, ...(saved || {}) }));
           } catch (err) {
             showToast('Erro ao atualizar ativo no Supabase: ' + (err.message || ''), true);
             return;
           }
+        } else {
+          Object.assign(targetAsset, updatedPayload);
         }
 
-        state.assets = state.assets.map(a => String(a.id) === String(targetExisting.id) ? updatedAsset : a);
         resetAssetForm();
         renderAll();
         showToast(`Ativo ${ticker} (${moeda}) atualizado com sucesso!`);
         return;
       }
 
-      const newAsset = normalizeAssetRow({
+      const newAsset = {
         id: 'ast-' + Date.now(),
         ticker,
         nome,
         classe,
         moeda,
         cnpj,
-        cotacao_atual: cotacao,
-        peso_alvo: isNaN(peso) ? 0 : peso,
+        cotacao_atual: isNaN(price) ? 0 : price,
+        peso_alvo: isNaN(weight) ? 0 : weight,
         emissor,
         indexador,
-        forma_rentabilidade: formaRentabilidade,
-        taxa_cdi: taxaCdi,
-        liquidez_diaria: liquidezDiaria,
-        data_validade: dataValidade,
-        regime_ir: regimeIr
-      });
-      saveAssetCurrencyLocal(ticker, moeda);
+        forma_rentabilidade,
+        taxa_cdi,
+        liquidez_diaria,
+        data_validade,
+        regime_ir
+      };
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const data = await insertAssetToSupabase(newAsset);
-          if (data) {
-            newAsset.id = data.id;
-            Object.assign(newAsset, normalizeAssetRow(data));
-          }
+          const inserted = await insertAssetToSupabase(newAsset);
+          state.assets.push(normalizeAssetRow({ ...newAsset, ...(inserted || {}) }));
         } catch (err) {
           showToast('Erro ao salvar ativo no Supabase: ' + (err.message || ''), true);
           return;
         }
+      } else {
+        state.assets.push(newAsset);
       }
 
-      state.assets.push(newAsset);
       resetAssetForm();
       renderAll();
       showToast(`Ativo ${ticker} (${moeda}) cadastrado com sucesso!`);
@@ -4311,48 +4249,38 @@
       const tx = state.transactions.find(t => String(t.id) === String(txId));
       if (!tx) return;
 
-      const editIdEl = document.getElementById('tx-edit-id');
-      const assetEl = document.getElementById('tx-asset');
-      const typeEl = document.getElementById('tx-type');
-      const dateEl = document.getElementById('tx-date');
-      const qtyEl = document.getElementById('tx-qty');
-      const priceEl = document.getElementById('tx-price');
-      const feesEl = document.getElementById('tx-fees');
+      document.getElementById('tx-edit-id').value = tx.id;
+      document.getElementById('tx-asset').value = tx.ativo_id;
+      syncSearchableSelectUI('tx-asset');
+      document.getElementById('tx-type').value = tx.tipo;
+      document.getElementById('tx-date').value = formatISOToBR(tx.data_operacao);
+      document.getElementById('tx-qty').value = tx.quantidade;
+      document.getElementById('tx-price').value = tx.valor_unitario;
+      document.getElementById('tx-fees').value = tx.taxas || 0;
+
+      syncTransactionCurrencyLabel();
+      const asset = state.assets.find(a => String(a.id) === String(tx.ativo_id));
+      updateEditTxFxVisibility(true, asset, tx.taxa_cambio);
+
       const titleEl = document.getElementById('tx-form-title');
       const badgeEl = document.getElementById('tx-edit-badge');
       const submitBtn = document.getElementById('tx-submit-btn');
       const cancelBtn = document.getElementById('tx-cancel-edit-btn');
 
-      if (editIdEl) editIdEl.value = String(tx.id);
-      const editedAsset = state.assets.find(a => String(a.id) === String(tx.ativo_id));
-      if (assetEl) {
-        assetEl.value = tx.ativo_id;
-        syncSearchableSelectUI('tx-asset');
-        syncTransactionCurrencyLabel();
-      }
-      updateEditTxFxVisibility(true, editedAsset, tx.taxa_cambio);
-      if (typeEl) typeEl.value = tx.tipo || 'Compra';
-      if (dateEl) dateEl.value = formatISOToBR(tx.data_operacao || tx.data || '');
-      if (qtyEl) qtyEl.value = tx.quantidade;
-      if (priceEl) priceEl.value = tx.valor_unitario ?? tx.preco ?? 0;
-      if (feesEl) feesEl.value = Number(tx.taxas || 0).toFixed(2);
-
-      if (titleEl) titleEl.textContent = 'Editar Operação & Recalcular Preço Médio';
+      if (titleEl) titleEl.textContent = 'Editar Operação Lançada';
       if (badgeEl) badgeEl.classList.remove('hidden');
-      if (submitBtn) submitBtn.textContent = '✓ Salvar Alterações & Recalcular PM';
+      if (submitBtn) submitBtn.textContent = 'Salvar Alterações & Recalcular PM';
       if (cancelBtn) cancelBtn.classList.remove('hidden');
 
-      const formEl = document.getElementById('tx-form');
-      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('tx-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function cancelEditTransaction() {
       const form = document.getElementById('tx-form');
       if (form) form.reset();
-      const editIdEl = document.getElementById('tx-edit-id');
-      if (editIdEl) editIdEl.value = '';
-      const feesEl = document.getElementById('tx-fees');
-      if (feesEl) feesEl.value = '0.00';
+      document.getElementById('tx-edit-id').value = '';
+      document.getElementById('tx-date').value = formatISOToBR(new Date().toISOString().slice(0, 10));
+      document.getElementById('tx-fees').value = '0.00';
 
       const titleEl = document.getElementById('tx-form-title');
       const badgeEl = document.getElementById('tx-edit-badge');
@@ -4363,8 +4291,8 @@
       if (badgeEl) badgeEl.classList.add('hidden');
       if (submitBtn) submitBtn.textContent = '+ Registrar Operação & Recalcular PM';
       if (cancelBtn) cancelBtn.classList.add('hidden');
-      updateEditTxFxVisibility(false, null, null);
-      syncSearchableSelectUI('tx-asset');
+
+      updateEditTxFxVisibility(false, null);
       syncTransactionCurrencyLabel();
     }
 
@@ -4373,142 +4301,121 @@
       if (!validateFormInPortuguese(event.target)) return;
 
       const editId = (document.getElementById('tx-edit-id')?.value || '').trim();
-      const ativoId = document.getElementById('tx-asset')?.value;
+      const assetId = document.getElementById('tx-asset')?.value;
       const tipo = document.getElementById('tx-type')?.value || 'Compra';
-      const dataBrRaw = (document.getElementById('tx-date')?.value || '').trim();
-      const dataOpISO = parseBRToISO(dataBrRaw);
-      const qty = parseFloat(document.getElementById('tx-qty')?.value || 0);
-      const unit = parseFloat(document.getElementById('tx-price')?.value || 0);
-      const fees = parseFloat(document.getElementById('tx-fees')?.value || 0);
+      const dateBr = (document.getElementById('tx-date')?.value || '').trim();
+      const dataOp = parseBRToISO(dateBr);
+      const qty = parseFloat(document.getElementById('tx-qty')?.value || '0');
+      const price = parseFloat(document.getElementById('tx-price')?.value || '0');
+      const fees = parseFloat(document.getElementById('tx-fees')?.value || '0');
 
-      if (!ativoId) {
-        showToast('Selecione um ativo válido.', true);
+      if (!assetId) {
+        showToast('Selecione um ativo.', true);
         return;
       }
-      if (!dataOpISO) {
-        showToast('Informe a data no formato DD/MM/AAAA.', true);
+      if (!dataOp) {
+        showToast('Informe uma data válida no formato DD/MM/AAAA.', true);
+        document.getElementById('tx-date')?.focus();
         return;
       }
-      if (isNaN(qty) || qty <= 0) {
-        showToast('Informe uma quantidade maior que zero.', true);
+      if (qty <= 0 || isNaN(price) || price < 0) {
+        showToast('Preencha quantidade (> 0) e preço/fator corretamente.', true);
         return;
       }
 
-      const unitVal = isNaN(unit) ? 0 : unit;
-      const feesVal = isNaN(fees) ? 0 : fees;
-      const total = Number(((qty * unitVal) + feesVal).toFixed(2));
-      const targetAsset = state.assets.find(a => String(a.id) === String(ativoId));
-      const isForeignAsset = isForeignAssetForTx(targetAsset);
-      const assetCurrency = inferCurrencyFromTicker(targetAsset?.ticker, targetAsset?.moeda);
+      const selectedAsset = state.assets.find(a => String(a.id) === String(assetId));
+      const isForeign = isForeignAssetForTx(selectedAsset);
+      const assetCur = inferCurrencyFromTicker(selectedAsset?.ticker, selectedAsset?.moeda);
+      let appliedFx = 1.0;
+
+      if (isForeign) {
+        if (editId) {
+          const manualFx = parseFloat(document.getElementById('tx-fx-rate')?.value || '');
+          if (isNaN(manualFx) || manualFx <= 0) {
+            showToast('Informe uma taxa de câmbio válida (> 0) para o ativo estrangeiro.', true);
+            document.getElementById('tx-fx-rate')?.focus();
+            return;
+          }
+          appliedFx = Number(manualFx.toFixed(4));
+        } else {
+          appliedFx = await fetchHistoricalFxForDate(assetCur, dataOp);
+        }
+      }
+
+      const total = Number((qty * price).toFixed(2));
+      const safeFees = isNaN(fees) ? 0 : fees;
 
       if (editId) {
-        const idx = state.transactions.findIndex(t => String(t.id) === editId);
+        const idx = state.transactions.findIndex(t => String(t.id) === String(editId));
         if (idx === -1) {
           cancelEditTransaction();
           return;
         }
 
-        let editedFx = state.transactions[idx].taxa_cambio;
-        if (isForeignAsset) {
-          const rawFxStr = (document.getElementById('tx-fx-rate')?.value || '').trim().replace(',', '.');
-          if (!rawFxStr) {
-            editedFx = await fetchHistoricalFxForDate(assetCurrency, dataOpISO);
-          } else {
-            const fxInputVal = parseFloat(rawFxStr);
-            if (isNaN(fxInputVal) || fxInputVal <= 0) {
-              showToast('Informe uma cotação de câmbio válida maior que zero para o ativo estrangeiro.', true);
-              return;
-            }
-            editedFx = Number(fxInputVal.toFixed(4));
-          }
-        } else {
-          editedFx = null;
-        }
-
-        const updatedTx = {
-          ...state.transactions[idx],
-          ativo_id: ativoId,
-          data: dataOpISO,
-          data_operacao: dataOpISO,
+        const updatedFields = {
+          ativo_id: assetId,
+          data_operacao: dataOp,
           tipo,
           quantidade: qty,
-          preco: unitVal,
-          valor_unitario: unitVal,
+          valor_unitario: price,
           valor_total: total,
-          taxas: feesVal,
-          taxa_cambio: editedFx
+          taxas: safeFees,
+          taxa_cambio: isForeign ? appliedFx : null
         };
 
         if (supabaseClient && currentUser && !isDemoMode) {
           try {
-            const payload = {
-              ativo_id: updatedTx.ativo_id,
-              data_operacao: updatedTx.data_operacao,
-              tipo: updatedTx.tipo,
-              quantidade: updatedTx.quantidade,
-              valor_unitario: updatedTx.valor_unitario,
-              valor_total: updatedTx.valor_total,
-              taxas: updatedTx.taxas
-            };
-
-            let { error } = await supabaseClient
+            let { data, error } = await supabaseClient
               .from('operacoes')
-              .update(payload)
-              .eq('id', editId);
-
-            if (error && /column .* does not exist/i.test(error.message || '')) {
-              const fallbackPayload = {
-                ativo_id: updatedTx.ativo_id,
-                data_operacao: updatedTx.data_operacao,
-                data: updatedTx.data,
-                tipo: updatedTx.tipo,
-                quantidade: updatedTx.quantidade,
-                preco: updatedTx.preco,
-                taxas: updatedTx.taxas
-              };
+              .update(updatedFields)
+              .eq('id', editId)
+              .select()
+              .single();
+            if (error && /column .*taxa_cambio.* does not exist/i.test(error.message || '')) {
+              const { taxa_cambio, ...fallbackFields } = updatedFields;
               const retry = await supabaseClient
                 .from('operacoes')
-                .update(fallbackPayload)
-                .eq('id', editId);
+                .update(fallbackFields)
+                .eq('id', editId)
+                .select()
+                .single();
+              data = retry.data;
               error = retry.error;
             }
-
             if (error) throw error;
+            state.transactions[idx] = normalizeTxRow({ ...updatedFields, ...(data || {}) });
           } catch (err) {
             showToast('Erro ao atualizar operação no Supabase: ' + (err.message || ''), true);
             return;
           }
+        } else {
+          state.transactions[idx] = normalizeTxRow({ ...state.transactions[idx], ...updatedFields });
         }
 
-        state.transactions[idx] = updatedTx;
         cancelEditTransaction();
         renderAll();
-        showToast('Operação atualizada e saldos/gráficos recalculados!');
+        ensureBcbDailyCdiSeries().then(u => { if (u) renderAll(); });
+        showToast(isForeign
+          ? `Operação atualizada (câmbio ${assetCur}: R$ ${appliedFx.toFixed(4).replace('.', ',')}) e Preço Médio recalculado!`
+          : 'Operação atualizada e Preço Médio recalculado!');
         return;
-      }
-
-      let autoFx = null;
-      if (isForeignAsset) {
-        autoFx = await fetchHistoricalFxForDate(assetCurrency, dataOpISO);
       }
 
       const newTx = {
         id: 'tx-' + Date.now(),
-        ativo_id: ativoId,
-        data: dataOpISO,
-        data_operacao: dataOpISO,
+        ativo_id: assetId,
+        data_operacao: dataOp,
         tipo,
         quantidade: qty,
-        preco: unitVal,
-        valor_unitario: unitVal,
+        valor_unitario: price,
         valor_total: total,
-        taxas: feesVal,
-        taxa_cambio: autoFx
+        taxas: safeFees,
+        taxa_cambio: isForeign ? appliedFx : null
       };
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const payload = {
+          const insertPayload = {
             user_id: currentUser.id,
             ativo_id: newTx.ativo_id,
             data_operacao: newTx.data_operacao,
@@ -4516,132 +4423,118 @@
             quantidade: newTx.quantidade,
             valor_unitario: newTx.valor_unitario,
             valor_total: newTx.valor_total,
-            taxas: newTx.taxas
+            taxas: newTx.taxas,
+            taxa_cambio: newTx.taxa_cambio
           };
-
           let { data, error } = await supabaseClient
             .from('operacoes')
-            .insert([payload])
+            .insert([insertPayload])
             .select()
             .single();
-
-          if (error && /column .* does not exist/i.test(error.message || '')) {
-            const fallbackPayload = {
-              user_id: currentUser.id,
-              ativo_id: newTx.ativo_id,
-              data_operacao: newTx.data_operacao,
-              data: newTx.data,
-              tipo: newTx.tipo,
-              quantidade: newTx.quantidade,
-              preco: newTx.preco,
-              taxas: newTx.taxas
-            };
+          if (error && /column .*taxa_cambio.* does not exist/i.test(error.message || '')) {
+            const { taxa_cambio, ...fallbackInsert } = insertPayload;
             const retry = await supabaseClient
               .from('operacoes')
-              .insert([fallbackPayload])
+              .insert([fallbackInsert])
               .select()
               .single();
             data = retry.data;
             error = retry.error;
           }
-
           if (error) throw error;
-          if (data) newTx.id = data.id;
+          state.transactions.push(normalizeTxRow({ ...newTx, ...(data || {}) }));
         } catch (err) {
           showToast('Erro ao salvar operação no Supabase: ' + (err.message || ''), true);
           return;
         }
+      } else {
+        state.transactions.push(normalizeTxRow(newTx));
       }
 
-      state.transactions.push(newTx);
-      cancelEditTransaction();
+      document.getElementById('tx-qty').value = '';
+      document.getElementById('tx-price').value = '';
+      document.getElementById('tx-fees').value = '0.00';
+
       renderAll();
-      showToast('Operação registrada e Preço Médio recalculado!');
+      ensureBcbDailyCdiSeries().then(u => { if (u) renderAll(); });
+      showToast(isForeign
+        ? `Operação registrada com câmbio ${assetCur} R$ ${appliedFx.toFixed(4).replace('.', ',')} e PM recalculado!`
+        : 'Operação registrada e Preço Médio recalculado!');
     }
 
     async function deleteTransaction(txId) {
+      if (String(document.getElementById('tx-edit-id')?.value) === String(txId)) {
+        cancelEditTransaction();
+      }
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
           const { error } = await supabaseClient.from('operacoes').delete().eq('id', txId);
           if (error) throw error;
         } catch (err) {
-          showToast('Erro ao excluir operação: ' + (err.message || ''), true);
+          showToast('Erro ao remover no Supabase: ' + (err.message || ''), true);
           return;
         }
       }
-      if (String(document.getElementById('tx-edit-id')?.value || '') === String(txId)) {
-        cancelEditTransaction();
-      }
       state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
       renderAll();
-      showToast('Operação removida e PM recalculado.');
+      showToast('Lançamento removido.');
+    }
+
+    function clearTransactionFilters() {
+      document.getElementById('flt-tx-period').value = 'Todos';
+      document.getElementById('flt-tx-asset').value = 'Todos';
+      syncSearchableSelectUI('flt-tx-asset');
+      document.getElementById('flt-tx-class').value = 'Todos';
+      document.getElementById('flt-tx-type').value = 'Todos';
+      renderTransactions();
     }
 
     function renderTransactions() {
-      const { txMetaById } = computePositions();
-      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
-
       populatePeriodDropdown('flt-tx-period', state.transactions.map(t => t.data_operacao));
 
-      const periodFilter = document.getElementById('flt-tx-period')?.value || 'Todos';
-      const assetFilter = document.getElementById('flt-tx-asset')?.value || 'Todos';
-      const classFilter = document.getElementById('flt-tx-class')?.value || 'Todos';
-      const typeFilter = document.getElementById('flt-tx-type')?.value || 'Todos';
+      const { txMetaById } = computePositions();
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
-      const sorted = [...state.transactions].sort((a, b) => normalizeDateToISO(b.data_operacao).localeCompare(normalizeDateToISO(a.data_operacao)));
+      const fltPeriod = document.getElementById('flt-tx-period')?.value || 'Todos';
+      const fltAsset = document.getElementById('flt-tx-asset')?.value || 'Todos';
+      const fltClass = document.getElementById('flt-tx-class')?.value || 'Todos';
+      const fltType = document.getElementById('flt-tx-type')?.value || 'Todos';
 
-      const filtered = sorted.filter(tx => {
-        const asset = assetMap[tx.ativo_id];
-        const iso = normalizeDateToISO(tx.data_operacao);
-        if (periodFilter !== 'Todos' && iso.slice(0, 7) !== periodFilter) return false;
-        if (assetFilter !== 'Todos' && String(tx.ativo_id) !== String(assetFilter)) return false;
-        if (classFilter !== 'Todos' && asset?.classe !== classFilter) return false;
-        if (typeFilter !== 'Todos' && tx.tipo !== typeFilter) return false;
-        return true;
-      });
+      const filtered = [...state.transactions]
+        .filter(tx => {
+          const asset = assetLookup[tx.ativo_id];
+          const txYm = normalizeDateToISO(tx.data_operacao).slice(0, 7);
+          if (fltPeriod !== 'Todos' && txYm !== fltPeriod) return false;
+          if (fltAsset !== 'Todos' && String(tx.ativo_id) !== String(fltAsset)) return false;
+          if (fltClass !== 'Todos' && (!asset || asset.classe !== fltClass)) return false;
+          if (fltType !== 'Todos' && tx.tipo !== fltType) return false;
+          return true;
+        })
+        .sort((a, b) => normalizeDateToISO(b.data_operacao).localeCompare(normalizeDateToISO(a.data_operacao)));
 
-      const badge = document.getElementById('tx-count-badge');
-      if (badge) {
-        badge.textContent = filtered.length === state.transactions.length
-          ? `${filtered.length} registros`
-          : `${filtered.length} de ${state.transactions.length} registros`;
-      }
-
-      let sumBuy = 0;
-      let sumSell = 0;
-      let sumAmort = 0;
-      let netQty = 0;
-
+      let sumBuy = 0, sumSell = 0, sumAmort = 0, sumQty = 0;
       filtered.forEach(tx => {
-        const asset = assetMap[tx.ativo_id];
+        const asset = assetLookup[tx.ativo_id];
         const fx = getTransactionFxRate(tx, asset);
-        const qty = Number(tx.quantidade || 0);
-        const unit = Number(tx.valor_unitario ?? tx.preco ?? 0);
-        const fees = Number(tx.taxas || 0);
-        const grossOrig = qty * unit;
-
+        const gross = (Number(tx.quantidade || 0) * Number(tx.valor_unitario || 0)) * fx;
         if (tx.tipo === 'Compra') {
-          sumBuy += (grossOrig + fees) * fx;
-          netQty += qty;
-        } else if (tx.tipo === 'Bonificação') {
-          sumBuy += (grossOrig + fees) * fx;
-          netQty += qty;
+          sumBuy += gross + (Number(tx.taxas || 0) * fx);
+          sumQty += Number(tx.quantidade || 0);
         } else if (tx.tipo === 'Venda') {
-          sumSell += Math.max(0, grossOrig - fees) * fx;
-          netQty -= qty;
+          sumSell += gross - (Number(tx.taxas || 0) * fx);
+          sumQty -= Number(tx.quantidade || 0);
         } else if (tx.tipo === 'Amortização') {
-          sumAmort += Math.max(0, grossOrig - fees) * fx;
+          sumAmort += gross;
+        } else if (tx.tipo === 'Bonificação') {
+          sumQty += Number(tx.quantidade || 0);
         }
       });
 
-      const sumBuyEl = document.getElementById('flt-sum-buy');
-      const sumSellEl = document.getElementById('flt-sum-sell');
-      const sumAmortEl = document.getElementById('flt-sum-amort');
-      const sumQtyEl = document.getElementById('flt-sum-qty');
-      if (sumBuyEl) sumBuyEl.textContent = fmtBRL(sumBuy);
-      if (sumSellEl) sumSellEl.textContent = fmtBRL(sumSell);
-      if (sumAmortEl) sumAmortEl.textContent = fmtBRL(sumAmort);
-      if (sumQtyEl) sumQtyEl.textContent = fmtNum(netQty, 2);
+      document.getElementById('flt-sum-buy').textContent = fmtBRL(sumBuy);
+      document.getElementById('flt-sum-sell').textContent = fmtBRL(sumSell);
+      document.getElementById('flt-sum-amort').textContent = fmtBRL(sumAmort);
+      document.getElementById('flt-sum-qty').textContent = fmtNum(sumQty, 2);
+      document.getElementById('tx-count-badge').textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
 
       const tbody = document.getElementById('tx-table-body');
       if (!tbody) return;
@@ -4652,46 +4545,43 @@
       }
 
       tbody.innerHTML = filtered.map(tx => {
-        const meta = txMetaById[tx.id] || { pmAfterOrig: 0, pmAfter: 0, ticker: '—', classe: '—', moeda: 'BRL' };
+        const asset = assetLookup[tx.ativo_id] || { ticker: '—', classe: '—', moeda: 'BRL' };
+        const meta = txMetaById[tx.id] || { pmAfterOrig: 0, pmAfter: 0, moeda: 'BRL' };
+        const cur = meta.moeda || inferCurrencyFromTicker(asset.ticker, asset.moeda);
         const isFactor = tx.tipo === 'Desdobramento' || tx.tipo === 'Grupamento';
-        const isForeign = meta.moeda !== 'BRL';
-        const typeColor = tx.tipo === 'Compra'
-          ? 'bg-emerald-500/15 text-emerald-500'
-          : tx.tipo === 'Venda'
-          ? 'bg-rose-500/15 text-rose-500'
-          : tx.tipo === 'Amortização'
-          ? 'bg-blue-500/15 text-blue-500'
-          : 'bg-purple-500/15 text-purple-500';
+        const isForeign = cur !== 'BRL';
+        const txFx = getTransactionFxRate(tx, asset);
 
-        const unitVal = Number(tx.valor_unitario ?? tx.preco ?? 0);
-        const feesVal = Number(tx.taxas || 0);
-        const txFx = getTransactionFxRate(tx, assetMap[tx.ativo_id]);
+        const typeColor = tx.tipo === 'Compra'
+          ? 'bg-emerald-500/10 text-emerald-500'
+          : tx.tipo === 'Venda'
+          ? 'bg-rose-500/10 text-rose-500'
+          : tx.tipo === 'Amortização'
+          ? 'bg-blue-500/10 text-blue-500'
+          : 'bg-purple-500/10 text-purple-500';
 
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-            <td class="py-3 px-5 text-xs font-medium">${formatISOToBR(tx.data_operacao)}</td>
-            <td class="py-3 px-4 font-bold">${meta.ticker} <span class="text-[10px] font-semibold text-slate-400">(${meta.moeda})</span></td>
-            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${meta.classe}</td>
-            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${typeColor}">${tx.tipo}</span></td>
-            <td class="py-3 px-4 text-right font-medium">${fmtNum(tx.quantidade, 2)}</td>
-            <td class="py-3 px-4 text-right">
-              <div>${isFactor ? `${fmtNum(unitVal, 2)}x` : fmtOrigCurrency(unitVal, meta.moeda, 2)}</div>
-              ${isForeign && !isFactor ? `<div class="text-[10px] text-slate-400">${fmtBRL(unitVal * txFx)} (Câmbio ${txFx.toFixed(4).replace('.', ',')})</div>` : ''}
+            <td class="py-3 px-5 text-xs font-medium text-slate-600 dark:text-slate-300">${formatISOToBR(tx.data_operacao)}</td>
+            <td class="py-3 px-4 font-bold">
+              ${asset.ticker}
+              ${isForeign ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-bold">${cur}</span>` : ''}
             </td>
-            <td class="py-3 px-4 text-right text-slate-500">${fmtOrigCurrency(feesVal, meta.moeda, 2)}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${asset.classe}</td>
+            <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold leading-none whitespace-nowrap ${typeColor}">${tx.tipo}</span></td>
+            <td class="py-3 px-4 text-right font-medium">${fmtNum(tx.quantidade, (asset.classe === 'Tesouro Direto' || asset.classe === 'Renda Fixa') ? 2 : 0)}</td>
+            <td class="py-3 px-4 text-right">
+              <div>${isFactor ? `${fmtNum(tx.valor_unitario, 2)}x` : fmtOrigCurrency(tx.valor_unitario, cur)}</div>
+              ${isForeign && !isFactor ? `<div class="text-[10px] text-slate-400">Câmbio: R$ ${txFx.toFixed(4).replace('.', ',')}</div>` : ''}
+            </td>
+            <td class="py-3 px-4 text-right text-slate-500">${fmtOrigCurrency(tx.taxas, cur)}</td>
             <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
-              <div>${fmtOrigCurrency(meta.pmAfterOrig, meta.moeda, 2)}</div>
-              ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(meta.pmAfter)}</div>` : ''}
+              <div>${fmtOrigCurrency(meta.pmAfterOrig, cur)}</div>
+              ${isForeign ? `<div class="text-[10px] font-normal text-slate-400">${fmtBRL(meta.pmAfter)}</div>` : ''}
             </td>
             <td class="py-3 px-5 text-center whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 transition cursor-pointer" title="Editar lançamento">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                </button>
-                <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir lançamento">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                </button>
-              </div>
+              <button type="button" onclick="startEditTransaction('${tx.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-blue-500 hover:bg-blue-500/10 transition cursor-pointer mr-1" title="Editar lançamento">Editar</button>
+              <button type="button" onclick="deleteTransaction('${tx.id}')" class="px-2 py-1 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir lançamento">Excluir</button>
             </td>
           </tr>
         `;
@@ -4705,74 +4595,60 @@
       event.preventDefault();
       if (!validateFormInPortuguese(event.target)) return;
 
-      const ativoId = document.getElementById('div-asset')?.value;
+      const assetId = document.getElementById('div-asset')?.value;
       const tipo = document.getElementById('div-type')?.value || 'Dividendo';
-      const dataBrRaw = (document.getElementById('div-date')?.value || '').trim();
-      const dataPagISO = parseBRToISO(dataBrRaw);
-      const valor = parseFloat(document.getElementById('div-amount')?.value || 0);
+      const dateBr = (document.getElementById('div-date')?.value || '').trim();
+      const dataPag = parseBRToISO(dateBr);
+      const amount = parseFloat(document.getElementById('div-amount')?.value || '0');
 
-      if (!ativoId || !dataPagISO || isNaN(valor) || valor <= 0) {
-        showToast('Preencha ativo, data válida (DD/MM/AAAA) e valor líquido maior que zero.', true);
+      if (!assetId) {
+        showToast('Selecione um ativo.', true);
+        return;
+      }
+      if (!dataPag) {
+        showToast('Informe uma data válida no formato DD/MM/AAAA.', true);
+        document.getElementById('div-date')?.focus();
+        return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Informe um valor líquido maior que zero.', true);
         return;
       }
 
       const newDiv = {
         id: 'div-' + Date.now(),
-        ativo_id: ativoId,
-        data: dataPagISO,
-        data_pagamento: dataPagISO,
+        ativo_id: assetId,
+        data_pagamento: dataPag,
         tipo,
-        valor_liquido: valor
+        valor_liquido: amount
       };
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const payload = {
-            user_id: currentUser.id,
-            ativo_id: newDiv.ativo_id,
-            data_pagamento: newDiv.data_pagamento,
-            tipo: newDiv.tipo,
-            valor_liquido: newDiv.valor_liquido
-          };
-
-          let { data, error } = await supabaseClient
+          const { data, error } = await supabaseClient
             .from('proventos')
-            .insert([payload])
-            .select()
-            .single();
-
-          if (error && /column .* does not exist/i.test(error.message || '')) {
-            const fallbackPayload = {
+            .insert([{
               user_id: currentUser.id,
               ativo_id: newDiv.ativo_id,
               data_pagamento: newDiv.data_pagamento,
-              data: newDiv.data,
               tipo: newDiv.tipo,
-              valor: newDiv.valor_liquido
-            };
-            const retry = await supabaseClient
-              .from('proventos')
-              .insert([fallbackPayload])
-              .select()
-              .single();
-            data = retry.data;
-            error = retry.error;
-          }
-
+              valor_liquido: newDiv.valor_liquido
+            }])
+            .select()
+            .single();
           if (error) throw error;
-          if (data) newDiv.id = data.id;
+          state.dividends.push(normalizeDivRow(data));
         } catch (err) {
           showToast('Erro ao salvar provento no Supabase: ' + (err.message || ''), true);
           return;
         }
+      } else {
+        state.dividends.push(normalizeDivRow(newDiv));
       }
 
-      state.dividends.push(newDiv);
-      event.target.reset();
-      syncSearchableSelectUI('div-asset');
-      syncDividendCurrencyLabel();
+      document.getElementById('div-amount').value = '';
       renderAll();
-      showToast('Provento registrado com sucesso!');
+      showToast('Provento registrado!');
     }
 
     async function deleteDividend(divId) {
@@ -4781,7 +4657,7 @@
           const { error } = await supabaseClient.from('proventos').delete().eq('id', divId);
           if (error) throw error;
         } catch (err) {
-          showToast('Erro ao excluir provento: ' + (err.message || ''), true);
+          showToast('Erro ao remover provento: ' + (err.message || ''), true);
           return;
         }
       }
@@ -4791,34 +4667,34 @@
     }
 
     function renderDividends() {
+      populatePeriodDropdown('flt-div-period', state.dividends.map(d => d.data_pagamento));
+
       const { positions } = computePositions();
-      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
       const totalDivBRL = state.dividends.reduce((s, d) => {
-        const fx = getAssetFxRate(assetMap[d.ativo_id]);
+        const fx = getAssetFxRate(assetLookup[d.ativo_id]);
         return s + (Number(d.valor_liquido || 0) * fx);
       }, 0);
-      const monthsCount = Math.max(1, new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size);
-      const avgMonthly = totalDivBRL / monthsCount;
+      const distinctMonths = Math.max(1, new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size);
+      const avgMonthly = totalDivBRL / distinctMonths;
       const yocPct = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
 
       document.getElementById('div-kpi-total').textContent = fmtBRL(totalDivBRL);
       document.getElementById('div-kpi-avg').textContent = fmtBRL(avgMonthly);
       document.getElementById('div-kpi-yoc').textContent = `${yocPct.toFixed(2).replace('.', ',')}%`;
 
-      populatePeriodDropdown('flt-div-period', state.dividends.map(d => d.data_pagamento));
-
-      const periodFilter = document.getElementById('flt-div-period')?.value || 'Todos';
-      const assetFilter = document.getElementById('flt-div-asset')?.value || 'Todos';
-
-      const sorted = [...state.dividends].sort((a, b) => normalizeDateToISO(b.data_pagamento).localeCompare(normalizeDateToISO(a.data_pagamento)));
-      const filtered = sorted.filter(d => {
-        const iso = normalizeDateToISO(d.data_pagamento);
-        if (periodFilter !== 'Todos' && iso.slice(0, 7) !== periodFilter) return false;
-        if (assetFilter !== 'Todos' && String(d.ativo_id) !== String(assetFilter)) return false;
-        return true;
-      });
+      const fltPeriod = document.getElementById('flt-div-period')?.value || 'Todos';
+      const fltAsset = document.getElementById('flt-div-asset')?.value || 'Todos';
+      const filtered = [...state.dividends]
+        .filter(d => {
+          const divYm = normalizeDateToISO(d.data_pagamento).slice(0, 7);
+          if (fltPeriod !== 'Todos' && divYm !== fltPeriod) return false;
+          if (fltAsset !== 'Todos' && String(d.ativo_id) !== String(fltAsset)) return false;
+          return true;
+        })
+        .sort((a, b) => normalizeDateToISO(b.data_pagamento).localeCompare(normalizeDateToISO(a.data_pagamento)));
 
       const tbody = document.getElementById('div-table-body');
       if (!tbody) return;
@@ -4829,26 +4705,24 @@
       }
 
       tbody.innerHTML = filtered.map(d => {
-        const asset = assetMap[d.ativo_id];
-        const moeda = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
-        const fx = fxRatesToBRL[moeda] || 1.0;
-        const isForeign = moeda !== 'BRL';
-        const valOrig = Number(d.valor_liquido || 0);
+        const asset = assetLookup[d.ativo_id] || { ticker: '—', classe: '—', moeda: 'BRL' };
+        const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+        const fx = fxRatesToBRL[cur] || 1.0;
+        const valBRL = Number(d.valor_liquido || 0) * fx;
+        const isForeign = cur !== 'BRL';
 
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 px-5 text-xs font-medium">${formatISOToBR(d.data_pagamento)}</td>
-            <td class="py-3 px-4 font-bold">${asset?.ticker || '—'} <span class="text-[10px] font-semibold text-slate-400">(${moeda})</span></td>
-            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${asset?.classe || '—'}</td>
-            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-500">${d.tipo}</span></td>
+            <td class="py-3 px-4 font-bold">${asset.ticker}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${asset.classe}</td>
+            <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-500 text-[11px] font-semibold leading-none whitespace-nowrap">${d.tipo}</span></td>
             <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
-              <div>${fmtOrigCurrency(valOrig, moeda)}</div>
-              ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(valOrig * fx)}</div>` : ''}
+              <div>${fmtBRL(valBRL)}</div>
+              ${isForeign ? `<div class="text-[10px] font-normal text-slate-400">${fmtOrigCurrency(d.valor_liquido, cur)}</div>` : ''}
             </td>
             <td class="py-3 px-5 text-center">
-              <button type="button" onclick="deleteDividend('${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir provento">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
+              <button type="button" onclick="deleteDividend('${d.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition cursor-pointer">Excluir</button>
             </td>
           </tr>
         `;
@@ -4856,265 +4730,133 @@
     }
 
     // =========================================================================
-    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (COM PREJUÍZO AUTOMÁTICO & PAGAMENTO)
+    // 11. RENDERIZAÇÃO DA ABA 5: IR & DARF (COM COMPENSAÇÃO AUTOMÁTICA & PAGO)
     // =========================================================================
-    function computeMonthlyClassResults() {
-      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
-      const orderedTx = [...state.transactions].sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
+    const DARF_LOCAL_STORAGE_KEY = 'carteirapro_darf_payments_v1';
 
-      const simPos = {};
-      state.assets.forEach(a => {
-        simPos[a.id] = { qty: 0, costOrigTotal: 0, pmOrig: 0 };
+    function loadLocalDarfPayments() {
+      try {
+        const raw = localStorage.getItem(DARF_LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.darfPayments = { ...parsed, ...(state.darfPayments || {}) };
+          }
+        }
+      } catch (_e) {}
+    }
+
+    function saveLocalDarfPayments() {
+      try {
+        localStorage.setItem(DARF_LOCAL_STORAGE_KEY, JSON.stringify(state.darfPayments || {}));
+      } catch (_e) {}
+    }
+
+    function computeCarryForwardLossBefore(targetPeriod) {
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+      const orderedTx = [...state.transactions].sort((a, b) => {
+        const dCmp = normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao));
+        if (dCmp !== 0) return dCmp;
+        return String(a.id).localeCompare(String(b.id));
       });
 
-      const monthlyMap = {};
-      function ensureMonth(ym) {
-        if (!monthlyMap[ym]) {
-          monthlyMap[ym] = {
-            acoesSales: 0,
-            acoesNet: 0,
-            fiisNet: 0
+      const runningPos = {};
+      state.assets.forEach(a => {
+        runningPos[a.id] = { qty: 0, pmOrig: 0, custoOrig: 0 };
+      });
+
+      const monthlyStats = {};
+      const ensureMonth = (ym) => {
+        if (!monthlyStats[ym]) {
+          monthlyStats[ym] = {
+            acoes: { sales: 0, gain: 0 },
+            fiis: { sales: 0, gain: 0 },
+            etfs: { sales: 0, gain: 0 }
           };
         }
-        return monthlyMap[ym];
-      }
+        return monthlyStats[ym];
+      };
 
       orderedTx.forEach(tx => {
-        const asset = assetMap[tx.ativo_id];
-        const pos = simPos[tx.ativo_id];
-        if (!asset || !pos) return;
-
-        const ym = normalizeDateToISO(tx.data_operacao).slice(0, 7);
-        const m = ensureMonth(ym);
-        const qty = Number(tx.quantidade || 0);
-        const unit = Number(tx.valor_unitario ?? tx.preco ?? 0);
-        const fees = Number(tx.taxas || 0);
+        const asset = assetLookup[tx.ativo_id];
+        if (!asset) return;
+        const pos = runningPos[asset.id] || (runningPos[asset.id] = { qty: 0, pmOrig: 0, custoOrig: 0 });
         const fx = getTransactionFxRate(tx, asset);
+        const ym = normalizeDateToISO(tx.data_operacao).slice(0, 7);
+
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
 
         if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
           pos.qty += qty;
-          pos.costOrigTotal += (qty * unit) + fees;
-          pos.pmOrig = pos.qty > 0 ? pos.costOrigTotal / pos.qty : 0;
+          pos.custoOrig += (qty * unit) + fees;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
         } else if (tx.tipo === 'Venda') {
           const soldQty = Math.min(pos.qty, qty);
-          const proceedsBRL = Math.max(0, (soldQty * unit) - fees) * fx;
-          const costSoldBRL = (soldQty * pos.pmOrig) * fx;
-          const gainBRL = proceedsBRL - costSoldBRL;
+          const proceedsOrig = (soldQty * unit) - fees;
+          const costBasisOrig = soldQty * pos.pmOrig;
+          const gainBRL = (proceedsOrig - costBasisOrig) * fx;
+          const salesBRL = (soldQty * unit) * fx;
+
+          if (/^\d{4}-\d{2}$/.test(ym) && ym < targetPeriod) {
+            const bucket = ensureMonth(ym);
+            const cls = asset.classe === 'Ações' ? 'acoes' : asset.classe === 'FIIs' ? 'fiis' : asset.classe === 'ETF' ? 'etfs' : null;
+            if (cls) {
+              bucket[cls].sales += salesBRL;
+              bucket[cls].gain += gainBRL;
+            }
+          }
 
           pos.qty = Math.max(0, pos.qty - soldQty);
-          pos.costOrigTotal = pos.qty * pos.pmOrig;
-
-          if (asset.classe === 'Ações') {
-            m.acoesSales += proceedsBRL;
-            m.acoesNet += gainBRL;
-          } else if (asset.classe === 'FIIs') {
-            m.fiisNet += gainBRL;
-          }
+          pos.custoOrig = pos.qty * pos.pmOrig;
         } else if (tx.tipo === 'Amortização') {
           const amortOrig = Math.max(0, (qty * unit) - fees);
-          pos.costOrigTotal = Math.max(0, pos.costOrigTotal - amortOrig);
-          pos.pmOrig = pos.qty > 0 ? pos.costOrigTotal / pos.qty : 0;
+          pos.custoOrig = Math.max(0, pos.custoOrig - amortOrig);
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
         } else if (tx.tipo === 'Desdobramento') {
           const factor = unit > 0 ? unit : 1;
           pos.qty = pos.qty * factor;
-          pos.pmOrig = pos.qty > 0 ? pos.costOrigTotal / pos.qty : 0;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
         } else if (tx.tipo === 'Grupamento') {
           const factor = unit > 0 ? unit : 1;
           pos.qty = factor > 0 ? pos.qty / factor : pos.qty;
-          pos.pmOrig = pos.qty > 0 ? pos.costOrigTotal / pos.qty : 0;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
         }
       });
 
-      return monthlyMap;
-    }
-
-    function computeAutoPriorLosses(targetPeriod) {
-      const monthlyMap = computeMonthlyClassResults();
-      const priorMonths = Object.keys(monthlyMap)
-        .filter(ym => ym < targetPeriod)
-        .sort();
-
+      const priorMonths = Object.keys(monthlyStats).sort();
       let lossAcoes = 0;
       let lossFiis = 0;
 
       priorMonths.forEach(ym => {
-        const m = monthlyMap[ym];
-        const isAcoesExempt = m.acoesSales <= 20000;
-        if (!isAcoesExempt) {
-          const netAcoesWithLoss = m.acoesNet - lossAcoes;
-          if (netAcoesWithLoss < 0) {
-            lossAcoes = Math.abs(netAcoesWithLoss);
-          } else {
-            lossAcoes = 0;
+        const m = monthlyStats[ym];
+
+        if (m.acoes.gain < 0) {
+          lossAcoes += Math.abs(m.acoes.gain);
+        } else if (m.acoes.gain > 0) {
+          if (m.acoes.sales > 20000) {
+            const absorbed = Math.min(lossAcoes, m.acoes.gain);
+            lossAcoes -= absorbed;
           }
         }
 
-        const netFiisWithLoss = m.fiisNet - lossFiis;
-        if (netFiisWithLoss < 0) {
-          lossFiis = Math.abs(netFiisWithLoss);
-        } else {
-          lossFiis = 0;
+        if (m.fiis.gain < 0) {
+          lossFiis += Math.abs(m.fiis.gain);
+        } else if (m.fiis.gain > 0) {
+          const absorbed = Math.min(lossFiis, m.fiis.gain);
+          lossFiis -= absorbed;
         }
       });
 
       return {
-        lossAcoes: Number(lossAcoes.toFixed(2)),
-        lossFiis: Number(lossFiis.toFixed(2))
+        acoes: Number(lossAcoes.toFixed(2)),
+        fiis: Number(lossFiis.toFixed(2))
       };
     }
 
-    function getCurrentIrCalculation() {
-      const period = document.getElementById('ir-period')?.value || '2026-12';
-      const monthlyMap = computeMonthlyClassResults();
-      const curMonth = monthlyMap[period] || { acoesSales: 0, acoesNet: 0, fiisNet: 0 };
-      const autoLosses = computeAutoPriorLosses(period);
-
-      const prevLossAcoes = autoLosses.lossAcoes;
-      const prevLossFiis = autoLosses.lossFiis;
-
-      const acoesExempt = curMonth.acoesSales <= 20000;
-      const acoesTaxableBase = acoesExempt ? 0 : Math.max(0, curMonth.acoesNet - prevLossAcoes);
-      const acoesTax = acoesTaxableBase * 0.15;
-
-      const fiisTaxableBase = Math.max(0, curMonth.fiisNet - prevLossFiis);
-      const fiisTax = fiisTaxableBase * 0.20;
-
-      const totalDarf = acoesTax + fiisTax;
-      const paymentRecord = state.darfPayments?.[period] || null;
-      const isPaid = Boolean(paymentRecord);
-      const paidAmount = isPaid
-        ? (typeof paymentRecord.paidAmount === 'number' && !isNaN(paymentRecord.paidAmount) ? paymentRecord.paidAmount : totalDarf)
-        : 0;
-
-      return {
-        period,
-        curMonth,
-        prevLossAcoes,
-        prevLossFiis,
-        acoesExempt,
-        acoesTaxableBase,
-        acoesTax,
-        fiisTaxableBase,
-        fiisTax,
-        totalDarf,
-        isPaid,
-        paidDate: paymentRecord?.paidDate || '',
-        paidAmount
-      };
-    }
-
-    let pendingDarfPeriodForModal = null;
-
-    function toggleDarfPaidStatus(checked) {
-      const calc = getCurrentIrCalculation();
-      const period = calc.period;
-
-      if (checked) {
-        pendingDarfPeriodForModal = period;
-        openDarfPayModal(calc);
-      } else {
-        unmarkDarfPaid(period);
-      }
-    }
-
-    function openDarfPayModal(calc) {
-      const modal = document.getElementById('darf-pay-modal');
-      const subtitle = document.getElementById('darf-modal-subtitle');
-      const calcValEl = document.getElementById('darf-modal-calc-value');
-      const dateInput = document.getElementById('darf-pay-date');
-      const amountInput = document.getElementById('darf-pay-amount');
-
-      if (subtitle) subtitle.textContent = `Competência: ${formatYearMonthPT(calc.period)}`;
-      if (calcValEl) calcValEl.textContent = fmtBRL(calc.totalDarf);
-
-      const defaultIso = calc.paidDate || new Date().toISOString().slice(0, 10);
-      if (dateInput) dateInput.value = formatISOToBR(defaultIso);
-      if (amountInput) amountInput.value = Number(calc.totalDarf || 0).toFixed(2);
-
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    }
-
-    function closeDarfPayModal(revertCheckboxIfNotSaved = false) {
-      const modal = document.getElementById('darf-pay-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-      if (revertCheckboxIfNotSaved) {
-        const calc = getCurrentIrCalculation();
-        const cb = document.getElementById('ir-darf-paid-checkbox');
-        if (cb) cb.checked = calc.isPaid;
-      }
-      pendingDarfPeriodForModal = null;
-    }
-
-    async function confirmDarfPayment(event) {
-      event.preventDefault();
-      if (!validateFormInPortuguese(event.target)) return;
-
-      const period = pendingDarfPeriodForModal || document.getElementById('ir-period')?.value || '2026-12';
-      const dateBr = (document.getElementById('darf-pay-date')?.value || '').trim();
-      const paidIso = parseBRToISO(dateBr);
-      const paidAmountRaw = parseFloat(document.getElementById('darf-pay-amount')?.value || '0');
-
-      if (!paidIso) {
-        showToast('Informe a data do pagamento no formato DD/MM/AAAA.', true);
-        return;
-      }
-      if (isNaN(paidAmountRaw) || paidAmountRaw < 0) {
-        showToast('Informe um valor pago válido.', true);
-        return;
-      }
-
-      const paidAmount = Number(paidAmountRaw.toFixed(2));
-      state.darfPayments[period] = { paidDate: paidIso, paidAmount };
-
-      if (supabaseClient && currentUser && !isDemoMode) {
-        try {
-          const { error } = await supabaseClient
-            .from('darf_pagamentos')
-            .upsert([{
-              user_id: currentUser.id,
-              competencia: period,
-              pago: true,
-              data_pagamento: paidIso,
-              valor_pago: paidAmount
-            }], { onConflict: 'user_id,competencia' });
-          if (error) throw error;
-        } catch (err) {
-          console.warn('Falha ao salvar status de pagamento do DARF no Supabase:', err);
-        }
-      }
-
-      closeDarfPayModal(false);
-      renderIR();
-      showToast(`DARF ${formatYearMonthPT(period)} registrado como PAGO (${fmtBRL(paidAmount)} em ${formatISOToBR(paidIso)})!`);
-    }
-
-    async function unmarkDarfPaid(period) {
-      delete state.darfPayments[period];
-
-      if (supabaseClient && currentUser && !isDemoMode) {
-        try {
-          const { error } = await supabaseClient
-            .from('darf_pagamentos')
-            .delete()
-            .eq('competencia', period);
-          if (error) throw error;
-        } catch (err) {
-          console.warn('Falha ao remover status de pagamento do DARF no Supabase:', err);
-        }
-      }
-
-      renderIR();
-      showToast(`DARF ${formatYearMonthPT(period)} marcado como PENDENTE.`);
-    }
-
-    function computePositionsUpToMonth(targetPeriod) {
-      const endOfMonthISO = `${targetPeriod}-31`;
+    function computePositionsUpToPeriod(targetPeriod) {
+      const cutoffPeriod = /^\d{4}-\d{2}$/.test(targetPeriod) ? targetPeriod : '9999-12';
       const assetMap = {};
       state.assets.forEach(a => {
         const moeda = inferCurrencyFromTicker(a.ticker, a.moeda);
@@ -5128,16 +4870,22 @@
           custoOrigTotal: 0,
           precoMedioOrig: 0,
           custoTotal: 0,
-          precoMedio: 0
+          precoMedio: 0,
+          saldoAtualOrig: 0,
+          saldoAtual: 0
         };
       });
 
       const orderedTx = [...state.transactions]
         .filter(tx => {
-          const d = normalizeDateToISO(tx.data_operacao);
-          return d && d <= endOfMonthISO;
+          const ym = normalizeDateToISO(tx.data_operacao).slice(0, 7);
+          return !ym || ym <= cutoffPeriod;
         })
-        .sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
+        .sort((a, b) => {
+          const dCmp = normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao));
+          if (dCmp !== 0) return dCmp;
+          return String(a.id).localeCompare(String(b.id));
+        });
 
       orderedTx.forEach(tx => {
         const pos = assetMap[tx.ativo_id];
@@ -5147,20 +4895,21 @@
         pos.lastTxFxRate = txFx;
 
         const qty = Number(tx.quantidade || 0);
-        const unit = Number(tx.valor_unitario ?? tx.preco ?? 0);
+        const unit = Number(tx.valor_unitario || 0);
         const fees = Number(tx.taxas || 0);
 
         if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          const totalOpOrig = (qty * unit) + fees;
           pos.quantidade += qty;
-          pos.custoOrigTotal += (qty * unit) + fees;
+          pos.custoOrigTotal += totalOpOrig;
           pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         } else if (tx.tipo === 'Venda') {
           const soldQty = Math.min(pos.quantidade, qty);
           pos.quantidade = Math.max(0, pos.quantidade - soldQty);
           pos.custoOrigTotal = pos.quantidade * pos.precoMedioOrig;
         } else if (tx.tipo === 'Amortização') {
-          const amortOrig = Math.max(0, (qty * unit) - fees);
-          pos.custoOrigTotal = Math.max(0, pos.custoOrigTotal - amortOrig);
+          const amortAmountOrig = Math.max(0, (qty * unit) - fees);
+          pos.custoOrigTotal = Math.max(0, pos.custoOrigTotal - amortAmountOrig);
           pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
         } else if (tx.tipo === 'Desdobramento') {
           const factor = unit > 0 ? unit : 1;
@@ -5176,159 +4925,393 @@
         pos.precoMedio = pos.precoMedioOrig * txFx;
       });
 
-      return Object.values(assetMap).filter(p => p.quantidade > 0.000001);
+      const list = Object.values(assetMap);
+      list.forEach(item => {
+        const priceOrig = Number(item.cotacao_atual || 0);
+        item.saldoAtualOrig = item.quantidade * priceOrig;
+        const effectiveFx = (item.lastTxFxRate && item.lastTxFxRate > 0) ? item.lastTxFxRate : item.fxRate;
+        item.saldoAtual = item.saldoAtualOrig * effectiveFx;
+      });
+
+      return list;
+    }
+
+    function computeIRMetrics() {
+      const period = document.getElementById('ir-period')?.value || '2026-12';
+      const autoLoss = computeCarryForwardLossBefore(period);
+      const lossAcoes = autoLoss.acoes;
+      const lossFiis = autoLoss.fiis;
+
+      const lossAcoesEl = document.getElementById('ir-auto-loss-acoes');
+      const lossFiisEl = document.getElementById('ir-auto-loss-fiis');
+      if (lossAcoesEl) lossAcoesEl.textContent = fmtBRL(lossAcoes);
+      if (lossFiisEl) lossFiisEl.textContent = fmtBRL(lossFiis);
+
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+      const orderedTx = [...state.transactions].sort((a, b) => {
+        const dCmp = normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao));
+        if (dCmp !== 0) return dCmp;
+        return String(a.id).localeCompare(String(b.id));
+      });
+
+      const runningPos = {};
+      state.assets.forEach(a => {
+        runningPos[a.id] = { qty: 0, pmOrig: 0, custoOrig: 0 };
+      });
+
+      const monthMetrics = {
+        acoes: { title: 'Ações (Swing Trade)', sales: 0, gain: 0, rate: 0.15, exemptLimit: 20000 },
+        fiis: { title: 'FIIs (Fundos Imobiliários)', sales: 0, gain: 0, rate: 0.20, exemptLimit: 0 },
+        etfs: { title: 'ETFs (Renda Variável)', sales: 0, gain: 0, rate: 0.15, exemptLimit: 0 }
+      };
+
+      orderedTx.forEach(tx => {
+        const asset = assetLookup[tx.ativo_id];
+        if (!asset) return;
+        const pos = runningPos[asset.id] || (runningPos[asset.id] = { qty: 0, pmOrig: 0, custoOrig: 0 });
+        const fx = getTransactionFxRate(tx, asset);
+        const isTargetMonth = normalizeDateToISO(tx.data_operacao).startsWith(period);
+
+        const qty = Number(tx.quantidade || 0);
+        const unit = Number(tx.valor_unitario || 0);
+        const fees = Number(tx.taxas || 0);
+
+        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          pos.qty += qty;
+          pos.custoOrig += (qty * unit) + fees;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
+        } else if (tx.tipo === 'Venda') {
+          const soldQty = Math.min(pos.qty, qty);
+          const proceedsOrig = (soldQty * unit) - fees;
+          const costBasisOrig = soldQty * pos.pmOrig;
+          const gainBRL = (proceedsOrig - costBasisOrig) * fx;
+          const salesBRL = (soldQty * unit) * fx;
+
+          if (isTargetMonth) {
+            if (asset.classe === 'Ações') {
+              monthMetrics.acoes.sales += salesBRL;
+              monthMetrics.acoes.gain += gainBRL;
+            } else if (asset.classe === 'FIIs') {
+              monthMetrics.fiis.sales += salesBRL;
+              monthMetrics.fiis.gain += gainBRL;
+            } else if (asset.classe === 'ETF') {
+              monthMetrics.etfs.sales += salesBRL;
+              monthMetrics.etfs.gain += gainBRL;
+            }
+          }
+
+          pos.qty = Math.max(0, pos.qty - soldQty);
+          pos.custoOrig = pos.qty * pos.pmOrig;
+        } else if (tx.tipo === 'Amortização') {
+          const amortOrig = Math.max(0, (qty * unit) - fees);
+          pos.custoOrig = Math.max(0, pos.custoOrig - amortOrig);
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
+        } else if (tx.tipo === 'Desdobramento') {
+          const factor = unit > 0 ? unit : 1;
+          pos.qty = pos.qty * factor;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
+        } else if (tx.tipo === 'Grupamento') {
+          const factor = unit > 0 ? unit : 1;
+          pos.qty = factor > 0 ? pos.qty / factor : pos.qty;
+          pos.pmOrig = pos.qty > 0 ? pos.custoOrig / pos.qty : 0;
+        }
+      });
+
+      const acoesExempt = monthMetrics.acoes.sales <= 20000;
+      const acoesNetBase = acoesExempt ? 0 : Math.max(0, monthMetrics.acoes.gain - lossAcoes);
+      const acoesDarf = acoesNetBase * 0.15;
+
+      const fiisNetBase = Math.max(0, monthMetrics.fiis.gain - lossFiis);
+      const fiisDarf = fiisNetBase * 0.20;
+
+      const etfsNetBase = Math.max(0, monthMetrics.etfs.gain);
+      const etfsDarf = etfsNetBase * 0.15;
+
+      const totalDarf = acoesDarf + fiisDarf + etfsDarf;
+
+      const [yr, mo] = period.split('-');
+      const nextMonth = Number(mo) === 12 ? 1 : Number(mo) + 1;
+      const nextYear = Number(mo) === 12 ? Number(yr) + 1 : Number(yr);
+      const lastDay = new Date(nextYear, nextMonth, 0).getDate();
+      const dueDate = `${String(lastDay).padStart(2, '0')}/${String(nextMonth).padStart(2, '0')}/${nextYear}`;
+
+      const paymentRecord = state.darfPayments?.[period] || null;
+      const isPaid = Boolean(paymentRecord);
+
+      return {
+        period,
+        dueDate,
+        totalDarf,
+        isPaid,
+        paymentRecord,
+        classes: [
+          {
+            key: 'acoes',
+            title: monthMetrics.acoes.title,
+            sales: monthMetrics.acoes.sales,
+            gain: monthMetrics.acoes.gain,
+            lossUsed: acoesExempt ? 0 : Math.min(lossAcoes, Math.max(0, monthMetrics.acoes.gain)),
+            netBase: acoesNetBase,
+            darf: acoesDarf,
+            status: acoesExempt && monthMetrics.acoes.gain > 0 ? 'Isento (Vendas <= R$ 20 mil)' : 'Alíquota 15%'
+          },
+          {
+            key: 'fiis',
+            title: monthMetrics.fiis.title,
+            sales: monthMetrics.fiis.sales,
+            gain: monthMetrics.fiis.gain,
+            lossUsed: Math.min(lossFiis, Math.max(0, monthMetrics.fiis.gain)),
+            netBase: fiisNetBase,
+            darf: fiisDarf,
+            status: 'Sem isenção • Alíquota 20%'
+          },
+          {
+            key: 'etfs',
+            title: monthMetrics.etfs.title,
+            sales: monthMetrics.etfs.sales,
+            gain: monthMetrics.etfs.gain,
+            lossUsed: 0,
+            netBase: etfsNetBase,
+            darf: etfsDarf,
+            status: 'Sem isenção • Alíquota 15%'
+          }
+        ]
+      };
+    }
+
+    let pendingDarfPayContext = null;
+
+    function openDarfPayModal(period, defaultAmount) {
+      pendingDarfPayContext = { period, defaultAmount };
+      const subEl = document.getElementById('darf-modal-subtitle');
+      const calcEl = document.getElementById('darf-modal-calc-value');
+      const dateInput = document.getElementById('darf-pay-date');
+      const amountInput = document.getElementById('darf-pay-amount');
+
+      if (subEl) subEl.textContent = `Competência: ${formatYearMonthPT(period)}`;
+      if (calcEl) calcEl.textContent = fmtBRL(defaultAmount);
+
+      const existing = state.darfPayments?.[period];
+      const todayBr = formatISOToBR(new Date().toISOString().slice(0, 10));
+      if (dateInput) dateInput.value = existing?.paidDate ? formatISOToBR(existing.paidDate) : todayBr;
+      if (amountInput) {
+        const baseVal = existing?.paidAmount !== undefined && existing?.paidAmount !== null
+          ? Number(existing.paidAmount)
+          : Number(defaultAmount || 0);
+        amountInput.value = baseVal.toFixed(2);
+      }
+
+      const modal = document.getElementById('darf-pay-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeDarfPayModal(revertCheckbox = false) {
+      const modal = document.getElementById('darf-pay-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      if (revertCheckbox && pendingDarfPayContext) {
+        const cb = document.getElementById('ir-darf-paid-checkbox');
+        if (cb) cb.checked = Boolean(state.darfPayments?.[pendingDarfPayContext.period]);
+      }
+      pendingDarfPayContext = null;
+    }
+
+    async function confirmDarfPayment(event) {
+      event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
+      const period = pendingDarfPayContext?.period || (document.getElementById('ir-period')?.value || '2026-12');
+      const dateBr = (document.getElementById('darf-pay-date')?.value || '').trim();
+      const paidDateISO = parseBRToISO(dateBr);
+      const paidAmount = parseFloat(document.getElementById('darf-pay-amount')?.value || '0');
+
+      if (!paidDateISO) {
+        showToast('Informe uma data de pagamento válida no formato DD/MM/AAAA.', true);
+        document.getElementById('darf-pay-date')?.focus();
+        return;
+      }
+      if (isNaN(paidAmount) || paidAmount < 0) {
+        showToast('Informe um valor pago válido.', true);
+        document.getElementById('darf-pay-amount')?.focus();
+        return;
+      }
+
+      if (!state.darfPayments) state.darfPayments = {};
+      state.darfPayments[period] = {
+        paidDate: paidDateISO,
+        paidAmount: Number(paidAmount.toFixed(2))
+      };
+      saveLocalDarfPayments();
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          await supabaseClient.from('darf_pagamentos').upsert([{
+            user_id: currentUser.id,
+            competencia: period,
+            pago: true,
+            data_pagamento: paidDateISO,
+            valor_pago: Number(paidAmount.toFixed(2))
+          }], { onConflict: 'user_id,competencia' });
+        } catch (_e) {}
+      }
+
+      closeDarfPayModal(false);
+      renderIR();
+      showToast(`DARF de ${formatYearMonthPT(period)} registrado: ${fmtBRL(paidAmount)} em ${formatISOToBR(paidDateISO)}!`);
+    }
+
+    async function toggleDarfPaidStatus(checked) {
+      const period = document.getElementById('ir-period')?.value || '2026-12';
+      if (!state.darfPayments) state.darfPayments = {};
+
+      if (checked) {
+        const ir = computeIRMetrics();
+        openDarfPayModal(period, ir.totalDarf);
+        return;
+      }
+
+      delete state.darfPayments[period];
+      saveLocalDarfPayments();
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          await supabaseClient.from('darf_pagamentos').delete().eq('competencia', period);
+        } catch (_e) {}
+      }
+
+      renderIR();
+      showToast(`DARF de ${formatYearMonthPT(period)} desmarcado (pendente).`);
     }
 
     function renderIR() {
       initIrPeriodControls();
-      const calc = getCurrentIrCalculation();
-      const {
-        period,
-        curMonth,
-        prevLossAcoes,
-        prevLossFiis,
-        acoesExempt,
-        acoesTaxableBase,
-        acoesTax,
-        fiisTaxableBase,
-        fiisTax,
-        totalDarf,
-        isPaid,
-        paidDate,
-        paidAmount
-      } = calc;
+      const ir = computeIRMetrics();
 
-      const autoLossAcoesEl = document.getElementById('ir-auto-loss-acoes');
-      const autoLossFiisEl = document.getElementById('ir-auto-loss-fiis');
-      if (autoLossAcoesEl) autoLossAcoesEl.textContent = fmtBRL(prevLossAcoes);
-      if (autoLossFiisEl) autoLossFiisEl.textContent = fmtBRL(prevLossFiis);
-
-      const paidCheckbox = document.getElementById('ir-darf-paid-checkbox');
+      const paidCb = document.getElementById('ir-darf-paid-checkbox');
       const paidHint = document.getElementById('ir-darf-paid-hint');
-      if (paidCheckbox) paidCheckbox.checked = isPaid;
+      if (paidCb) paidCb.checked = ir.isPaid;
       if (paidHint) {
-        paidHint.textContent = isPaid
-          ? `Pago em ${formatISOToBR(paidDate)} (${fmtBRL(paidAmount)})`
-          : 'Marque após quitar o DARF 6015';
+        if (ir.isPaid) {
+          const paidValText = ir.paymentRecord?.paidAmount !== undefined && ir.paymentRecord?.paidAmount !== null
+            ? ` • ${fmtBRL(ir.paymentRecord.paidAmount)}`
+            : '';
+          paidHint.textContent = `Pago em ${formatISOToBR(ir.paymentRecord.paidDate)}${paidValText}`;
+          paidHint.className = 'text-[10px] font-semibold text-emerald-500';
+        } else {
+          paidHint.textContent = 'Marque após quitar o DARF 6015';
+          paidHint.className = 'text-[10px] text-slate-500 dark:text-slate-400';
+        }
       }
 
-      const cardsEl = document.getElementById('ir-class-cards');
-      if (cardsEl) {
-        cardsEl.innerHTML = `
-          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-blue-500 uppercase">Ações (Swing Trade)</span>
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${acoesExempt ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">
-                ${acoesExempt ? 'Isento (≤ R$ 20k)' : 'Tributável 15%'}
-              </span>
+      const cardsContainer = document.getElementById('ir-class-cards');
+      if (cardsContainer) {
+        cardsContainer.innerHTML = ir.classes.map(c => `
+          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-bold text-sm">${c.title}</h4>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-300">${c.status}</span>
             </div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Vendas no Mês:</span><strong>${fmtBRL(curMonth.acoesSales)}</strong></div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Resultado Líquido:</span><strong class="${curMonth.acoesNet >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(curMonth.acoesNet)}</strong></div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Prejuízo Comp. (Auto):</span><strong>${fmtBRL(prevLossAcoes)}</strong></div>
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs">
-              <span class="font-semibold">IR Devido (15%):</span>
-              <strong class="text-sm font-extrabold text-blue-500">${fmtBRL(acoesTax)}</strong>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-slate-500">Vendas no Mês:</span><strong>${fmtBRL(c.sales)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Lucro/Prejuízo Apurado:</span><strong class="${c.gain >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(c.gain)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Prejuízo Compensado:</span><strong>- ${fmtBRL(c.lossUsed)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Base Tributável:</span><strong>${fmtBRL(c.netBase)}</strong></div>
             </div>
-          </div>
-
-          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-emerald-500 uppercase">FIIs & Fiagros</span>
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/15 text-purple-400">Alíquota 20%</span>
-            </div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Resultado Líquido:</span><strong class="${curMonth.fiisNet >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(curMonth.fiisNet)}</strong></div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Prejuízo Comp. (Auto):</span><strong>${fmtBRL(prevLossFiis)}</strong></div>
-            <div class="text-xs flex justify-between"><span class="text-slate-500">Base Tributável:</span><strong>${fmtBRL(fiisTaxableBase)}</strong></div>
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs">
-              <span class="font-semibold">IR Devido (20%):</span>
-              <strong class="text-sm font-extrabold text-emerald-500">${fmtBRL(fiisTax)}</strong>
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">IR Devido:</span>
+              <strong class="text-base font-extrabold ${c.darf > 0 ? 'text-amber-500' : 'text-emerald-500'}">${fmtBRL(c.darf)}</strong>
             </div>
           </div>
-
-          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-500 uppercase">ETFs & Exterior</span>
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400">Apuração Separada</span>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
-              ETFs de renda variável e ativos no exterior possuem regras próprias de apuração e câmbio na venda. Confira as notas de corretagem e extratos internacionais.
-            </p>
-          </div>
-        `;
+        `).join('');
       }
 
-      const mirrorEl = document.getElementById('ir-darf-mirror');
-      if (mirrorEl) {
-        const [yyyy, mm] = period.split('-');
-        const dueDate = `Último dia útil de ${mm}/${yyyy} (ref. mês seguinte)`;
-        const statusBadgeHtml = isPaid
-          ? `<span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-extrabold">✓ PAGO em ${formatISOToBR(paidDate)} (${fmtBRL(paidAmount)})</span>`
-          : totalDarf >= 10
-          ? `<span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-extrabold">PENDENTE DE PAGAMENTO</span>`
-          : `<span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">DISPENSADO / SEM DARF</span>`;
+      const mirror = document.getElementById('ir-darf-mirror');
+      if (mirror) {
+        const statusBadge = ir.isPaid
+          ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">✓ DARF Pago em ${formatISOToBR(ir.paymentRecord.paidDate)}</span>`
+          : ir.totalDarf >= 10
+          ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">A Pagar (Venc. ${ir.dueDate})</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold">Dispensado (&lt; R$ 10,00)</span>`;
 
-        mirrorEl.innerHTML = `
+        mirror.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
+            <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Espelho DARF • Código 6015</span>
-                ${statusBadgeHtml}
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">DARF • Código 6015</span>
+                <span class="text-xs text-slate-400">Competência: ${formatYearMonthPT(ir.period)} • Vencimento: ${ir.dueDate}</span>
+                ${statusBadge}
               </div>
-              <h4 class="text-lg font-extrabold mt-1">Período de Apuração: ${formatYearMonthPT(period)}</h4>
-              <p class="text-xs text-slate-300 mt-0.5">Vencimento legal: ${dueDate} • DARFs abaixo de R$ 10,00 acumulam para o próximo mês.</p>
+              <h4 class="text-lg font-bold">Espelho Consolidado de Recolhimento (SicalcWeb)</h4>
+              <p class="text-xs text-slate-300">
+                ${ir.isPaid
+                  ? `Pagamento quitado${ir.paymentRecord?.paidAmount !== undefined && ir.paymentRecord?.paidAmount !== null ? ` no valor de ${fmtBRL(ir.paymentRecord.paidAmount)}` : ''}. Desmarque a caixa acima caso precise estornar o status.`
+                  : ir.totalDarf >= 10
+                  ? 'Valor igual ou superior a R$ 10,00 — recolhimento obrigatório até o último dia útil do mês seguinte.'
+                  : 'Valor inferior a R$ 10,00 — dispensado de emissão no mês (acumula para os próximos meses).'}
+              </p>
             </div>
             <div class="text-right">
-              <span class="text-xs text-slate-400 block">${isPaid ? 'Valor Pago' : 'Total a Pagar'}</span>
-              <strong class="text-2xl font-extrabold ${isPaid ? 'text-emerald-400' : (totalDarf >= 10 ? 'text-amber-400' : 'text-emerald-400')}">${fmtBRL(isPaid ? paidAmount : totalDarf)}</strong>
-              ${isPaid && Math.abs(paidAmount - totalDarf) >= 0.01 ? `<span class="block text-[11px] text-slate-400 mt-0.5">Apurado: ${fmtBRL(totalDarf)}</span>` : ''}
+              <span class="text-xs text-slate-400 block">${ir.isPaid ? 'Valor Quitado' : 'Valor Total do DARF'}</span>
+              <strong class="text-2xl sm:text-3xl font-extrabold ${ir.isPaid ? 'text-emerald-400' : ir.totalDarf >= 10 ? 'text-amber-400' : 'text-emerald-400'}">
+                ${fmtBRL(ir.isPaid && ir.paymentRecord?.paidAmount !== undefined && ir.paymentRecord?.paidAmount !== null ? ir.paymentRecord.paidAmount : ir.totalDarf)}
+              </strong>
             </div>
           </div>
         `;
       }
 
-      const periodLabelPT = formatYearMonthPT(period);
+      const periodLabel = formatYearMonthPT(ir.period);
       const bensTitle = document.getElementById('ir-bens-title');
       const bensBadge = document.getElementById('ir-bens-period-badge');
-      if (bensTitle) bensTitle.textContent = `Bens e Direitos (Posição até ${periodLabelPT})`;
-      if (bensBadge) bensBadge.textContent = `Posição até ${periodLabelPT}`;
+      if (bensTitle) bensTitle.textContent = `Bens e Direitos (Posição até ${periodLabel})`;
+      if (bensBadge) bensBadge.textContent = `Posição até ${periodLabel}`;
+
+      const periodPositions = computePositionsUpToPeriod(ir.period);
+      const groups = [
+        { code: 'Grupo 03 • Código 01', title: 'Ações (Inclusive Listadas em Bolsa)', items: periodPositions.filter(p => p.classe === 'Ações' && p.quantidade > 0) },
+        { code: 'Grupo 07 • Código 03', title: 'Fundos de Investimento Imobiliário (FIIs)', items: periodPositions.filter(p => p.classe === 'FIIs' && p.quantidade > 0) },
+        { code: 'Grupo 07 • Código 09', title: 'ETFs (Fundos de Índice no Brasil e Exterior)', items: periodPositions.filter(p => p.classe === 'ETF' && p.quantidade > 0) },
+        { code: 'Grupo 04 • Código 02', title: 'Títulos Públicos e Privados (Tesouro Direto & Renda Fixa)', items: periodPositions.filter(p => (p.classe === 'Tesouro Direto' || p.classe === 'Renda Fixa') && p.quantidade > 0) }
+      ];
 
       const bensContainer = document.getElementById('ir-bens-container');
       if (bensContainer) {
-        const activePos = computePositionsUpToMonth(period);
-        const groups = [
-          { code: 'Grupo 03 • Cód. 01', title: 'Ações', items: activePos.filter(p => p.classe === 'Ações') },
-          { code: 'Grupo 07 • Cód. 03', title: 'Fundos de Investimento Imobiliário (FIIs)', items: activePos.filter(p => p.classe === 'FIIs') },
-          { code: 'Grupo 07 • Cód. 09', title: 'ETFs / Demais Fundos', items: activePos.filter(p => p.classe === 'ETF') },
-          { code: 'Grupo 04 • Cód. 02', title: 'Tesouro Direto & Renda Fixa', items: activePos.filter(p => p.classe === 'Tesouro Direto' || p.classe === 'Renda Fixa') }
-        ];
-
         bensContainer.innerHTML = groups.map(g => {
-          const groupTotal = g.items.reduce((s, item) => s + item.custoTotal, 0);
+          const subtotal = g.items.reduce((s, i) => s + i.custoTotal, 0);
           return `
             <div class="p-5 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">${g.code}</span>
+                  <span class="text-xs font-bold text-emerald-500">${g.code}</span>
                   <h4 class="font-bold text-sm">${g.title}</h4>
                 </div>
-                <span class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">Custo Total (até ${periodLabelPT}): ${fmtBRL(groupTotal)}</span>
+                <span class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">Subtotal Custo: ${fmtBRL(subtotal)}</span>
               </div>
-
               ${g.items.length === 0
-                ? `<p class="text-xs text-slate-400">Nenhum bem com saldo positivo até ${periodLabelPT} nesta categoria.</p>`
-                : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ? `<p class="text-xs text-slate-500">Nenhum ativo custodiado nesta categoria até ${periodLabel}.</p>`
+                : `<div class="space-y-2">
                     ${g.items.map(item => {
                       const isForeign = item.moeda !== 'BRL';
-                      const txFx = getTransactionFxRate({ taxa_cambio: item.lastTxFxRate }, item);
+                      const effectiveFx = (item.lastTxFxRate && item.lastTxFxRate > 0) ? item.lastTxFxRate : item.fxRate;
+                      const origInfo = isForeign
+                        ? ` | CUSTO MOEDA ORIGEM: ${fmtOrigCurrency(item.custoOrigTotal, item.moeda)} (CÂMBIO LANÇAMENTO: R$ ${effectiveFx.toFixed(4).replace('.', ',')})`
+                        : '';
                       return `
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
-                          <div class="flex items-center justify-between font-bold">
-                            <span>${item.ticker} • ${item.nome} <span class="text-[10px] text-slate-400">(${item.moeda})</span></span>
-                            <span class="text-emerald-500">${fmtBRL(item.custoTotal)}</span>
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                          <div>
+                            <div class="font-bold text-slate-900 dark:text-white">${item.ticker} — ${item.nome} ${item.cnpj ? `• CNPJ: ${item.cnpj}` : ''}</div>
+                            <p class="text-slate-600 dark:text-slate-300 mt-0.5">
+                              DISCRIMINAÇÃO: ${fmtNum(item.quantidade, (item.classe === 'Tesouro Direto' || item.classe === 'Renda Fixa') ? 2 : 0)} UNIDADES/COTAS DE ${item.ticker} (${item.nome.toUpperCase()}), AO PREÇO MÉDIO DE ${fmtOrigCurrency(item.precoMedioOrig, item.moeda)}${origInfo}.
+                            </p>
                           </div>
-                          <div class="text-slate-500 dark:text-slate-400">
-                            CNPJ: ${item.cnpj || 'Não informado'} • Qtd: ${fmtNum(item.quantidade, (item.classe === 'Tesouro Direto' || item.classe === 'Renda Fixa') ? 2 : 0)} • PM: ${fmtOrigCurrency(item.precoMedioOrig, item.moeda)} (${fmtBRL(item.precoMedio)})
-                            ${isForeign ? ` • Câmbio: R$ ${txFx.toFixed(4).replace('.', ',')}` : ''}
+                          <div class="text-right shrink-0">
+                            <span class="text-[11px] text-slate-500 block">Situação em ${periodLabel}</span>
+                            <strong class="text-sm font-extrabold">${fmtBRL(item.custoTotal)}</strong>
                           </div>
                         </div>
                       `;
@@ -5342,40 +5325,41 @@
     }
 
     function exportIRCsv() {
-      const calc = getCurrentIrCalculation();
-      const { period, curMonth, prevLossAcoes, prevLossFiis, acoesTax, fiisTax, totalDarf, isPaid, paidDate, paidAmount } = calc;
-      const lines = [
-        ['Competencia', 'Classe', 'Vendas_Mes_BRL', 'Resultado_Liquido_BRL', 'Prejuizo_Compensado_BRL', 'IR_Devido_BRL', 'DARF_Pago', 'Data_Pagamento', 'Valor_Pago_BRL'],
-        [period, 'Acoes', curMonth.acoesSales.toFixed(2), curMonth.acoesNet.toFixed(2), prevLossAcoes.toFixed(2), acoesTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
-        [period, 'FIIs', '0.00', curMonth.fiisNet.toFixed(2), prevLossFiis.toFixed(2), fiisTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
-        [period, 'TOTAL_DARF_6015', '', '', '', totalDarf.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : '']
+      const ir = computeIRMetrics();
+      const periodPositions = computePositionsUpToPeriod(ir.period);
+      const rows = [
+        ['Tipo', 'Classe/Codigo', 'Ativo', 'Moeda', 'Quantidade', 'Preco Medio Orig', 'Situacao Custo BRL', 'DARF 6015', 'Status DARF'],
+        ...ir.classes.map(c => ['Apuracao DARF', c.title, ir.period, 'BRL', '-', '-', c.netBase.toFixed(2), c.darf.toFixed(2), ir.isPaid ? `Pago em ${ir.paymentRecord.paidDate}` : 'Pendente']),
+        ...periodPositions
+          .filter(p => p.quantidade > 0)
+          .map(p => ['Bens e Direitos', p.classe, `${p.ticker} (${p.cnpj || 'Sem CNPJ'})`, p.moeda, p.quantidade, p.precoMedioOrig.toFixed(2), p.custoTotal.toFixed(2), '0.00', '-'])
       ];
 
-      const csvContent = '\uFEFF' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `apuracao-ir-darf-${period}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast(`CSV da apuração ${formatYearMonthPT(period)} exportado!`);
+      const csvContent = 'data:text/csv;charset=utf-8,﻿' + rows.map(r => r.join(';')).join('
+');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `CarteiraPro_IR_${ir.period}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Relatório CSV exportado!');
     }
 
     // =========================================================================
-    // 11.1 IMPORTAÇÃO E PLANILHA PADRÃO EXCEL (.XLSX)
+    // 11.1 IMPORTAÇÃO E EXPORTAÇÃO DE PLANILHA PADRÃO EXCEL (.XLSX)
     // =========================================================================
     function openExcelImportModal() {
       const modal = document.getElementById('excel-modal');
       const summary = document.getElementById('excel-import-summary');
-      const fileInput = document.getElementById('excel-file-input');
       const fileLabel = document.getElementById('excel-file-label');
+      const fileInput = document.getElementById('excel-file-input');
       if (summary) {
         summary.classList.add('hidden');
         summary.innerHTML = '';
       }
-      if (fileInput) fileInput.value = '';
       if (fileLabel) fileLabel.textContent = 'Clique para selecionar o arquivo .xlsx ou .xls';
+      if (fileInput) fileInput.value = '';
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -5392,216 +5376,251 @@
 
     function downloadStandardExcel(includeCurrentData = true) {
       if (!window.XLSX) {
-        showToast('Biblioteca de Excel não carregada. Verifique a conexão com a internet.', true);
+        showToast('Biblioteca Excel ainda carregando. Tente novamente em instantes.', true);
         return;
       }
 
-      const assetMapById = Object.fromEntries(state.assets.map(a => [a.id, a]));
-      const useSample = !includeCurrentData || state.assets.length === 0;
-      const sample = getSampleData();
-      const sampleAssetById = Object.fromEntries(sample.assets.map(a => [a.id, a]));
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
+      const useCurrent = includeCurrentData && state.assets.length > 0;
 
-      const assetsSource = useSample ? sample.assets : state.assets;
-      const txSource = useSample ? sample.transactions : state.transactions;
-      const divSource = useSample ? sample.dividends : state.dividends;
-      const lookupAsset = useSample ? sampleAssetById : assetMapById;
+      const ativosRows = useCurrent
+        ? state.assets.map(a => ({
+            Ticker: a.ticker,
+            Nome: a.nome,
+            Classe: a.classe,
+            Moeda: inferCurrencyFromTicker(a.ticker, a.moeda),
+            CNPJ: a.cnpj || '',
+            Cotacao_Atual: Number(a.cotacao_atual || 0),
+            Peso_Alvo_Pct: Number(a.peso_alvo || 0)
+          }))
+        : [
+            { Ticker: 'BBAS3', Nome: 'Banco do Brasil S.A.', Classe: 'Ações', Moeda: 'BRL', CNPJ: '00.000.000/0001-91', Cotacao_Atual: 28.50, Peso_Alvo_Pct: 25 },
+            { Ticker: 'GGRC11', Nome: 'GGR Covepi Renda FII', Classe: 'FIIs', Moeda: 'BRL', CNPJ: '26.614.291/0001-00', Cotacao_Atual: 11.40, Peso_Alvo_Pct: 25 },
+            { Ticker: 'TFLO', Nome: 'iShares Treasury Floating Rate Bond ETF', Classe: 'ETF', Moeda: 'USD', CNPJ: '', Cotacao_Atual: 50.65, Peso_Alvo_Pct: 25 },
+            { Ticker: 'TESOURO SELIC 2029', Nome: 'Tesouro Selic 2029 (LFT)', Classe: 'Tesouro Direto', Moeda: 'BRL', CNPJ: '00.394.460/0409-50', Cotacao_Atual: 15820.00, Peso_Alvo_Pct: 25 }
+          ];
 
-      const ativosRows = assetsSource.map(a => ({
-        Ticker: a.ticker,
-        Nome: a.nome,
-        Classe: a.classe,
-        Moeda: inferCurrencyFromTicker(a.ticker, a.moeda),
-        CNPJ: a.cnpj || '',
-        Cotacao_Atual: Number(a.cotacao_atual || 0),
-        Peso_Alvo_Pct: Number(a.peso_alvo || 0)
-      }));
+      const operacoesRows = useCurrent
+        ? [...state.transactions]
+            .sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)))
+            .map(tx => {
+              const ast = assetLookup[tx.ativo_id];
+              return {
+                Data: formatISOToBR(tx.data_operacao),
+                Ticker: ast ? ast.ticker : '',
+                Tipo: tx.tipo,
+                Quantidade: Number(tx.quantidade || 0),
+                Preco_Unitario: Number(tx.valor_unitario || 0),
+                Taxas: Number(tx.taxas || 0)
+              };
+            })
+        : [
+            { Data: '10/02/2026', Ticker: 'BBAS3', Tipo: 'Compra', Quantidade: 100, Preco_Unitario: 24.80, Taxas: 0 },
+            { Data: '08/04/2026', Ticker: 'GGRC11', Tipo: 'Compra', Quantidade: 200, Preco_Unitario: 10.75, Taxas: 0 },
+            { Data: '15/06/2026', Ticker: 'TFLO', Tipo: 'Compra', Quantidade: 20, Preco_Unitario: 50.45, Taxas: 0 }
+          ];
 
-      const operacoesRows = txSource.map(t => {
-        const ast = lookupAsset[t.ativo_id];
-        return {
-          Data: formatISOToBR(t.data_operacao || t.data || ''),
-          Ticker: ast?.ticker || '',
-          Tipo: t.tipo,
-          Quantidade: Number(t.quantidade || 0),
-          Preco_Unitario: Number(t.valor_unitario ?? t.preco ?? 0),
-          Taxas: Number(t.taxas || 0),
-          Cambio: (t.taxa_cambio && Number(t.taxa_cambio) > 0) ? Number(t.taxa_cambio) : ''
-        };
-      });
-
-      const proventosRows = divSource.map(d => {
-        const ast = lookupAsset[d.ativo_id];
-        return {
-          Data: formatISOToBR(d.data_pagamento || d.data || ''),
-          Ticker: ast?.ticker || '',
-          Tipo: d.tipo,
-          Valor_Liquido: Number(d.valor_liquido || 0)
-        };
-      });
-
-      const instrucoesRows = [
-        { Aba: 'Ativos', Coluna: 'Ticker', Regra: 'Obrigatório. Ex: PETR4, HGLG11, TFLO, TESOURO SELIC 2029.' },
-        { Aba: 'Ativos', Coluna: 'Classe', Regra: 'Ações, FIIs, ETF, Tesouro Direto ou Renda Fixa.' },
-        { Aba: 'Ativos', Coluna: 'Moeda', Regra: 'BRL, USD, EUR ou GBP (se vazio, detecta pelo ticker).' },
-        { Aba: 'Operacoes', Coluna: 'Data', Regra: 'Formato DD/MM/AAAA (ex: 10/12/2026).' },
-        { Aba: 'Operacoes', Coluna: 'Tipo', Regra: 'Compra, Venda, Amortização, Desdobramento, Grupamento ou Bonificação.' },
-        { Aba: 'Operacoes', Coluna: 'Cambio', Regra: 'Opcional. Câmbio (ex: 5.7500) para lançamentos estrangeiros.' },
-        { Aba: 'Proventos', Coluna: 'Tipo', Regra: 'Dividendo, JCP ou Rendimento.' }
-      ];
+      const proventosRows = useCurrent
+        ? [...state.dividends]
+            .sort((a, b) => normalizeDateToISO(a.data_pagamento).localeCompare(normalizeDateToISO(b.data_pagamento)))
+            .map(div => {
+              const ast = assetLookup[div.ativo_id];
+              return {
+                Data: formatISOToBR(div.data_pagamento),
+                Ticker: ast ? ast.ticker : '',
+                Tipo: div.tipo,
+                Valor_Liquido: Number(div.valor_liquido || 0)
+              };
+            })
+        : [
+            { Data: '28/11/2026', Ticker: 'BBAS3', Tipo: 'JCP', Valor_Liquido: 85.40 },
+            { Data: '08/12/2026', Ticker: 'GGRC11', Tipo: 'Rendimento', Valor_Liquido: 21.00 }
+          ];
 
       const wb = XLSX.utils.book_new();
+
       const wsAtivos = XLSX.utils.json_to_sheet(ativosRows);
-      const wsOps = XLSX.utils.json_to_sheet(operacoesRows);
-      const wsProvs = XLSX.utils.json_to_sheet(proventosRows);
-      const wsInst = XLSX.utils.json_to_sheet(instrucoesRows);
-
-      wsAtivos['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 22 }, { wch: 15 }, { wch: 15 }];
-      wsOps['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 12 }];
-      wsProvs['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 15 }, { wch: 16 }];
-      wsInst['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 68 }];
-
+      wsAtivos['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 16 }, { wch: 10 }, { wch: 22 }, { wch: 16 }, { wch: 15 }];
       XLSX.utils.book_append_sheet(wb, wsAtivos, 'Ativos');
+
+      const wsOps = XLSX.utils.json_to_sheet(operacoesRows);
+      wsOps['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 12 }];
       XLSX.utils.book_append_sheet(wb, wsOps, 'Operacoes');
-      XLSX.utils.book_append_sheet(wb, wsProvs, 'Proventos');
-      XLSX.utils.book_append_sheet(wb, wsInst, 'Instrucoes');
 
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const fileName = includeCurrentData && state.assets.length > 0
-        ? `CarteiraPro_Padrao_${todayStr}.xlsx`
-        : `CarteiraPro_Modelo_Padrao.xlsx`;
+      const wsProv = XLSX.utils.json_to_sheet(proventosRows);
+      wsProv['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 16 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsProv, 'Proventos');
 
-      XLSX.writeFile(wb, fileName);
-      showToast(`Planilha "${fileName}" baixada com sucesso!`);
+      const wsGuia = XLSX.utils.aoa_to_sheet([
+        ['GUIA DE PREENCHIMENTO - CARTEIRAPRO'],
+        [''],
+        ['1. Aba Ativos:', 'Colunas: Ticker, Nome, Classe (Ações | FIIs | ETF | Tesouro Direto), Moeda (BRL | USD | EUR | GBP), CNPJ, Cotacao_Atual, Peso_Alvo_Pct'],
+        ['   Regra de Atualização:', 'Se o Ticker já existir na carteira, ele será atualizado com os novos valores da planilha (sem duplicar).'],
+        [''],
+        ['2. Aba Operacoes:', 'Colunas: Data (DD/MM/AAAA), Ticker, Tipo (Compra | Venda | Amortização | Desdobramento | Grupamento | Bonificação), Quantidade, Preco_Unitario, Taxas'],
+        ['   Regra de Atualização:', 'Se já existir operação com mesma Data + Ticker + Tipo + Quantidade, o Preço Unitário e Taxas serão atualizados.'],
+        [''],
+        ['3. Aba Proventos:', 'Colunas: Data (DD/MM/AAAA), Ticker, Tipo (Dividendo | JCP | Rendimento), Valor_Liquido'],
+        ['   Regra de Atualização:', 'Se já existir provento com mesma Data + Ticker + Tipo, o Valor_Liquido será atualizado.']
+      ]);
+      wsGuia['!cols'] = [{ wch: 24 }, { wch: 95 }];
+      XLSX.utils.book_append_sheet(wb, wsGuia, 'Instrucoes');
+
+      const suffix = useCurrent ? 'Carteira_Atual' : 'Modelo_Padrao';
+      XLSX.writeFile(wb, `CarteiraPro_${suffix}.xlsx`);
+      showToast('Planilha padrão Excel (.xlsx) baixada!');
     }
 
-    function parseExcelDateCell(rawVal) {
-      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
-      if (typeof rawVal === 'number' && !isNaN(rawVal)) {
-        const utcDays = Math.floor(rawVal - 25569);
+    function normalizeHeaderKey(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function parseExcelNumber(val, fallback = 0) {
+      if (typeof val === 'number' && !isNaN(val)) return val;
+      if (val === null || val === undefined || val === '') return fallback;
+      let s = String(val).trim().replace(/R\$|US\$|€|£|\s/g, '');
+      if (s.includes(',') && s.includes('.')) {
+        s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+      } else if (s.includes(',')) {
+        s = s.replace(',', '.');
+      }
+      const n = parseFloat(s);
+      return isNaN(n) ? fallback : n;
+    }
+
+    function parseExcelDateToISO(val) {
+      if (!val) return null;
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const y = val.getUTCFullYear();
+        const m = String(val.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(val.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      if (typeof val === 'number' && val > 20000 && val < 90000) {
+        const utcDays = Math.floor(val - 25569);
         const dt = new Date(utcDays * 86400 * 1000);
         if (!isNaN(dt.getTime())) {
           return dt.toISOString().slice(0, 10);
         }
       }
-      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
-        return rawVal.toISOString().slice(0, 10);
-      }
-      const str = String(rawVal).trim();
-      const brMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      if (brMatch) {
-        const dd = brMatch[1].padStart(2, '0');
-        const mm = brMatch[2].padStart(2, '0');
-        const yyyy = brMatch[3];
-        return `${yyyy}-${mm}-${dd}`;
-      }
-      return normalizeDateToISO(str);
+      const str = String(val).trim();
+      const brIso = parseBRToISO(str);
+      if (brIso) return brIso;
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str.slice(0, 10);
+      return null;
     }
 
-    function parseExcelNumberCell(rawVal, fallback = 0) {
-      if (typeof rawVal === 'number') return isNaN(rawVal) ? fallback : rawVal;
-      if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') return fallback;
-      const cleaned = String(rawVal).trim().replace(/\s+/g, '').replace(/\.(?=\d{3}(?:,|$))/g, '').replace(',', '.');
-      const num = parseFloat(cleaned);
-      return isNaN(num) ? fallback : num;
+    function normalizeAssetClassFromExcel(rawClass) {
+      const k = normalizeHeaderKey(rawClass);
+      if (k.includes('fii') || k.includes('imob')) return 'FIIs';
+      if (k.includes('etf')) return 'ETF';
+      if (k.includes('tesouro') || k.includes('selic') || k.includes('ipca')) return 'Tesouro Direto';
+      if (k.includes('rendafixa') || k.includes('cdb') || k.includes('lci') || k.includes('lca') || k.includes('debenture')) return 'Renda Fixa';
+      return 'Ações';
     }
 
-    function normalizeExcelClass(rawClass) {
-      const c = String(rawClass || '').trim().toLowerCase();
-      if (c.includes('ação') || c.includes('acao') || c === 'acoes') return 'Ações';
-      if (c.includes('fii') || c.includes('imobili')) return 'FIIs';
-      if (c.includes('etf')) return 'ETF';
-      if (c.includes('tesouro')) return 'Tesouro Direto';
-      if (c.includes('renda fixa') || c.includes('cdb') || c.includes('lci') || c.includes('lca')) return 'Renda Fixa';
-      return rawClass ? String(rawClass).trim() : 'Ações';
+    function normalizeTxTypeFromExcel(rawType) {
+      const k = normalizeHeaderKey(rawType);
+      if (k.startsWith('vend')) return 'Venda';
+      if (k.startsWith('amort')) return 'Amortização';
+      if (k.startsWith('desdob')) return 'Desdobramento';
+      if (k.startsWith('grup')) return 'Grupamento';
+      if (k.startsWith('bonif')) return 'Bonificação';
+      return 'Compra';
     }
 
-    function normalizeExcelTxType(rawType) {
-      const t = String(rawType || '').trim().toLowerCase();
-      if (t.startsWith('comp')) return 'Compra';
-      if (t.startsWith('vend')) return 'Venda';
-      if (t.startsWith('amort')) return 'Amortização';
-      if (t.startsWith('desdob')) return 'Desdobramento';
-      if (t.startsWith('grup')) return 'Grupamento';
-      if (t.startsWith('bonif')) return 'Bonificação';
-      return rawType ? String(rawType).trim() : 'Compra';
-    }
-
-    function normalizeExcelDivType(rawType) {
-      const t = String(rawType || '').trim().toLowerCase();
-      if (t.startsWith('jcp') || t.includes('juros')) return 'JCP';
-      if (t.startsWith('rend')) return 'Rendimento';
+    function normalizeDivTypeFromExcel(rawType) {
+      const k = normalizeHeaderKey(rawType);
+      if (k.includes('jcp') || k.includes('juros')) return 'JCP';
+      if (k.includes('rend')) return 'Rendimento';
       return 'Dividendo';
+    }
+
+    function mapExcelRowKeys(rawRow) {
+      const out = {};
+      Object.keys(rawRow || {}).forEach(k => {
+        out[normalizeHeaderKey(k)] = rawRow[k];
+      });
+      return out;
     }
 
     async function handleExcelFileSelected(event) {
       const file = event.target?.files?.[0];
       if (!file) return;
-      if (!window.XLSX) {
-        showToast('Biblioteca de Excel não carregada.', true);
-        return;
-      }
 
       const fileLabel = document.getElementById('excel-file-label');
-      if (fileLabel) fileLabel.textContent = `Arquivo selecionado: ${file.name}`;
+      if (fileLabel) fileLabel.textContent = `Processando: ${file.name}...`;
 
       try {
         const buffer = await file.arrayBuffer();
-        const wb = XLSX.read(buffer, { type: 'array' });
+        const wb = XLSX.read(buffer, { type: 'array', cellDates: true });
 
-        const sheetNamesLower = {};
-        wb.SheetNames.forEach(name => {
-          sheetNamesLower[name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] = name;
-        });
+        const sheetNames = wb.SheetNames || [];
+        const findSheet = (keywords) => {
+          const foundName = sheetNames.find(name => {
+            const norm = normalizeHeaderKey(name);
+            return keywords.some(kw => norm.includes(kw));
+          });
+          return foundName ? XLSX.utils.sheet_to_json(wb.Sheets[foundName], { defval: '' }) : [];
+        };
 
-        const ativosSheetName = sheetNamesLower['ativos'] || sheetNamesLower['ativo'] || wb.SheetNames[0];
-        const opsSheetName = sheetNamesLower['operacoes'] || sheetNamesLower['lancamentos'] || sheetNamesLower['transacoes'];
-        const provsSheetName = sheetNamesLower['proventos'] || sheetNamesLower['dividendos'] || sheetNamesLower['rendimentos'];
+        const rawAtivos = findSheet(['ativo', 'asset', 'carteira']);
+        const rawOps = findSheet(['operac', 'lancament', 'transac', 'moviment']);
+        const rawProvs = findSheet(['provent', 'dividend', 'renda']);
 
-        const rawAtivos = ativosSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[ativosSheetName], { defval: '' }) : [];
-        const rawOps = opsSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[opsSheetName], { defval: '' }) : [];
-        const rawProvs = provsSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[provsSheetName], { defval: '' }) : [];
+        if (rawAtivos.length === 0 && rawOps.length === 0 && rawProvs.length === 0) {
+          throw new Error('Nenhuma aba reconhecida (use as abas Ativos, Operacoes e Proventos do modelo padrão).');
+        }
 
-        let assetsAdded = 0, assetsUpdated = 0;
-        let opsAdded = 0, opsUpdated = 0;
-        let provsAdded = 0, provsUpdated = 0;
+        const stats = {
+          assetsInserted: 0,
+          assetsUpdated: 0,
+          txInserted: 0,
+          txUpdated: 0,
+          divInserted: 0,
+          divUpdated: 0,
+          skipped: 0
+        };
 
-        const tickerToAsset = {};
-        state.assets.forEach(a => {
-          tickerToAsset[(a.ticker || '').toUpperCase()] = a;
-        });
+        const isSupabaseActive = Boolean(supabaseClient && currentUser && !isDemoMode);
 
-        // 1. Importar / Atualizar Ativos
-        for (const row of rawAtivos) {
-          const ticker = String(row.Ticker || row.ticker || row.Ativo || row.ativo || '').trim().toUpperCase();
+        // 1. Processar Ativos (insere novos ou atualiza existentes por Ticker)
+        for (const r of rawAtivos) {
+          const row = mapExcelRowKeys(r);
+          const ticker = String(row.ticker || row.ativo || row.codigo || '').trim().toUpperCase();
           if (!ticker) continue;
 
-          const nome = String(row.Nome || row.nome || row.Descricao || row.descricao || ticker).trim();
-          const classe = normalizeExcelClass(row.Classe || row.classe);
-          const moedaRaw = String(row.Moeda || row.moeda || '').trim().toUpperCase();
-          const moeda = CURRENCY_META[moedaRaw] ? moedaRaw : inferCurrencyFromTicker(ticker);
-          const cnpj = String(row.CNPJ || row.cnpj || '').trim();
-          const cotacao = parseExcelNumberCell(row.Cotacao_Atual ?? row.Cotacao ?? row.cotacao_atual ?? row.cotacao, 0);
-          const peso = parseExcelNumberCell(row.Peso_Alvo_Pct ?? row.Peso_Alvo ?? row.peso_alvo, 0);
+          const nome = String(row.nome || row.descricao || ticker).trim();
+          const classe = normalizeAssetClassFromExcel(row.classe || row.categoria || '');
+          const moeda = inferCurrencyFromTicker(ticker, String(row.moeda || '').trim().toUpperCase());
+          const cnpj = String(row.cnpj || '').trim();
+          const cotacao = parseExcelNumber(row.cotacaoatual ?? row.cotacao ?? row.preco, 0);
+          const peso = parseExcelNumber(row.pesoalvopct ?? row.pesoalvo ?? row.peso, 0);
 
           saveAssetCurrencyLocal(ticker, moeda);
 
-          const existing = tickerToAsset[ticker];
+          const existing = state.assets.find(a => a.ticker === ticker);
           if (existing) {
             existing.nome = nome || existing.nome;
             existing.classe = classe || existing.classe;
-            existing.moeda = moeda;
-            existing.cnpj = cnpj;
-            existing.cotacao_atual = cotacao;
-            existing.peso_alvo = peso;
-
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                await updateAssetInSupabase(existing);
-              } catch (_e) {}
+            existing.moeda = moeda || existing.moeda;
+            if (cnpj) existing.cnpj = cnpj;
+            if (cotacao > 0) existing.cotacao_atual = cotacao;
+            if (row.pesoalvopct !== '' || row.pesoalvo !== '' || row.peso !== '') {
+              existing.peso_alvo = peso;
             }
-            assetsUpdated++;
+
+            if (isSupabaseActive) {
+              await updateAssetInSupabase(existing);
+            }
+            stats.assetsUpdated++;
           } else {
-            const newAsset = normalizeAssetRow({
+            const newAsset = {
               id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               ticker,
               nome,
@@ -5610,118 +5629,100 @@
               cnpj,
               cotacao_atual: cotacao,
               peso_alvo: peso
-            });
+            };
 
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                const inserted = await insertAssetToSupabase(newAsset);
-                if (inserted) {
-                  newAsset.id = inserted.id;
-                  Object.assign(newAsset, normalizeAssetRow(inserted));
-                }
-              } catch (_e) {}
+            if (isSupabaseActive) {
+              const inserted = await insertAssetToSupabase(newAsset);
+              state.assets.push(normalizeAssetRow({ ...newAsset, ...(inserted || {}) }));
+            } else {
+              state.assets.push(normalizeAssetRow(newAsset));
             }
-
-            state.assets.push(newAsset);
-            tickerToAsset[ticker] = newAsset;
-            assetsAdded++;
+            stats.assetsInserted++;
           }
         }
 
-        // 2. Importar / Atualizar Operações
-        for (const row of rawOps) {
-          const ticker = String(row.Ticker || row.ticker || row.Ativo || row.ativo || '').trim().toUpperCase();
-          const isoDate = parseExcelDateCell(row.Data || row.data || row.Data_Operacao || row.data_operacao);
-          if (!ticker || !isoDate) continue;
+        const ensureAssetByTicker = async (ticker) => {
+          let ast = state.assets.find(a => a.ticker === ticker);
+          if (ast) return ast;
+          const moeda = inferCurrencyFromTicker(ticker);
+          const autoAsset = {
+            id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            ticker,
+            nome: ticker,
+            classe: /^(TESOURO|IPCA|SELIC|PREFIXADO)/.test(ticker) ? 'Tesouro Direto' : moeda !== 'BRL' ? 'ETF' : 'Ações',
+            moeda,
+            cnpj: '',
+            cotacao_atual: 0,
+            peso_alvo: 0
+          };
+          if (isSupabaseActive) {
+            const inserted = await insertAssetToSupabase(autoAsset);
+            ast = normalizeAssetRow({ ...autoAsset, ...(inserted || {}) });
+          } else {
+            ast = normalizeAssetRow(autoAsset);
+          }
+          state.assets.push(ast);
+          stats.assetsInserted++;
+          return ast;
+        };
 
-          let asset = tickerToAsset[ticker];
-          if (!asset) {
-            const moeda = inferCurrencyFromTicker(ticker);
-            saveAssetCurrencyLocal(ticker, moeda);
-            asset = normalizeAssetRow({
-              id: 'ast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-              ticker,
-              nome: ticker,
-              classe: /^[A-Z]{4}11$/.test(ticker) ? 'FIIs' : 'Ações',
-              moeda,
-              cnpj: '',
-              cotacao_atual: 0,
-              peso_alvo: 0
-            });
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                const inserted = await insertAssetToSupabase(asset);
-                if (inserted) {
-                  asset.id = inserted.id;
-                  Object.assign(asset, normalizeAssetRow(inserted));
-                }
-              } catch (_e) {}
-            }
-            state.assets.push(asset);
-            tickerToAsset[ticker] = asset;
-            assetsAdded++;
+        // 2. Processar Operações (atualiza existente se mesma Data + Ativo + Tipo + Quantidade)
+        for (const r of rawOps) {
+          const row = mapExcelRowKeys(r);
+          const ticker = String(row.ticker || row.ativo || '').trim().toUpperCase();
+          const dataISO = parseExcelDateToISO(row.data || row.dataoperacao);
+          const qty = parseExcelNumber(row.quantidade ?? row.qtd, 0);
+          const unit = parseExcelNumber(row.precounitario ?? row.preco ?? row.valorunitario, 0);
+          const fees = parseExcelNumber(row.taxas ?? row.emolumentos, 0);
+          const tipo = normalizeTxTypeFromExcel(row.tipo || 'Compra');
+
+          if (!ticker || !dataISO || qty <= 0) {
+            if (ticker || dataISO) stats.skipped++;
+            continue;
           }
 
-          const tipo = normalizeExcelTxType(row.Tipo || row.tipo);
-          const qty = parseExcelNumberCell(row.Quantidade ?? row.quantidade ?? row.Qtd, 0);
-          const unit = parseExcelNumberCell(row.Preco_Unitario ?? row.Preco ?? row.valor_unitario ?? row.preco, 0);
-          const fees = parseExcelNumberCell(row.Taxas ?? row.taxas, 0);
-          const cambioRaw = parseExcelNumberCell(row.Cambio ?? row.cambio ?? row.Taxa_Cambio ?? row.taxa_cambio, 0);
-          const taxaCambio = cambioRaw > 0 ? Number(cambioRaw.toFixed(4)) : null;
-          if (qty <= 0) continue;
+          const asset = await ensureAssetByTicker(ticker);
+          const total = Number((qty * unit).toFixed(2));
 
-          const total = Number(((qty * unit) + fees).toFixed(2));
-          const existingTxIdx = state.transactions.findIndex(t =>
-            String(t.ativo_id) === String(asset.id) &&
-            normalizeDateToISO(t.data_operacao) === isoDate &&
-            t.tipo === tipo
+          const existingTx = state.transactions.find(tx =>
+            String(tx.ativo_id) === String(asset.id) &&
+            normalizeDateToISO(tx.data_operacao) === dataISO &&
+            tx.tipo === tipo &&
+            Math.abs(Number(tx.quantidade) - qty) < 0.0001
           );
 
-          if (existingTxIdx !== -1) {
-            const existingTx = state.transactions[existingTxIdx];
-            const updatedTx = {
-              ...existingTx,
-              data: isoDate,
-              data_operacao: isoDate,
-              tipo,
-              quantidade: qty,
-              preco: unit,
-              valor_unitario: unit,
-              valor_total: total,
-              taxas: fees,
-              taxa_cambio: taxaCambio ?? existingTx.taxa_cambio ?? null
-            };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                await supabaseClient.from('operacoes').update({
-                  data_operacao: updatedTx.data_operacao,
-                  tipo: updatedTx.tipo,
-                  quantidade: updatedTx.quantidade,
-                  valor_unitario: updatedTx.valor_unitario,
-                  valor_total: updatedTx.valor_total,
-                  taxas: updatedTx.taxas
-                }).eq('id', existingTx.id);
-              } catch (_e) {}
+          if (existingTx) {
+            existingTx.valor_unitario = unit;
+            existingTx.valor_total = total;
+            existingTx.taxas = fees;
+
+            if (isSupabaseActive) {
+              await supabaseClient
+                .from('operacoes')
+                .update({
+                  valor_unitario: unit,
+                  valor_total: total,
+                  taxas: fees
+                })
+                .eq('id', existingTx.id);
             }
-            state.transactions[existingTxIdx] = updatedTx;
-            opsUpdated++;
+            stats.txUpdated++;
           } else {
             const newTx = {
               id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               ativo_id: asset.id,
-              data: isoDate,
-              data_operacao: isoDate,
+              data_operacao: dataISO,
               tipo,
               quantidade: qty,
-              preco: unit,
               valor_unitario: unit,
               valor_total: total,
-              taxas: fees,
-              taxa_cambio: taxaCambio
+              taxas: fees
             };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                const { data } = await supabaseClient.from('operacoes').insert([{
+
+            if (isSupabaseActive) {
+              const { data, error } = await supabaseClient
+                .from('operacoes')
+                .insert([{
                   user_id: currentUser.id,
                   ativo_id: newTx.ativo_id,
                   data_operacao: newTx.data_operacao,
@@ -5730,154 +5731,180 @@
                   valor_unitario: newTx.valor_unitario,
                   valor_total: newTx.valor_total,
                   taxas: newTx.taxas
-                }]).select().single();
-                if (data) newTx.id = data.id;
-              } catch (_e) {}
+                }])
+                .select()
+                .single();
+              if (!error && data) {
+                state.transactions.push(normalizeTxRow(data));
+              }
+            } else {
+              state.transactions.push(normalizeTxRow(newTx));
             }
-            state.transactions.push(newTx);
-            opsAdded++;
+            stats.txInserted++;
           }
         }
 
-        // 3. Importar / Atualizar Proventos
-        for (const row of rawProvs) {
-          const ticker = String(row.Ticker || row.ticker || row.Ativo || row.ativo || '').trim().toUpperCase();
-          const isoDate = parseExcelDateCell(row.Data || row.data || row.Data_Pagamento || row.data_pagamento);
-          if (!ticker || !isoDate) continue;
+        // 3. Processar Proventos (atualiza existente se mesma Data + Ativo + Tipo)
+        for (const r of rawProvs) {
+          const row = mapExcelRowKeys(r);
+          const ticker = String(row.ticker || row.ativo || '').trim().toUpperCase();
+          const dataISO = parseExcelDateToISO(row.data || row.datapagamento);
+          const tipo = normalizeDivTypeFromExcel(row.tipo || 'Dividendo');
+          const valor = parseExcelNumber(row.valorliquido ?? row.valor, 0);
 
-          const asset = tickerToAsset[ticker];
-          if (!asset) continue;
+          if (!ticker || !dataISO || valor <= 0) {
+            if (ticker || dataISO) stats.skipped++;
+            continue;
+          }
 
-          const tipo = normalizeExcelDivType(row.Tipo || row.tipo);
-          const valorLiquido = parseExcelNumberCell(row.Valor_Liquido ?? row.Valor ?? row.valor_liquido ?? row.valor, 0);
-          if (valorLiquido <= 0) continue;
+          const asset = await ensureAssetByTicker(ticker);
 
-          const existingDivIdx = state.dividends.findIndex(d =>
+          const existingDiv = state.dividends.find(d =>
             String(d.ativo_id) === String(asset.id) &&
-            normalizeDateToISO(d.data_pagamento) === isoDate &&
+            normalizeDateToISO(d.data_pagamento) === dataISO &&
             d.tipo === tipo
           );
 
-          if (existingDivIdx !== -1) {
-            const existingDiv = state.dividends[existingDivIdx];
-            const updatedDiv = {
-              ...existingDiv,
-              data: isoDate,
-              data_pagamento: isoDate,
-              tipo,
-              valor_liquido: valorLiquido
-            };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                await supabaseClient.from('proventos').update({
-                  data_pagamento: updatedDiv.data_pagamento,
-                  tipo: updatedDiv.tipo,
-                  valor_liquido: updatedDiv.valor_liquido
-                }).eq('id', existingDiv.id);
-              } catch (_e) {}
+          if (existingDiv) {
+            existingDiv.valor_liquido = valor;
+            if (isSupabaseActive) {
+              await supabaseClient
+                .from('proventos')
+                .update({ valor_liquido: valor })
+                .eq('id', existingDiv.id);
             }
-            state.dividends[existingDivIdx] = updatedDiv;
-            provsUpdated++;
+            stats.divUpdated++;
           } else {
             const newDiv = {
               id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
               ativo_id: asset.id,
-              data: isoDate,
-              data_pagamento: isoDate,
+              data_pagamento: dataISO,
               tipo,
-              valor_liquido: valorLiquido
+              valor_liquido: valor
             };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                const { data } = await supabaseClient.from('proventos').insert([{
+
+            if (isSupabaseActive) {
+              const { data, error } = await supabaseClient
+                .from('proventos')
+                .insert([{
                   user_id: currentUser.id,
                   ativo_id: newDiv.ativo_id,
                   data_pagamento: newDiv.data_pagamento,
                   tipo: newDiv.tipo,
                   valor_liquido: newDiv.valor_liquido
-                }]).select().single();
-                if (data) newDiv.id = data.id;
-              } catch (_e) {}
+                }])
+                .select()
+                .single();
+              if (!error && data) {
+                state.dividends.push(normalizeDivRow(data));
+              }
+            } else {
+              state.dividends.push(normalizeDivRow(newDiv));
             }
-            state.dividends.push(newDiv);
-            provsAdded++;
+            stats.divInserted++;
           }
         }
 
         renderAll();
 
-        const summaryEl = document.getElementById('excel-import-summary');
-        if (summaryEl) {
-          summaryEl.classList.remove('hidden');
-          summaryEl.innerHTML = `
+        if (fileLabel) fileLabel.textContent = `Arquivo importado: ${file.name}`;
+        const summary = document.getElementById('excel-import-summary');
+        if (summary) {
+          summary.classList.remove('hidden');
+          summary.innerHTML = `
             <div class="font-bold text-emerald-500">Importação concluída com sucesso!</div>
-            <div>• <strong>Ativos:</strong> ${assetsAdded} novo(s), ${assetsUpdated} atualizado(s)</div>
-            <div>• <strong>Operações:</strong> ${opsAdded} nova(s), ${opsUpdated} atualizada(s)</div>
-            <div>• <strong>Proventos:</strong> ${provsAdded} novo(s), ${provsUpdated} atualizado(s)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950">
+                <strong>Ativos:</strong> +${stats.assetsInserted} novos • ${stats.assetsUpdated} atualizados
+              </div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950">
+                <strong>Operações:</strong> +${stats.txInserted} novas • ${stats.txUpdated} atualizadas
+              </div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950">
+                <strong>Proventos:</strong> +${stats.divInserted} novos • ${stats.divUpdated} atualizados
+              </div>
+            </div>
           `;
         }
-        showToast('Planilha Excel importada e carteira atualizada!');
+        showToast('Planilha Excel importada e sincronizada!');
       } catch (err) {
-        console.error('Erro ao importar planilha Excel:', err);
-        showToast('Erro ao ler a planilha Excel. Verifique as colunas e tente novamente.', true);
+        console.error('Erro ao importar Excel:', err);
+        if (fileLabel) fileLabel.textContent = 'Clique para selecionar o arquivo .xlsx ou .xls';
+        showToast('Erro ao importar Excel: ' + (err.message || 'arquivo inválido'), true);
       }
     }
 
     // =========================================================================
-    // 12. GRÁFICOS (CHART.JS)
+    // 12. GRÁFICOS INTERATIVOS (CHART.JS)
     // =========================================================================
-    let evolutionChartInstance = null;
-    let allocationChartInstance = null;
-    let dividendsChartInstance = null;
+    let chartEvolution = null;
+    let chartAllocation = null;
+    let chartDividends = null;
+
+    function getChartPalette() {
+      const isDark = document.documentElement.classList.contains('dark');
+      return {
+        textColor: isDark ? '#94a3b8' : '#475569',
+        gridColor: isDark ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.08)'
+      };
+    }
 
     function renderCharts() {
       if (!window.Chart) return;
+      const palette = getChartPalette();
       const { positions, totalPatrimony } = computePositions();
-      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
-      const tickColor = isDark ? '#94a3b8' : '#64748b';
+      const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
 
+      // 1. Evolução Patrimonial
       const evoCanvas = document.getElementById('chart-evolution');
       if (evoCanvas) {
-        const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
-        const labels = months.map(formatYearMonthPT);
-        const totalCostNow = positions.reduce((s, p) => s + p.custoTotal, 0);
-
-        const costSeries = months.map((_, idx) => {
-          const ratio = (idx + 1) / months.length;
-          return Number((totalCostNow * (0.45 + 0.55 * ratio)).toFixed(2));
+        const months = [...new Set(state.transactions.map(t => normalizeDateToISO(t.data_operacao).slice(0, 7)).filter(Boolean))].sort();
+        const labels = months.length ? months : ['2026-12'];
+        let runningCost = 0;
+        const costSeries = labels.map(ym => {
+          state.transactions
+            .filter(t => normalizeDateToISO(t.data_operacao).startsWith(ym))
+            .forEach(t => {
+              const asset = assetLookup[t.ativo_id];
+              const fx = getTransactionFxRate(t, asset);
+              const val = (Number(t.quantidade || 0) * Number(t.valor_unitario || 0)) * fx;
+              if (t.tipo === 'Compra' || t.tipo === 'Bonificação') runningCost += val + (Number(t.taxas || 0) * fx);
+              if (t.tipo === 'Venda' || t.tipo === 'Amortização') runningCost = Math.max(0, runningCost - val);
+            });
+          return Number(runningCost.toFixed(2));
         });
-        const patSeries = months.map((m, idx) => {
-          if (idx === months.length - 1) return Number(totalPatrimony.toFixed(2));
-          const ratio = (idx + 1) / months.length;
-          return Number((totalPatrimony * (0.42 + 0.58 * ratio)).toFixed(2));
+
+        const marketSeries = costSeries.map((c, idx) => {
+          if (idx === costSeries.length - 1) return Number(totalPatrimony.toFixed(2));
+          const ratio = costSeries[costSeries.length - 1] > 0 ? totalPatrimony / costSeries[costSeries.length - 1] : 1;
+          const progress = (idx + 1) / costSeries.length;
+          return Number((c * (1 + (ratio - 1) * progress)).toFixed(2));
         });
 
-        if (evolutionChartInstance) evolutionChartInstance.destroy();
-        evolutionChartInstance = new Chart(evoCanvas, {
+        if (chartEvolution) chartEvolution.destroy();
+        chartEvolution = new Chart(evoCanvas, {
           type: 'line',
           data: {
-            labels,
+            labels: labels.map(ym => formatYearMonthPT(ym)),
             datasets: [
               {
-                label: 'Patrimônio (R$)',
-                data: patSeries,
+                label: 'Patrimônio (BRL)',
+                data: marketSeries,
                 borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                fill: true,
-                tension: 0.35,
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
                 borderWidth: 2.5,
+                tension: 0.35,
+                fill: true,
                 pointRadius: 3
               },
               {
-                label: 'Aplicado (R$)',
+                label: 'Custo Aplicado (BRL)',
                 data: costSeries,
                 borderColor: '#3b82f6',
-                backgroundColor: 'transparent',
+                borderWidth: 2,
                 borderDash: [5, 5],
                 tension: 0.35,
-                borderWidth: 2,
+                fill: false,
                 pointRadius: 2
               }
             ]
@@ -5885,44 +5912,39 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => `${ctx.dataset.label}: ${isPrivate ? 'R$ ••••' : Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
-                }
-              }
-            },
+            plugins: { legend: { display: false } },
             scales: {
-              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              x: { ticks: { color: palette.textColor, font: { size: 11 } }, grid: { display: false } },
               y: {
-                grid: { color: gridColor },
                 ticks: {
-                  color: tickColor,
+                  color: palette.textColor,
                   font: { size: 11 },
-                  callback: v => isPrivate ? '••••' : `R$ ${(v / 1000).toFixed(0)}k`
-                }
+                  callback: v => isPrivate ? '•••' : 'R$ ' + Number(v).toLocaleString('pt-BR')
+                },
+                grid: { color: palette.gridColor }
               }
             }
           }
         });
       }
 
+      // 2. Alocação por Classe
       const allocCanvas = document.getElementById('chart-allocation');
-      const breakdownEl = document.getElementById('allocation-breakdown');
+      const allocList = document.getElementById('allocation-breakdown');
       if (allocCanvas) {
         const classes = ['Ações', 'FIIs', 'ETF', 'Tesouro Direto', 'Renda Fixa'];
-        const colors = ['#3b82f6', '#10b981', '#a855f7', '#f59e0b', '#06b6d4'];
-        const values = classes.map(c => positions.filter(p => p.classe === c).reduce((s, p) => s + p.saldoAtual, 0));
+        const colors = ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4'];
+        const totals = classes.map(cls =>
+          positions.filter(p => p.classe === cls).reduce((s, p) => s + p.saldoAtual, 0)
+        );
 
-        if (allocationChartInstance) allocationChartInstance.destroy();
-        allocationChartInstance = new Chart(allocCanvas, {
+        if (chartAllocation) chartAllocation.destroy();
+        chartAllocation = new Chart(allocCanvas, {
           type: 'doughnut',
           data: {
             labels: classes,
             datasets: [{
-              data: values,
+              data: totals,
               backgroundColor: colors,
               borderWidth: 0,
               hoverOffset: 4
@@ -5932,77 +5954,67 @@
             responsive: true,
             maintainAspectRatio: false,
             cutout: '68%',
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => {
-                    const val = Number(ctx.parsed || 0);
-                    const pct = totalPatrimony > 0 ? ((val / totalPatrimony) * 100).toFixed(1) : '0.0';
-                    return `${ctx.label}: ${isPrivate ? 'R$ ••••' : val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (${pct}%)`;
-                  }
-                }
-              }
-            }
+            plugins: { legend: { display: false } }
           }
         });
 
-        if (breakdownEl) {
-          breakdownEl.innerHTML = classes.map((c, i) => {
-            const pct = totalPatrimony > 0 ? (values[i] / totalPatrimony) * 100 : 0;
+        if (allocList) {
+          allocList.innerHTML = classes.map((cls, idx) => {
+            const pct = totalPatrimony > 0 ? (totals[idx] / totalPatrimony) * 100 : 0;
             return `
               <div class="flex items-center justify-between">
                 <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></span>${c}
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${colors[idx]}"></span>
+                  ${cls}
                 </span>
-                <span class="font-bold">${pct.toFixed(1).replace('.', ',')}%</span>
+                <span class="font-bold">${pct.toFixed(1).replace('.', ',')}% <span class="text-slate-400 font-normal">(${fmtBRL(totals[idx])})</span></span>
               </div>
             `;
           }).join('');
         }
       }
 
+      // 3. Proventos Mensais (Ações/ETFs vs FIIs)
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
-        const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
-        const labels = months.map(formatYearMonthPT);
-        const stocksSeries = months.map(m => state.dividends
-          .filter(d => normalizeDateToISO(d.data_pagamento).startsWith(m) && (assetMap[d.ativo_id]?.classe === 'Ações' || assetMap[d.ativo_id]?.classe === 'ETF'))
-          .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetMap[d.ativo_id])), 0));
-        const fiisSeries = months.map(m => state.dividends
-          .filter(d => normalizeDateToISO(d.data_pagamento).startsWith(m) && assetMap[d.ativo_id]?.classe === 'FIIs')
-          .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetMap[d.ativo_id])), 0));
+        const divMonths = [...new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean))].sort();
+        const labels = divMonths.length ? divMonths : ['2026-12'];
 
-        if (dividendsChartInstance) dividendsChartInstance.destroy();
-        dividendsChartInstance = new Chart(divCanvas, {
+        const acoesSeries = labels.map(ym =>
+          state.dividends
+            .filter(d => normalizeDateToISO(d.data_pagamento).startsWith(ym) && assetLookup[d.ativo_id]?.classe !== 'FIIs')
+            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0)
+        );
+
+        const fiisSeries = labels.map(ym =>
+          state.dividends
+            .filter(d => normalizeDateToISO(d.data_pagamento).startsWith(ym) && assetLookup[d.ativo_id]?.classe === 'FIIs')
+            .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id])), 0)
+        );
+
+        if (chartDividends) chartDividends.destroy();
+        chartDividends = new Chart(divCanvas, {
           type: 'bar',
           data: {
-            labels,
+            labels: labels.map(ym => formatYearMonthPT(ym)),
             datasets: [
-              { label: 'Ações / ETFs (R$)', data: stocksSeries, backgroundColor: '#3b82f6', borderRadius: 6 },
-              { label: 'FIIs (R$)', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 6 }
+              { label: 'Ações / ETFs', data: acoesSeries, backgroundColor: '#3b82f6', borderRadius: 6 },
+              { label: 'FIIs', data: fiisSeries, backgroundColor: '#10b981', borderRadius: 6 }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => `${ctx.dataset.label}: ${isPrivate ? 'R$ ••••' : Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
-                }
-              }
-            },
+            plugins: { legend: { display: false } },
             scales: {
-              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              x: { ticks: { color: palette.textColor, font: { size: 11 } }, grid: { display: false } },
               y: {
-                grid: { color: gridColor },
                 ticks: {
-                  color: tickColor,
+                  color: palette.textColor,
                   font: { size: 11 },
-                  callback: v => isPrivate ? '••••' : `R$ ${v}`
-                }
+                  callback: v => isPrivate ? '•••' : 'R$ ' + Number(v).toLocaleString('pt-BR')
+                },
+                grid: { color: palette.gridColor }
               }
             }
           }
@@ -6011,7 +6023,7 @@
     }
 
     // =========================================================================
-    // 13. RENDERIZAÇÃO GERAL & INICIALIZAÇÃO
+    // 13. RENDERIZAÇÃO GLOBAL & INICIALIZAÇÃO
     // =========================================================================
     function renderAll() {
       populateAssetSelects();
@@ -6023,26 +6035,28 @@
       renderCharts();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       try {
         if (localStorage.getItem('carteirapro_sidebar_collapsed') === '1') {
           document.getElementById('desktop-sidebar')?.classList.add('collapsed');
         }
       } catch (_e) {}
 
-      attachPortugueseValidation(document);
-      updateFxBadgeUI();
-      initIrPeriodControls();
+      const todayBr = formatISOToBR(new Date().toISOString().slice(0, 10));
+      const txDateEl = document.getElementById('tx-date');
+      const divDateEl = document.getElementById('div-date');
+      if (txDateEl && !txDateEl.value) txDateEl.value = todayBr;
+      if (divDateEl && !divDateEl.value) divDateEl.value = todayBr;
+
+      attachPortugueseValidation();
       state = getSampleData();
-      isDemoMode = true;
-      renderAll();
+      loadLocalDarfPayments();
       loadSavedSupabaseConfig();
-      fetchExchangeRates(true).then(ok => {
-        if (ok) renderAll();
-      });
-      ensureBcbDailyCdiSeries().then(updated => {
-        if (updated) renderAll();
-      });
+      updateFxBadgeUI();
+      renderAll();
+      await fetchExchangeRates(true);
+      await ensureBcbDailyCdiSeries();
+      renderAll();
     });
   </script>
 </body>
