@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v17 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -1511,12 +1511,21 @@
 
           <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 class="font-bold text-sm">Registrar Provento</h3>
-              <button type="button" onclick="openExcelImportModal()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold transition cursor-pointer">
-                <span>Excel Padrão / Importar</span>
-              </button>
+              <div>
+                <h3 class="font-bold text-sm">Registrar Provento</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Busca automática com validação de custódia elegível na Data Com (valor por cota × quantidade detida na data-base)</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-sync-dividends" onclick="fetchAllDividendsAuto()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition cursor-pointer" title="Buscar proventos automaticamente na B3/Exterior e validar elegibilidade pela posição na Data Com">
+                  <svg id="sync-dividends-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  <span>Buscar Proventos & Validar Data Com</span>
+                </button>
+                <button type="button" onclick="openExcelImportModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-semibold transition cursor-pointer">
+                  <span>Excel Padrão / Importar</span>
+                </button>
+              </div>
             </div>
-            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" novalidate>
+            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3" novalidate>
               <div class="min-w-0">
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                 <select id="div-asset" onchange="syncDividendCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
@@ -1532,10 +1541,20 @@
               </div>
 
               <div>
-                <label for="div-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data (DD/MM/AAAA)</label>
+                <label for="div-datacom" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data Com (Opcional)</label>
+                <div class="relative flex items-center">
+                  <input type="text" id="div-datacom" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                  <button type="button" onclick="openBrCalendar('div-datacom', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário Data Com">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="div-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data Pagto. (DD/MM/AAAA)</label>
                 <div class="relative flex items-center">
                   <input type="text" id="div-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
-                  <button type="button" onclick="openBrCalendar('div-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário em português">
+                  <button type="button" onclick="openBrCalendar('div-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário Data Pagamento">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                   </button>
                 </div>
@@ -1572,10 +1591,12 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
-                    <th class="py-3 px-5 font-semibold">Data</th>
+                    <th class="py-3 px-5 font-semibold">Data Pagto.</th>
+                    <th class="py-3 px-4 font-semibold">Data Com</th>
                     <th class="py-3 px-4 font-semibold">Ativo</th>
                     <th class="py-3 px-4 font-semibold">Classe</th>
                     <th class="py-3 px-4 font-semibold">Tipo</th>
+                    <th class="py-3 px-4 font-semibold text-right">Qtd. Data Com</th>
                     <th class="py-3 px-4 font-semibold text-right">Valor Líquido</th>
                     <th class="py-3 px-5 font-semibold text-center">Ação</th>
                   </tr>
@@ -1980,7 +2001,7 @@
       const pop = document.getElementById('br-calendar-popover');
       if (!pop || pop.classList.contains('hidden')) return;
       const clickedInsidePop = pop.contains(e.target);
-      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#qet-date') || e.target.closest('#div-date') || e.target.closest('#darf-pay-date') || e.target.closest('#ast-rf-validade');
+      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#qet-date') || e.target.closest('#div-date') || e.target.closest('#div-datacom') || e.target.closest('#darf-pay-date') || e.target.closest('#ast-rf-validade');
       if (!clickedInsidePop && !clickedTrigger) {
         closeBrCalendar();
       }
@@ -2245,11 +2266,11 @@
       ];
 
       const dividends = [
-        { id: 'div-1', ativo_id: 'ast-bbas3', data_pagamento: '2026-11-28', tipo: 'JCP', valor_liquido: 268.00 },
-        { id: 'div-2', ativo_id: 'ast-ggrc11', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_liquido: 115.50 },
-        { id: 'div-3', ativo_id: 'ast-mxrf11', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_liquido: 120.00 },
-        { id: 'div-4', ativo_id: 'ast-wege3', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_liquido: 92.40 },
-        { id: 'div-5', ativo_id: 'ast-tflo', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_liquido: 7.40 }
+        { id: 'div-1', ativo_id: 'ast-bbas3', data_com: '2026-11-11', data_pagamento: '2026-11-28', tipo: 'JCP', valor_por_cota: 0.893333, qtd_data_com: 300, origem: 'auto', valor_liquido: 268.00 },
+        { id: 'div-2', ativo_id: 'ast-ggrc11', data_com: '2026-11-30', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_por_cota: 0.105000, qtd_data_com: 1100, origem: 'auto', valor_liquido: 115.50 },
+        { id: 'div-3', ativo_id: 'ast-mxrf11', data_com: '2026-11-30', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_por_cota: 0.100000, qtd_data_com: 1200, origem: 'auto', valor_liquido: 120.00 },
+        { id: 'div-4', ativo_id: 'ast-wege3', data_com: '2026-09-25', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_por_cota: 0.420000, qtd_data_com: 220, origem: 'auto', valor_liquido: 92.40 },
+        { id: 'div-5', ativo_id: 'ast-tflo', data_com: '2026-12-02', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_por_cota: 0.185000, qtd_data_com: 40, origem: 'auto', valor_liquido: 7.40 }
       ];
 
       return { assets, transactions, dividends, darfPayments: {} };
@@ -2562,12 +2583,44 @@
       }
     }
 
+    const LOCAL_DIV_META_STORAGE = 'carteirapro_div_meta_v1';
+
+    function loadDivMetaMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_DIV_META_STORAGE) || '{}');
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function buildDivMetaKey(ativoId, dataPagISO, tipo) {
+      return `${String(ativoId || '')}|${normalizeDateToISO(dataPagISO)}|${String(tipo || '')}`;
+    }
+
+    function saveDivMetaLocal(ativoId, dataPagISO, tipo, meta) {
+      if (!ativoId || !dataPagISO) return;
+      try {
+        const map = loadDivMetaMap();
+        map[buildDivMetaKey(ativoId, dataPagISO, tipo)] = meta;
+        localStorage.setItem(LOCAL_DIV_META_STORAGE, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
     function normalizeDivRow(row) {
       const isoDate = normalizeDateToISO(row.data_pagamento || row.data || '');
+      const localMeta = loadDivMetaMap()[buildDivMetaKey(row.ativo_id, isoDate, row.tipo)] || {};
+      const dataComIso = normalizeDateToISO(row.data_com || row.data_ex || localMeta.data_com || '');
+      const valorPorCota = Number(row.valor_por_cota ?? localMeta.valor_por_cota ?? 0);
+      const qtdDataCom = Number(row.qtd_data_com ?? localMeta.qtd_data_com ?? 0);
+      const origem = row.origem || localMeta.origem || 'manual';
       return {
         ...row,
         data: isoDate,
         data_pagamento: isoDate,
+        data_com: dataComIso,
+        valor_por_cota: valorPorCota,
+        qtd_data_com: qtdDataCom,
+        origem,
         valor_liquido: Number(row.valor_liquido ?? row.valor ?? 0)
       };
     }
@@ -2821,6 +2874,7 @@
         if (state.assets.length === 0) {
           showToast('Conectado ao Supabase! Cadastre ativos ou carregue o exemplo.');
         }
+        await revalidateDividendsEligibilityOnDataCom(true);
         updateSupabaseUI();
         renderAll();
         backfillMissingTransactionFxRates().then(fxUpdated => {
@@ -5061,6 +5115,7 @@
       }
 
       state.transactions[idx] = updatedTx;
+      await revalidateDividendsEligibilityOnDataCom(false);
       closeQuickEditTxModal();
       renderAll();
       // Re-renderiza o modal de detalhes do ativo mantendo-o aberto com os valores e histórico atualizados
@@ -5271,6 +5326,7 @@
 
         lastTouchedAssetId = String(updatedTx.ativo_id);
         state.transactions[idx] = updatedTx;
+        await revalidateDividendsEligibilityOnDataCom(false);
         cancelEditTransaction();
         renderAll();
         showToast('Operação atualizada e saldos/gráficos recalculados!');
@@ -5358,6 +5414,7 @@
 
       lastTouchedAssetId = String(newTx.ativo_id);
       state.transactions.push(newTx);
+      await revalidateDividendsEligibilityOnDataCom(false);
       cancelEditTransaction();
       renderAll();
       showToast('Operação registrada e Preço Médio recalculado!');
@@ -5385,6 +5442,7 @@
         cancelEditTransaction();
       }
       state.transactions = state.transactions.filter(t => String(t.id) !== String(txId));
+      await revalidateDividendsEligibilityOnDataCom(false);
       renderAll();
       showToast('Operação removida e PM recalculado.');
     }
@@ -5518,21 +5576,419 @@
     }
 
     // =========================================================================
-    // 10. RENDERIZAÇÃO DA ABA 4: PROVENTOS & RENDA
+    // 10. BUSCA AUTOMÁTICA DE PROVENTOS & REVALIDAÇÃO DE ELEGIBILIDADE NA DATA COM
     // =========================================================================
+    function getEligibleQuantityOnDateCom(assetId, dataComISO) {
+      const targetIso = normalizeDateToISO(dataComISO);
+      if (!assetId || !targetIso || !/^\d{4}-\d{2}-\d{2}$/.test(targetIso)) return 0;
+
+      const assetTxs = [...state.transactions]
+        .filter(t => String(t.ativo_id) === String(assetId))
+        .sort((a, b) => {
+          const dA = normalizeDateToISO(a.data_operacao);
+          const dB = normalizeDateToISO(b.data_operacao);
+          const cmp = dA.localeCompare(dB);
+          return cmp !== 0 ? cmp : String(a.id).localeCompare(String(b.id));
+        });
+
+      let qty = 0;
+      for (const tx of assetTxs) {
+        const opIso = normalizeDateToISO(tx.data_operacao);
+        if (!opIso) continue;
+
+        const q = Number(tx.quantidade || 0);
+        const u = Number(tx.valor_unitario ?? tx.preco ?? 0);
+
+        if (opIso <= targetIso) {
+          // Compras, vendas e bonificações realizadas ATÉ o fechamento da Data Com compõem a custódia elegível
+          if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+            qty += q;
+          } else if (tx.tipo === 'Venda') {
+            qty = Math.max(0, qty - Math.min(qty, q));
+          } else if (tx.tipo === 'Desdobramento') {
+            const fac = u > 0 ? u : 1;
+            qty *= fac;
+          } else if (tx.tipo === 'Grupamento') {
+            const fac = u > 0 ? u : 1;
+            qty = fac > 0 ? qty / fac : qty;
+          }
+        } else {
+          // Eventos corporativos de desdobramento/grupamento posteriores ajustam a base de cotas;
+          // novas compras ou vendas após a Data Com NÃO alteram a elegibilidade na Data Com.
+          if (tx.tipo === 'Desdobramento') {
+            const fac = u > 0 ? u : 1;
+            qty *= fac;
+          } else if (tx.tipo === 'Grupamento') {
+            const fac = u > 0 ? u : 1;
+            qty = fac > 0 ? qty / fac : qty;
+          }
+        }
+      }
+
+      return Number(qty.toFixed(6));
+    }
+
+    function normalizeDividendEventType(rawLabel, assetClass) {
+      const txt = String(rawLabel || '').trim().toUpperCase();
+      if (txt.includes('JCP') || txt.includes('JUROS')) return 'JCP';
+      if (assetClass === 'FIIs' || txt.includes('REND')) return 'Rendimento';
+      return 'Dividendo';
+    }
+
+    function unixToIsoDate(tsSeconds) {
+      const n = Number(tsSeconds);
+      if (isNaN(n) || n <= 0) return '';
+      const d = new Date(n * 1000);
+      if (isNaN(d.getTime())) return '';
+      return d.toISOString().slice(0, 10);
+    }
+
+    function addBusinessDaysISO(isoDate, daysToAdd) {
+      const clean = normalizeDateToISO(isoDate);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+      const dt = new Date(clean + 'T12:00:00');
+      let remaining = Math.abs(daysToAdd);
+      const step = daysToAdd >= 0 ? 1 : -1;
+      while (remaining > 0) {
+        dt.setDate(dt.getDate() + step);
+        const dow = dt.getDay();
+        if (dow !== 0 && dow !== 6) remaining--;
+      }
+      return dt.toISOString().slice(0, 10);
+    }
+
+    async function fetchDividendEventsForAsset(asset) {
+      const cleanTicker = String(asset?.ticker || '').trim().toUpperCase();
+      if (!cleanTicker || asset?.classe === 'Tesouro Direto' || asset?.classe === 'Renda Fixa') {
+        return [];
+      }
+
+      const cur = inferCurrencyFromTicker(cleanTicker, asset?.moeda);
+      const events = [];
+
+      // 1) Provedor Brapi (B3: Ações, FIIs, ETFs, BDRs com Data Com e Data Pagamento oficiais)
+      if (cur === 'BRL') {
+        try {
+          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}?dividends=true`;
+          const res = await fetchWithTimeout(brapiUrl, 6500);
+          if (res.ok) {
+            const json = await res.json();
+            const q = json?.results?.[0];
+            const cashDivs = q?.dividendsData?.cashDividends;
+            if (Array.isArray(cashDivs) && cashDivs.length > 0) {
+              for (const item of cashDivs) {
+                const rate = parseFloat(item?.rate ?? item?.value ?? 0);
+                if (isNaN(rate) || rate <= 0) continue;
+                const dataComIso = normalizeDateToISO(item?.lastDatePrior || item?.approvedOn || '');
+                const pagIso = normalizeDateToISO(item?.paymentDate || dataComIso);
+                if (!dataComIso || !pagIso) continue;
+                const tipo = normalizeDividendEventType(item?.label || item?.type, asset.classe);
+                // JCP sofre retenção de 15% de IR na fonte
+                const netRate = tipo === 'JCP' ? Number((rate * 0.85).toFixed(6)) : Number(rate.toFixed(6));
+                events.push({
+                  data_com: dataComIso,
+                  data_pagamento: pagIso,
+                  tipo,
+                  valor_por_cota: netRate
+                });
+              }
+              if (events.length > 0) return events;
+            }
+          }
+        } catch (_e) {}
+      }
+
+      // 2) Fallback Yahoo Finance Chart Events (dividends para B3 .SA e Exterior USD/EUR/GBP)
+      const yahooSym = formatSymbolForYahoo(cleanTicker, cur);
+      if (yahooSym) {
+        const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+        for (const host of hosts) {
+          const targetUrl = `https://${host}/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=2y&events=div`;
+          const json = await fetchJsonViaCorsFallbacks(targetUrl);
+          const divMap = json?.chart?.result?.[0]?.events?.dividends;
+          if (divMap && typeof divMap === 'object') {
+            Object.values(divMap).forEach(ev => {
+              const amount = parseFloat(ev?.amount ?? 0);
+              const exIso = unixToIsoDate(ev?.date);
+              if (isNaN(amount) || amount <= 0 || !exIso) return;
+              // Data Com = 1 dia útil anterior à Data Ex-Dividendo
+              const dataComIso = addBusinessDaysISO(exIso, -1);
+              const pagIso = addBusinessDaysISO(exIso, cur === 'BRL' ? 10 : 4);
+              const tipo = normalizeDividendEventType('', asset.classe);
+              events.push({
+                data_com: dataComIso,
+                data_pagamento: pagIso,
+                tipo,
+                valor_por_cota: Number(amount.toFixed(6))
+              });
+            });
+            if (events.length > 0) return events;
+          }
+        }
+      }
+
+      return events;
+    }
+
+    async function upsertDividendRecord(record) {
+      saveDivMetaLocal(record.ativo_id, record.data_pagamento, record.tipo, {
+        data_com: record.data_com || '',
+        valor_por_cota: Number(record.valor_por_cota || 0),
+        qtd_data_com: Number(record.qtd_data_com || 0),
+        origem: record.origem || 'auto'
+      });
+
+      const existingIdx = state.dividends.findIndex(d =>
+        String(d.ativo_id) === String(record.ativo_id) &&
+        normalizeDateToISO(d.data_pagamento) === normalizeDateToISO(record.data_pagamento) &&
+        d.tipo === record.tipo
+      );
+
+      if (existingIdx !== -1) {
+        const existing = state.dividends[existingIdx];
+        const updated = {
+          ...existing,
+          ...record,
+          id: existing.id
+        };
+
+        if (supabaseClient && currentUser && !isDemoMode && existing.id && !String(existing.id).startsWith('div-')) {
+          try {
+            const { error } = await supabaseClient
+              .from('proventos')
+              .update({
+                data_pagamento: updated.data_pagamento,
+                tipo: updated.tipo,
+                valor_liquido: updated.valor_liquido
+              })
+              .eq('id', existing.id);
+            if (error) throw error;
+          } catch (_e) {}
+        }
+
+        state.dividends[existingIdx] = updated;
+        return 'updated';
+      } else {
+        const newDiv = {
+          id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...record
+        };
+
+        if (supabaseClient && currentUser && !isDemoMode) {
+          try {
+            let { data, error } = await supabaseClient
+              .from('proventos')
+              .insert([{
+                user_id: currentUser.id,
+                ativo_id: newDiv.ativo_id,
+                data_pagamento: newDiv.data_pagamento,
+                tipo: newDiv.tipo,
+                valor_liquido: newDiv.valor_liquido
+              }])
+              .select()
+              .single();
+
+            if (error && /column .* does not exist/i.test(error.message || '')) {
+              const retry = await supabaseClient
+                .from('proventos')
+                .insert([{
+                  user_id: currentUser.id,
+                  ativo_id: newDiv.ativo_id,
+                  data_pagamento: newDiv.data_pagamento,
+                  data: newDiv.data_pagamento,
+                  tipo: newDiv.tipo,
+                  valor: newDiv.valor_liquido
+                }])
+                .select()
+                .single();
+              data = retry.data;
+            }
+            if (data && data.id) newDiv.id = data.id;
+          } catch (_e) {}
+        }
+
+        state.dividends.push(newDiv);
+        return 'added';
+      }
+    }
+
+    async function removeDividendRecordSilent(divObj) {
+      if (!divObj) return;
+      if (supabaseClient && currentUser && !isDemoMode && divObj.id && !String(divObj.id).startsWith('div-')) {
+        try {
+          await supabaseClient.from('proventos').delete().eq('id', divObj.id);
+        } catch (_e) {}
+      }
+      state.dividends = state.dividends.filter(d => String(d.id) !== String(divObj.id));
+    }
+
+    async function revalidateDividendsEligibilityOnDataCom(silent = true) {
+      if (!Array.isArray(state.dividends) || state.dividends.length === 0) {
+        return { recalculated: 0, invalidated: 0 };
+      }
+
+      let recalculated = 0;
+      let invalidated = 0;
+      const toRemove = [];
+
+      for (const div of state.dividends) {
+        const dataComIso = normalizeDateToISO(div.data_com || '');
+        if (!dataComIso) continue;
+
+        const eligibleQty = getEligibleQuantityOnDateCom(div.ativo_id, dataComIso);
+        const unitRate = Number(div.valor_por_cota || 0);
+
+        if (eligibleQty <= 0.000001) {
+          if (div.origem === 'auto') {
+            toRemove.push(div);
+            invalidated++;
+          } else if (Number(div.qtd_data_com || 0) > 0) {
+            div.qtd_data_com = 0;
+            saveDivMetaLocal(div.ativo_id, div.data_pagamento, div.tipo, {
+              data_com: dataComIso,
+              valor_por_cota: unitRate,
+              qtd_data_com: 0,
+              origem: div.origem || 'manual'
+            });
+            invalidated++;
+          }
+          continue;
+        }
+
+        if (unitRate > 0) {
+          const newTotal = Number((eligibleQty * unitRate).toFixed(2));
+          const prevTotal = Number(div.valor_liquido || 0);
+          const prevQty = Number(div.qtd_data_com || 0);
+
+          if (Math.abs(newTotal - prevTotal) >= 0.01 || Math.abs(eligibleQty - prevQty) >= 0.0001) {
+            div.qtd_data_com = eligibleQty;
+            div.valor_liquido = newTotal;
+            saveDivMetaLocal(div.ativo_id, div.data_pagamento, div.tipo, {
+              data_com: dataComIso,
+              valor_por_cota: unitRate,
+              qtd_data_com: eligibleQty,
+              origem: div.origem || 'auto'
+            });
+
+            if (supabaseClient && currentUser && !isDemoMode && div.id && !String(div.id).startsWith('div-')) {
+              try {
+                await supabaseClient
+                  .from('proventos')
+                  .update({ valor_liquido: newTotal })
+                  .eq('id', div.id);
+              } catch (_e) {}
+            }
+            recalculated++;
+          }
+        }
+      }
+
+      for (const rem of toRemove) {
+        await removeDividendRecordSilent(rem);
+      }
+
+      if (!silent && (recalculated > 0 || invalidated > 0)) {
+        showToast(`Data Com revalidada: ${recalculated} provento(s) recalculado(s) e ${invalidated} inelegível(is) ajustado(s).`);
+      }
+
+      return { recalculated, invalidated };
+    }
+
+    async function fetchAllDividendsAuto() {
+      const eligibleAssets = state.assets.filter(a => a.classe !== 'Tesouro Direto' && a.classe !== 'Renda Fixa');
+      if (eligibleAssets.length === 0) {
+        showToast('Nenhum ativo de renda variável (Ações, FIIs ou ETFs) na carteira para buscar proventos.');
+        return;
+      }
+
+      const icon = document.getElementById('sync-dividends-icon');
+      if (icon) icon.classList.add('animate-spin');
+
+      const revalSummary = await revalidateDividendsEligibilityOnDataCom(true);
+
+      let addedCount = 0;
+      let updatedCount = revalSummary.recalculated;
+      let skippedIneligible = 0;
+
+      await Promise.all(
+        eligibleAssets.map(async asset => {
+          const events = await fetchDividendEventsForAsset(asset);
+          for (const ev of events) {
+            const qtyOnDataCom = getEligibleQuantityOnDateCom(asset.id, ev.data_com);
+            if (qtyOnDataCom <= 0.000001) {
+              skippedIneligible++;
+              continue;
+            }
+
+            const totalNetOrig = Number((qtyOnDataCom * ev.valor_por_cota).toFixed(2));
+            if (totalNetOrig <= 0) continue;
+
+            const status = await upsertDividendRecord({
+              ativo_id: asset.id,
+              data: ev.data_pagamento,
+              data_pagamento: ev.data_pagamento,
+              data_com: ev.data_com,
+              tipo: ev.tipo,
+              valor_por_cota: ev.valor_por_cota,
+              qtd_data_com: qtyOnDataCom,
+              origem: 'auto',
+              valor_liquido: totalNetOrig
+            });
+
+            if (status === 'added') addedCount++;
+            else if (status === 'updated') updatedCount++;
+          }
+        })
+      );
+
+      if (icon) icon.classList.remove('animate-spin');
+      renderAll();
+
+      if (addedCount > 0 || updatedCount > 0 || revalSummary.invalidated > 0) {
+        showToast(
+          `Proventos sincronizados com Data Com: ${addedCount} novo(s), ${updatedCount} atualizado(s)` +
+          (revalSummary.invalidated > 0 ? `, ${revalSummary.invalidated} inelegível(is) removido(s).` : '!')
+        );
+      } else {
+        showToast(
+          skippedIneligible > 0
+            ? `Busca concluída: ${skippedIneligible} evento(s) ignorado(s) por ausência de custódia na Data Com.`
+            : 'Proventos já estão atualizados conforme sua posição na Data Com.'
+        );
+      }
+    }
+
     async function handleAddDividend(event) {
       event.preventDefault();
       if (!validateFormInPortuguese(event.target)) return;
 
       const ativoId = document.getElementById('div-asset')?.value;
       const tipo = document.getElementById('div-type')?.value || 'Dividendo';
+      const dataComBrRaw = (document.getElementById('div-datacom')?.value || '').trim();
+      const dataComISO = dataComBrRaw ? parseBRToISO(dataComBrRaw) : '';
       const dataBrRaw = (document.getElementById('div-date')?.value || '').trim();
       const dataPagISO = parseBRToISO(dataBrRaw);
       const valor = parseFloat(document.getElementById('div-amount')?.value || 0);
 
-      if (!ativoId || !dataPagISO || isNaN(valor) || valor <= 0) {
-        showToast('Preencha ativo, data válida (DD/MM/AAAA) e valor líquido maior que zero.', true);
+      if (dataComBrRaw && !dataComISO) {
+        showToast('Informe a Data Com no formato DD/MM/AAAA ou deixe em branco.', true);
         return;
+      }
+
+      if (!ativoId || !dataPagISO || isNaN(valor) || valor <= 0) {
+        showToast('Preencha ativo, data de pagamento válida (DD/MM/AAAA) e valor líquido maior que zero.', true);
+        return;
+      }
+
+      let qtdDataCom = 0;
+      let valorPorCota = 0;
+      if (dataComISO) {
+        qtdDataCom = getEligibleQuantityOnDateCom(ativoId, dataComISO);
+        if (qtdDataCom <= 0.000001) {
+          showToast(`Atenção: você não possuía cotas elegíveis deste ativo na Data Com (${formatISOToBR(dataComISO)}).`, true);
+          return;
+        }
+        valorPorCota = Number((valor / qtdDataCom).toFixed(6));
       }
 
       const newDiv = {
@@ -5540,9 +5996,20 @@
         ativo_id: ativoId,
         data: dataPagISO,
         data_pagamento: dataPagISO,
+        data_com: dataComISO,
+        valor_por_cota: valorPorCota,
+        qtd_data_com: qtdDataCom,
+        origem: 'manual',
         tipo,
         valor_liquido: valor
       };
+
+      saveDivMetaLocal(ativoId, dataPagISO, tipo, {
+        data_com: dataComISO,
+        valor_por_cota: valorPorCota,
+        qtd_data_com: qtdDataCom,
+        origem: 'manual'
+      });
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
@@ -5592,7 +6059,11 @@
       syncSearchableSelectUI('div-asset');
       syncDividendCurrencyLabel();
       renderAll();
-      showToast('Provento registrado com sucesso!');
+      showToast(
+        dataComISO
+          ? `Provento registrado e validado (${fmtNum(qtdDataCom, 2)} cotas na Data Com ${formatISOToBR(dataComISO)})!`
+          : 'Provento registrado com sucesso!'
+      );
     }
 
     async function deleteDividend(divId) {
@@ -5644,7 +6115,7 @@
       if (!tbody) return;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">Nenhum provento registrado para este filtro.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-500">Nenhum provento registrado para este filtro.</td></tr>`;
         return;
       }
 
@@ -5654,13 +6125,30 @@
         const fx = fxRatesToBRL[moeda] || 1.0;
         const isForeign = moeda !== 'BRL';
         const valOrig = Number(d.valor_liquido || 0);
+        const dataComIso = normalizeDateToISO(d.data_com || '');
+        const liveQtyDataCom = dataComIso
+          ? getEligibleQuantityOnDateCom(d.ativo_id, dataComIso)
+          : Number(d.qtd_data_com || 0);
+        const unitRate = Number(d.valor_por_cota || 0);
 
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 px-5 text-xs font-medium">${formatISOToBR(d.data_pagamento)}</td>
+            <td class="py-3 px-4 text-xs">
+              ${dataComIso
+                ? `<span class="font-semibold text-slate-700 dark:text-slate-200">${formatISOToBR(dataComIso)}</span>
+                   ${d.origem === 'auto' ? '<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/15 text-blue-400">AUTO</span>' : ''}`
+                : '<span class="text-slate-400">—</span>'}
+            </td>
             <td class="py-3 px-4 font-bold">${asset?.ticker || '—'} <span class="text-[10px] font-semibold text-slate-400">(${moeda})</span></td>
             <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${asset?.classe || '—'}</td>
             <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-500">${d.tipo}</span></td>
+            <td class="py-3 px-4 text-right text-xs">
+              ${liveQtyDataCom > 0
+                ? `<div class="font-bold text-slate-700 dark:text-slate-200">${fmtNum(liveQtyDataCom, 0)} un.</div>
+                   ${unitRate > 0 ? `<div class="text-[10px] text-slate-400">${fmtOrigCurrency(unitRate, moeda, 4)}/cota</div>` : ''}`
+                : '<span class="text-slate-400">—</span>'}
+            </td>
             <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
               <div>${fmtOrigCurrency(valOrig, moeda)}</div>
               ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(valOrig * fx)}</div>` : ''}
@@ -6730,6 +7218,7 @@
           }
         }
 
+        await revalidateDividendsEligibilityOnDataCom(true);
         renderAll();
 
         const summaryEl = document.getElementById('excel-import-summary');
