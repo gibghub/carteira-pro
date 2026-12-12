@@ -338,25 +338,50 @@
                 <input type="text" id="auth-email" name="cp_auth_user_field" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
               <div>
-                <label for="auth-password" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Senha</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="auth-password" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Senha</label>
+                  <button type="button" onclick="handleAuthResetPassword()" class="text-[11px] font-semibold text-amber-500 hover:text-amber-400 hover:underline transition cursor-pointer">
+                    Esqueci minha senha
+                  </button>
+                </div>
                 <input type="text" id="auth-password" name="cp_auth_secret_field" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="••••••••" class="masked-secret w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
               </div>
             </div>
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2 pt-1">
               <button type="button" onclick="handleAuthSignIn()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
                 Entrar
               </button>
               <button type="button" onclick="handleAuthSignUp()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition cursor-pointer">
                 Criar Conta
               </button>
+              <button type="button" onclick="handleAuthResetPassword()" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
+                Resetar Senha
+              </button>
             </div>
           </div>
 
-          <div id="auth-signed-in-box" class="hidden flex-wrap items-center justify-between gap-2 pt-1">
-            <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Sessão ativa com Row Level Security (RLS).</span>
-            <button type="button" onclick="handleAuthSignOut()" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
-              Sair da Conta
-            </button>
+          <div id="auth-signed-in-box" class="hidden space-y-2.5 pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Sessão ativa com Row Level Security (RLS).</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="toggleChangePasswordBox()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-semibold transition cursor-pointer">
+                  Alterar / Resetar Senha
+                </button>
+                <button type="button" onclick="handleAuthSignOut()" class="px-3.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-xs font-semibold transition cursor-pointer">
+                  Sair da Conta
+                </button>
+              </div>
+            </div>
+
+            <div id="auth-change-pwd-box" class="hidden p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-500/30 space-y-2">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-amber-500">Definir Nova Senha</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="auth-new-password" name="cp_auth_new_secret" autocomplete="new-password" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Nova senha (mín. 6 caracteres)" class="masked-secret flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-emerald-500" />
+                <button type="button" onclick="handleAuthUpdatePassword()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+                  Salvar Nova Senha
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -473,6 +498,72 @@
           </button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
             Confirmar Pagamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sub-Popup Rápido de Edição de Lançamento (mantém a tela de detalhes aberta) -->
+  <div id="quick-edit-tx-modal" class="no-print fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto" onclick="if(event.target===this) closeQuickEditTxModal()">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="qet-title" class="font-bold text-base">Editar Lançamento</h3>
+            <span id="qet-type-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/15 text-blue-500">Operação</span>
+          </div>
+          <p id="qet-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ajuste data, quantidade, preço ou taxas sem fechar os detalhes</p>
+        </div>
+        <button type="button" onclick="closeQuickEditTxModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar edição rápida">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="quick-edit-tx-form" onsubmit="handleSaveQuickEditTx(event)" class="p-5 space-y-3.5" novalidate>
+        <input type="hidden" id="qet-tx-id" value="" />
+        <input type="hidden" id="qet-asset-id" value="" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="qet-date" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Data (DD/MM/AAAA)</label>
+            <div class="relative flex items-center">
+              <input type="text" id="qet-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+              <button type="button" onclick="openBrCalendar('qet-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário em português">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="qet-qty" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Quantidade</label>
+            <input type="number" id="qet-qty" step="0.0001" min="0.0001" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold tabular-nums outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="qet-price" id="qet-price-label" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Preço Unit. / Fator</label>
+            <input type="number" id="qet-price" step="0.0001" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold tabular-nums outline-none focus:border-emerald-500" />
+          </div>
+
+          <div>
+            <label for="qet-fees" id="qet-fees-label" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Taxas / Emolumentos</label>
+            <input type="number" id="qet-fees" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs tabular-nums outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div id="qet-fx-box" class="hidden">
+          <label for="qet-fx-rate" id="qet-fx-label" class="block text-xs font-medium text-amber-600 dark:text-amber-400 mb-1">Câmbio do Lançamento (R$)</label>
+          <input type="number" id="qet-fx-rate" step="0.0001" min="0.0001" placeholder="5.7500" class="w-full px-3 py-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-400/60 dark:border-amber-600/60 text-xs font-bold tabular-nums outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="closeQuickEditTxModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+            Salvar & Recalcular
           </button>
         </div>
       </form>
@@ -1104,7 +1195,7 @@
 
                 <div>
                   <label for="tx-type" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
-                  <select id="tx-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                  <select id="tx-type" onchange="renderTransactionPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
                     <option value="Compra">Compra</option>
                     <option value="Venda">Venda</option>
                     <option value="Amortização">Amortização</option>
@@ -1117,7 +1208,7 @@
                 <div>
                   <label for="tx-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data (DD/MM/AAAA)</label>
                   <div class="relative flex items-center">
-                    <input type="text" id="tx-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                    <input type="text" id="tx-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this); renderTransactionPreview();" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
                     <button type="button" onclick="openBrCalendar('tx-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário em português">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     </button>
@@ -1126,21 +1217,40 @@
 
                 <div>
                   <label for="tx-qty" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Quantidade</label>
-                  <input type="number" id="tx-qty" step="0.0001" min="0.0001" placeholder="100" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  <input type="number" id="tx-qty" step="0.0001" min="0.0001" placeholder="100" oninput="renderTransactionPreview()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
 
                 <div>
                   <label for="tx-price" id="tx-price-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Preço Unit. / Fator (R$)</label>
-                  <input type="number" id="tx-price" step="0.0001" min="0" placeholder="28.50" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  <input type="number" id="tx-price" step="0.0001" min="0" placeholder="28.50" oninput="renderTransactionPreview()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
 
                 <div>
                   <label for="tx-fees" id="tx-fees-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Taxas / Emolumentos (R$)</label>
-                  <input type="number" id="tx-fees" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+                  <input type="number" id="tx-fees" step="0.01" min="0" value="0.00" oninput="renderTransactionPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                 </div>
                 <div id="tx-fx-box" class="hidden">
                   <label for="tx-fx-rate" id="tx-fx-label" class="block text-xs font-medium text-amber-600 dark:text-amber-400 mb-1">Câmbio do Lançamento (R$)</label>
-                  <input type="number" id="tx-fx-rate" step="0.0001" min="0.0001" placeholder="5.7500" class="w-full px-3 py-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-400/60 dark:border-amber-600/60 text-xs font-bold tabular-nums outline-none focus:border-amber-500" />
+                  <input type="number" id="tx-fx-rate" step="0.0001" min="0.0001" placeholder="5.7500" oninput="renderTransactionPreview()" class="w-full px-3 py-2 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-400/60 dark:border-amber-600/60 text-xs font-bold tabular-nums outline-none focus:border-amber-500" />
+                </div>
+
+                <!-- Prévia em Tempo Real: Posição Atual -> Posição Projetada pós-lançamento -->
+                <div id="tx-preview-box" class="hidden sm:col-span-2 lg:col-span-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/85 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 font-bold text-[11px]">Prévia de Posição</span>
+                    <span id="tx-prev-ticker" class="font-bold text-slate-800 dark:text-slate-100">ATIVO</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-4">
+                    <div>
+                      <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Posição Atual</span>
+                      <strong id="tx-prev-current" class="font-bold text-slate-700 dark:text-slate-200">0 un. • PM R$ 0,00</strong>
+                    </div>
+                    <span class="text-emerald-500 font-extrabold">→</span>
+                    <div>
+                      <span class="text-[10px] uppercase tracking-wider text-emerald-500 block">Após este Lançamento</span>
+                      <strong id="tx-prev-after" class="font-extrabold text-emerald-600 dark:text-emerald-400">0 un. • PM R$ 0,00</strong>
+                    </div>
+                  </div>
                 </div>
 
                 <div class="sm:col-span-2 flex items-end gap-2">
@@ -1765,7 +1875,7 @@
       const pop = document.getElementById('br-calendar-popover');
       if (!pop || pop.classList.contains('hidden')) return;
       const clickedInsidePop = pop.contains(e.target);
-      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#div-date') || e.target.closest('#darf-pay-date') || e.target.closest('#ast-rf-validade');
+      const clickedTrigger = e.target.closest('button[onclick^="openBrCalendar"]') || e.target.closest('#tx-date') || e.target.closest('#qet-date') || e.target.closest('#div-date') || e.target.closest('#darf-pay-date') || e.target.closest('#ast-rf-validade');
       if (!clickedInsidePop && !clickedTrigger) {
         closeBrCalendar();
       }
@@ -2395,8 +2505,16 @@
           updateSupabaseUI();
         });
 
-        supabaseClient.auth.onAuthStateChange((_event, session) => {
+        supabaseClient.auth.onAuthStateChange((event, session) => {
           currentUser = session?.user || null;
+          if (event === 'PASSWORD_RECOVERY') {
+            isDemoMode = false;
+            updateSupabaseUI();
+            openSupabaseModal();
+            toggleChangePasswordBox(true);
+            showToast('Link de recuperação validado! Digite e salve sua nova senha abaixo.');
+            return;
+          }
           if (currentUser) {
             isDemoMode = false;
             fetchSupabasePortfolio();
@@ -2490,6 +2608,61 @@
         showToast('Conta criada! Verifique seu e-mail (se confirmação estiver ativa) e entre.');
       } catch (err) {
         showToast(err.message || 'Falha ao criar conta.', true);
+      }
+    }
+
+    async function handleAuthResetPassword() {
+      if (!supabaseClient) {
+        showToast('Salve a URL e a chave anon do Supabase primeiro.', true);
+        return;
+      }
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      if (!email) {
+        document.getElementById('auth-email')?.focus();
+        showToast('Informe seu e-mail no campo E-mail para receber o link de redefinição de senha.', true);
+        return;
+      }
+
+      try {
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) throw error;
+        showToast(`E-mail de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada e spam.`);
+      } catch (err) {
+        showToast(err.message || 'Falha ao enviar e-mail de redefinição de senha.', true);
+      }
+    }
+
+    function toggleChangePasswordBox(forceState) {
+      const box = document.getElementById('auth-change-pwd-box');
+      if (!box) return;
+      const shouldShow = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        setTimeout(() => document.getElementById('auth-new-password')?.focus(), 10);
+      }
+    }
+
+    async function handleAuthUpdatePassword() {
+      if (!supabaseClient || !currentUser) {
+        showToast('É necessário estar conectado para alterar a senha.', true);
+        return;
+      }
+      const newPassword = (document.getElementById('auth-new-password')?.value || '').trim();
+      if (!newPassword || newPassword.length < 6) {
+        showToast('Informe uma nova senha com pelo menos 6 caracteres.', true);
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+        const inp = document.getElementById('auth-new-password');
+        if (inp) inp.value = '';
+        toggleChangePasswordBox(false);
+        showToast('Senha atualizada com sucesso!');
+      } catch (err) {
+        showToast(err.message || 'Falha ao atualizar a senha.', true);
       }
     }
 
@@ -2764,7 +2937,6 @@
         if (signedOutBox) signedOutBox.classList.add('hidden');
         if (signedInBox) {
           signedInBox.classList.remove('hidden');
-          signedInBox.classList.add('flex');
         }
         if (logoutBtn) logoutBtn.classList.remove('hidden');
       } else {
@@ -2778,7 +2950,6 @@
         if (signedOutBox) signedOutBox.classList.remove('hidden');
         if (signedInBox) {
           signedInBox.classList.add('hidden');
-          signedInBox.classList.remove('flex');
         }
         if (logoutBtn) logoutBtn.classList.add('hidden');
       }
@@ -4136,6 +4307,119 @@
       } else {
         updateEditTxFxVisibility(false, assetObj, null);
       }
+      renderTransactionPreview();
+    }
+
+    function renderTransactionPreview() {
+      const box = document.getElementById('tx-preview-box');
+      if (!box) return;
+
+      const assetId = document.getElementById('tx-asset')?.value;
+      const asset = state.assets.find(a => String(a.id) === String(assetId));
+      if (!asset) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const editId = (document.getElementById('tx-edit-id')?.value || '').trim();
+      const tipo = document.getElementById('tx-type')?.value || 'Compra';
+      const qtyInput = parseFloat(document.getElementById('tx-qty')?.value || '0');
+      const unitInput = parseFloat(document.getElementById('tx-price')?.value || '0');
+      const feesInput = parseFloat(document.getElementById('tx-fees')?.value || '0');
+
+      const { positions } = computePositions();
+      const currentPos = positions.find(p => String(p.id) === String(asset.id));
+
+      // Calcula a posição base (excluindo o próprio lançamento caso esteja em modo edição)
+      let baseQty = currentPos ? Number(currentPos.quantidade || 0) : 0;
+      let baseCostOrig = currentPos ? Number(currentPos.custoOrigTotal || 0) : 0;
+      let basePmOrig = currentPos ? Number(currentPos.precoMedioOrig || 0) : 0;
+
+      if (editId) {
+        const otherTxs = state.transactions
+          .filter(t => String(t.ativo_id) === String(asset.id) && String(t.id) !== editId)
+          .sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
+        baseQty = 0;
+        baseCostOrig = 0;
+        basePmOrig = 0;
+        otherTxs.forEach(t => {
+          const q = Number(t.quantidade || 0);
+          const u = Number(t.valor_unitario ?? t.preco ?? 0);
+          const f = Number(t.taxas || 0);
+          if (t.tipo === 'Compra' || t.tipo === 'Bonificação') {
+            baseQty += q;
+            baseCostOrig += (q * u) + f;
+            basePmOrig = baseQty > 0 ? baseCostOrig / baseQty : 0;
+          } else if (t.tipo === 'Venda') {
+            const sold = Math.min(baseQty, q);
+            baseQty = Math.max(0, baseQty - sold);
+            baseCostOrig = baseQty * basePmOrig;
+          } else if (t.tipo === 'Amortização') {
+            baseCostOrig = Math.max(0, baseCostOrig - Math.max(0, (q * u) - f));
+            basePmOrig = baseQty > 0 ? baseCostOrig / baseQty : 0;
+          } else if (t.tipo === 'Desdobramento') {
+            const fac = u > 0 ? u : 1;
+            baseQty *= fac;
+            basePmOrig = baseQty > 0 ? baseCostOrig / baseQty : 0;
+          } else if (t.tipo === 'Grupamento') {
+            const fac = u > 0 ? u : 1;
+            baseQty = fac > 0 ? baseQty / fac : baseQty;
+            basePmOrig = baseQty > 0 ? baseCostOrig / baseQty : 0;
+          }
+        });
+      }
+
+      const hasExistingPosition = baseQty > 0.000001 || baseCostOrig > 0.000001;
+      const hasInputValues = (!isNaN(qtyInput) && qtyInput > 0) || (!isNaN(unitInput) && unitInput > 0);
+
+      if (!hasExistingPosition && !hasInputValues) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const q = (!isNaN(qtyInput) && qtyInput > 0) ? qtyInput : 0;
+      const u = (!isNaN(unitInput) && unitInput >= 0) ? unitInput : 0;
+      const f = (!isNaN(feesInput) && feesInput >= 0) ? feesInput : 0;
+
+      let nextQty = baseQty;
+      let nextCostOrig = baseCostOrig;
+      let nextPmOrig = basePmOrig;
+
+      if (q > 0 || (tipo === 'Amortização' && u > 0)) {
+        if (tipo === 'Compra' || tipo === 'Bonificação') {
+          nextQty = baseQty + q;
+          nextCostOrig = baseCostOrig + (q * u) + f;
+          nextPmOrig = nextQty > 0 ? nextCostOrig / nextQty : 0;
+        } else if (tipo === 'Venda') {
+          const sold = Math.min(baseQty, q);
+          nextQty = Math.max(0, baseQty - sold);
+          nextCostOrig = nextQty * basePmOrig;
+          nextPmOrig = nextQty > 0 ? basePmOrig : 0;
+        } else if (tipo === 'Amortização') {
+          const amort = Math.max(0, (q * u) - f);
+          nextQty = baseQty;
+          nextCostOrig = Math.max(0, baseCostOrig - amort);
+          nextPmOrig = nextQty > 0 ? nextCostOrig / nextQty : 0;
+        } else if (tipo === 'Desdobramento') {
+          const factor = u > 0 ? u : 1;
+          nextQty = baseQty * factor;
+          nextCostOrig = baseCostOrig;
+          nextPmOrig = nextQty > 0 ? nextCostOrig / nextQty : 0;
+        } else if (tipo === 'Grupamento') {
+          const factor = u > 0 ? u : 1;
+          nextQty = factor > 0 ? baseQty / factor : baseQty;
+          nextCostOrig = baseCostOrig;
+          nextPmOrig = nextQty > 0 ? nextCostOrig / nextQty : 0;
+        }
+      }
+
+      const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+      const dec = (asset.classe === 'Tesouro Direto' || asset.classe === 'Renda Fixa') ? 2 : 0;
+
+      document.getElementById('tx-prev-ticker').textContent = `${asset.ticker} (${cur})`;
+      document.getElementById('tx-prev-current').textContent = `${fmtNum(baseQty, dec)} un. • PM ${fmtOrigCurrency(basePmOrig, cur)} • Custo ${fmtOrigCurrency(baseCostOrig, cur)}`;
+      document.getElementById('tx-prev-after').textContent = `${fmtNum(nextQty, dec)} un. • PM ${fmtOrigCurrency(nextPmOrig, cur)} • Custo ${fmtOrigCurrency(nextCostOrig, cur)}`;
+      box.classList.remove('hidden');
     }
 
     function syncDividendCurrencyLabel() {
@@ -4451,11 +4735,30 @@
       const txYm = dateISO.slice(0, 7);
       if (!/^\d{4}-\d{2}$/.test(txYm)) return [];
 
-      // Qualquer movimentação (compra, venda, amortização, desdobramento, grupamento, bonificação)
-      // em competência <= ao mês de um DARF pago altera o Preço Médio, o resultado do mês
-      // ou o prejuízo acumulado compensável da apuração já quitada.
+      // Regra fiscal (Receita Federal - Preço Médio Ponderado Móvel):
+      // 1) Lançamentos em meses POSTERIORES (txYm > p) nunca alteram o PM ou a apuração de meses já encerrados/pagos.
+      // 2) Dentro do MESMO mês (txYm === p), uma Compra/Bonificação/Desdobramento realizada APÓS a última venda
+      //    daquele ativo no mês também não altera o PM das vendas anteriores daquele mês.
+      // 3) Já lançamentos em meses anteriores (txYm < p) ou antes/no mesmo dia de vendas no mês pago (txYm === p)
+      //    afetam o PM ou o resultado apurado e permanecem bloqueados enquanto o DARF estiver marcado como pago.
+      const assetTxs = state.transactions.filter(t => String(t.ativo_id) === String(assetId));
+
       return paidPeriods
-        .filter(p => txYm <= p)
+        .filter(p => {
+          if (txYm > p) return false;
+          if (txYm < p) return true;
+          // txYm === p: verifica se houve venda do ativo nesse mês p na data dateISO ou posterior
+          const hasSaleOnOrAfterInMonth = assetTxs.some(t => {
+            if (txObj && String(t.id) === String(txObj.id)) return false;
+            const d = normalizeDateToISO(t.data_operacao || t.data || '');
+            return d.startsWith(p) && t.tipo === 'Venda' && d >= dateISO;
+          });
+          // Se o próprio lançamento sendo criado/editado é Venda ou Amortização no mês pago, bloqueia;
+          // se é Compra/Bonificação/Desdobramento após todas as vendas do mês pago, libera!
+          const txType = txObj?.tipo || document.getElementById('tx-type')?.value || 'Compra';
+          if (txType === 'Venda' || txType === 'Amortização') return true;
+          return hasSaleOnOrAfterInMonth;
+        })
         .sort((a, b) => a.localeCompare(b));
     }
 
@@ -4475,11 +4778,170 @@
         return;
       }
 
-      closeAssetDetailModal();
-      switchTab('transactions');
-      setTimeout(() => {
-        startEditTransaction(txId);
-      }, 60);
+      const asset = state.assets.find(a => String(a.id) === String(tx.ativo_id));
+      const meta = getAssetCurrencyMeta(tx.ativo_id);
+      const isForeign = isForeignAssetForTx(asset);
+      const cur = inferCurrencyFromTicker(asset?.ticker, asset?.moeda);
+
+      document.getElementById('qet-tx-id').value = String(tx.id);
+      document.getElementById('qet-asset-id').value = String(tx.ativo_id);
+      document.getElementById('qet-title').textContent = `Editar • ${asset?.ticker || 'Ativo'}`;
+      document.getElementById('qet-type-badge').textContent = tx.tipo || 'Operação';
+      document.getElementById('qet-subtitle').textContent = `${asset?.nome || ''} • Ajuste os campos habilitados abaixo`;
+
+      document.getElementById('qet-date').value = formatISOToBR(tx.data_operacao || tx.data || '');
+      document.getElementById('qet-qty').value = tx.quantidade;
+      document.getElementById('qet-price').value = tx.valor_unitario ?? tx.preco ?? 0;
+      document.getElementById('qet-fees').value = Number(tx.taxas || 0).toFixed(2);
+
+      document.getElementById('qet-price-label').textContent = `Preço Unit. / Fator (${meta.symbol})`;
+      document.getElementById('qet-fees-label').textContent = `Taxas / Emolumentos (${meta.symbol})`;
+
+      const fxBox = document.getElementById('qet-fx-box');
+      const fxInput = document.getElementById('qet-fx-rate');
+      const fxLabel = document.getElementById('qet-fx-label');
+      if (fxBox && fxInput) {
+        fxBox.classList.toggle('hidden', !isForeign);
+        if (isForeign) {
+          if (fxLabel) fxLabel.textContent = `Câmbio (${cur} → R$)`;
+          fxInput.placeholder = `${Number(fxRatesToBRL[cur] || 1).toFixed(4)} (vazio = auto)`;
+          const existingFx = parseFloat(tx.taxa_cambio ?? '');
+          fxInput.value = (!isNaN(existingFx) && existingFx > 0) ? existingFx.toFixed(4) : '';
+        } else {
+          fxInput.value = '';
+        }
+      }
+
+      const modal = document.getElementById('quick-edit-tx-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('qet-date')?.focus(), 15);
+      }
+    }
+
+    function closeQuickEditTxModal() {
+      const modal = document.getElementById('quick-edit-tx-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function handleSaveQuickEditTx(event) {
+      event.preventDefault();
+      if (!validateFormInPortuguese(event.target)) return;
+
+      const txId = (document.getElementById('qet-tx-id')?.value || '').trim();
+      const assetId = (document.getElementById('qet-asset-id')?.value || '').trim();
+      const dateBr = (document.getElementById('qet-date')?.value || '').trim();
+      const dataOpISO = parseBRToISO(dateBr);
+      const qty = parseFloat(document.getElementById('qet-qty')?.value || '0');
+      const unit = parseFloat(document.getElementById('qet-price')?.value || '0');
+      const fees = parseFloat(document.getElementById('qet-fees')?.value || '0');
+
+      const idx = state.transactions.findIndex(t => String(t.id) === txId);
+      if (idx === -1) {
+        closeQuickEditTxModal();
+        return;
+      }
+
+      const prevTx = state.transactions[idx];
+      if (!dataOpISO) {
+        showToast('Informe a data no formato DD/MM/AAAA.', true);
+        return;
+      }
+      if (isNaN(qty) || qty <= 0) {
+        showToast('Informe uma quantidade maior que zero.', true);
+        return;
+      }
+
+      const impactedOld = getImpactedPaidDarfPeriods(prevTx);
+      if (impactedOld.length > 0) {
+        showDarfLockedAlert(impactedOld);
+        return;
+      }
+      const impactedNew = getImpactedPaidDarfPeriods({ ...prevTx, data_operacao: dataOpISO }, assetId, dataOpISO);
+      if (impactedNew.length > 0) {
+        showDarfLockedAlert(impactedNew);
+        return;
+      }
+
+      const targetAsset = state.assets.find(a => String(a.id) === String(assetId));
+      const isForeign = isForeignAssetForTx(targetAsset);
+      const assetCurrency = inferCurrencyFromTicker(targetAsset?.ticker, targetAsset?.moeda);
+
+      let editedFx = 1;
+      if (isForeign) {
+        const rawFxStr = (document.getElementById('qet-fx-rate')?.value || '').trim().replace(',', '.');
+        if (!rawFxStr) {
+          editedFx = await fetchHistoricalFxForDate(assetCurrency, dataOpISO);
+        } else {
+          const fxVal = parseFloat(rawFxStr);
+          if (isNaN(fxVal) || fxVal <= 0) {
+            showToast('Informe uma cotação de câmbio válida maior que zero.', true);
+            return;
+          }
+          editedFx = Number(fxVal.toFixed(4));
+        }
+      }
+
+      const unitVal = isNaN(unit) ? 0 : unit;
+      const feesVal = isNaN(fees) ? 0 : fees;
+      const total = Number(((qty * unitVal) + feesVal).toFixed(2));
+
+      const updatedTx = {
+        ...prevTx,
+        data: dataOpISO,
+        data_operacao: dataOpISO,
+        quantidade: qty,
+        preco: unitVal,
+        valor_unitario: unitVal,
+        valor_total: total,
+        taxas: feesVal,
+        taxa_cambio: editedFx
+      };
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const payload = {
+            ativo_id: updatedTx.ativo_id,
+            data_operacao: updatedTx.data_operacao,
+            tipo: updatedTx.tipo,
+            quantidade: updatedTx.quantidade,
+            valor_unitario: updatedTx.valor_unitario,
+            valor_total: updatedTx.valor_total,
+            taxas: updatedTx.taxas,
+            taxa_cambio: editedFx
+          };
+          let { error } = await supabaseClient.from('operacoes').update(payload).eq('id', txId);
+          if (error && /column .* does not exist/i.test(error.message || '')) {
+            const retry = await supabaseClient.from('operacoes').update({
+              ativo_id: updatedTx.ativo_id,
+              data_operacao: updatedTx.data_operacao,
+              data: updatedTx.data,
+              tipo: updatedTx.tipo,
+              quantidade: updatedTx.quantidade,
+              preco: updatedTx.preco,
+              taxas: updatedTx.taxas
+            }).eq('id', txId);
+            error = retry.error;
+          }
+          if (error) throw error;
+        } catch (err) {
+          showToast('Erro ao atualizar operação no Supabase: ' + (err.message || ''), true);
+          return;
+        }
+      }
+
+      state.transactions[idx] = updatedTx;
+      closeQuickEditTxModal();
+      renderAll();
+      // Re-renderiza o modal de detalhes do ativo mantendo-o aberto com os valores e histórico atualizados
+      if (assetId) {
+        openAssetDetailModal(assetId);
+      }
+      showToast('Lançamento atualizado e posição recalculada!');
     }
 
     function startEditTransaction(txId) {
