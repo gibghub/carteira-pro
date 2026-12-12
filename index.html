@@ -479,6 +479,70 @@
     </div>
   </div>
 
+  <!-- Modal de Evolução do Ativo (Popup Interativo) -->
+  <div id="asset-detail-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 overflow-y-auto" onclick="if(event.target===this) closeAssetDetailModal()">
+    <div class="w-full max-w-3xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 id="adm-title" class="font-extrabold text-base sm:text-lg truncate">Evolução do Ativo</h3>
+            <span id="adm-class-badge" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-500">Classe</span>
+          </div>
+          <p id="adm-subtitle" class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">Histórico de aportes, preço médio e valorização acumulada</p>
+        </div>
+        <button type="button" onclick="closeAssetDetailModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0" aria-label="Fechar popup do ativo">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 tabular-nums">
+        <!-- KPIs do Ativo -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Saldo Atual (BRL)</span>
+            <strong id="adm-saldo" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-0.5 block">R$ 0,00</strong>
+            <span id="adm-saldo-orig" class="text-[10px] text-slate-400 block"></span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Custo Aplicado</span>
+            <strong id="adm-custo" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-0.5 block">R$ 0,00</strong>
+            <span id="adm-pm" class="text-[10px] text-slate-400 block">PM: R$ 0,00</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Valorização Capital</span>
+            <strong id="adm-gain" class="text-sm sm:text-base font-extrabold text-emerald-500 mt-0.5 block">R$ 0,00</strong>
+            <span id="adm-gain-pct" class="text-[10px] font-bold text-emerald-500 block">+0,00%</span>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Proventos + Total Return</span>
+            <strong id="adm-divs" class="text-sm sm:text-base font-extrabold text-blue-500 mt-0.5 block">R$ 0,00</strong>
+            <span id="adm-total-ret" class="text-[10px] font-bold text-blue-400 block">Total: +0,00%</span>
+          </div>
+        </div>
+
+        <!-- Gráfico de Evolução do Ativo -->
+        <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Evolução Temporal: Valor de Posição vs. Custo Acumulado</span>
+            <div class="flex items-center gap-3 text-[11px]">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Saldo Posição</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Custo Aplicado</span>
+            </div>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="chart-asset-detail"></canvas>
+          </div>
+        </div>
+
+        <!-- Mini Timeline de Operações Recentes do Ativo -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Últimas Movimentações do Ativo</h4>
+          <div id="adm-tx-list" class="max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/50 text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- SHELL PRINCIPAL -->
   <div class="app-shell">
 
@@ -668,12 +732,26 @@
             <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
-                  <h3 class="font-bold text-sm sm:text-base">Evolução Patrimonial</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">Patrimônio acumulado a mercado vs. Custo aplicado</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-sm sm:text-base">Evolução Patrimonial</h3>
+                    <span id="evo-class-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[11px] font-bold">
+                      <span id="evo-class-badge-text">Classe</span>
+                      <button type="button" onclick="setEvolutionClassFilter('Todos')" class="hover:text-rose-400 cursor-pointer" title="Limpar filtro de classe">✕</button>
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Histórico real mês a mês: Posição acumulada vs. Custo aplicado</p>
                 </div>
-                <div class="flex items-center gap-4 text-xs">
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Patrimônio</span>
-                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Aplicado</span>
+                <div class="flex flex-wrap items-center gap-3">
+                  <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px]">
+                    <button type="button" onclick="setEvolutionRange(6)" data-evo-range="6" class="evo-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">6M</button>
+                    <button type="button" onclick="setEvolutionRange(12)" data-evo-range="12" class="evo-range-btn px-2 py-1 rounded-lg font-semibold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm cursor-pointer">12M</button>
+                    <button type="button" onclick="setEvolutionRange(24)" data-evo-range="24" class="evo-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">24M</button>
+                    <button type="button" onclick="setEvolutionRange('ALL')" data-evo-range="ALL" class="evo-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Tudo</button>
+                  </div>
+                  <div class="flex items-center gap-3 text-xs">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Patrimônio</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Aplicado</span>
+                  </div>
                 </div>
               </div>
               <div class="relative h-64 w-full">
@@ -683,13 +761,16 @@
 
             <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm flex flex-col justify-between">
               <div>
-                <h3 class="font-bold text-sm sm:text-base">Alocação por Classe</h3>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="font-bold text-sm sm:text-base">Alocação por Classe</h3>
+                  <span class="text-[10px] font-semibold text-slate-400">Clique para filtrar</span>
+                </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Ações, FIIs, ETFs, Tesouro Direto e Renda Fixa</p>
               </div>
-              <div class="relative h-48 w-full my-2">
+              <div class="relative h-48 w-full my-2 cursor-pointer">
                 <canvas id="chart-allocation"></canvas>
               </div>
-              <div id="allocation-breakdown" class="space-y-1.5 text-xs pt-2 border-t border-slate-100 dark:border-slate-800 tabular-nums"></div>
+              <div id="allocation-breakdown" class="space-y-1 text-xs pt-2 border-t border-slate-100 dark:border-slate-800 tabular-nums"></div>
             </div>
           </div>
 
@@ -3530,11 +3611,12 @@
             const displayQuote = p.classe === 'Renda Fixa' ? Number(p.cotacao_calculada || p.cotacao_atual || 0) : Number(p.cotacao_atual || 0);
 
             return `
-              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+              <tr onclick="openAssetDetailModal('${p.id}')" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer group" title="Clique para ver a evolução e valorização de ${p.ticker}">
                 <td class="py-3 px-5">
                   <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-slate-900 dark:text-white">${p.ticker}</span>
+                    <span class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition">${p.ticker}</span>
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isForeign ? 'bg-blue-500/15 text-blue-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${p.moeda}</span>
+                    <span class="opacity-0 group-hover:opacity-100 transition text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">Ver evolução</span>
                   </div>
                   <div class="text-xs text-slate-500 dark:text-slate-400">${p.nome}${rfSubtitle}</div>
                 </td>
@@ -3544,7 +3626,7 @@
                   <div>${fmtOrigCurrency(p.precoMedioOrig, p.moeda)}</div>
                   ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(p.precoMedio)}</div>` : ''}
                 </td>
-                <td class="py-3 px-4 text-right">
+                <td class="py-3 px-4 text-right" onclick="event.stopPropagation()">
                   <div class="inline-flex items-center justify-end gap-1">
                     <span class="text-[11px] font-semibold text-slate-400">${curSym}</span>
                     <input type="text" inputmode="decimal" name="quote_edit_${p.id}" autocomplete="off" data-lpignore="true" data-1p-ignore="true" value="${displayQuote.toFixed(2)}" onchange="updateManualPrice('${p.id}', this.value.replace(',', '.'))" class="w-24 px-2 py-1 text-right rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" />
@@ -4926,7 +5008,11 @@
           monthlyMap[ym] = {
             acoesSales: 0,
             acoesNet: 0,
-            fiisNet: 0
+            etfBrSales: 0,
+            etfBrNet: 0,
+            fiisNet: 0,
+            exteriorSales: 0,
+            exteriorNet: 0
           };
         }
         return monthlyMap[ym];
@@ -4943,6 +5029,7 @@
         const unit = Number(tx.valor_unitario ?? tx.preco ?? 0);
         const fees = Number(tx.taxas || 0);
         const fx = getTransactionFxRate(tx, asset);
+        const moeda = inferCurrencyFromTicker(asset.ticker, asset.moeda);
 
         if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
           pos.qty += qty;
@@ -4957,9 +5044,15 @@
           pos.qty = Math.max(0, pos.qty - soldQty);
           pos.costOrigTotal = pos.qty * pos.pmOrig;
 
-          if (asset.classe === 'Ações') {
+          if (moeda !== 'BRL') {
+            m.exteriorSales += proceedsBRL;
+            m.exteriorNet += gainBRL;
+          } else if (asset.classe === 'Ações') {
             m.acoesSales += proceedsBRL;
             m.acoesNet += gainBRL;
+          } else if (asset.classe === 'ETF') {
+            m.etfBrSales += proceedsBRL;
+            m.etfBrNet += gainBRL;
           } else if (asset.classe === 'FIIs') {
             m.fiisNet += gainBRL;
           }
@@ -4987,19 +5080,22 @@
         .filter(ym => ym < targetPeriod)
         .sort();
 
-      let lossAcoes = 0;
+      // Na Receita Federal, prejuízo comum (swing trade) de Ações e ETFs B3 (BRL) compartilham o mesmo saldo compensável (15%),
+      // embora apenas vendas de Ações gozem da isenção de R$ 20.000/mês.
+      let lossComum15 = 0;
       let lossFiis = 0;
 
       priorMonths.forEach(ym => {
         const m = monthlyMap[ym];
         const isAcoesExempt = m.acoesSales <= 20000;
-        if (!isAcoesExempt) {
-          const netAcoesWithLoss = m.acoesNet - lossAcoes;
-          if (netAcoesWithLoss < 0) {
-            lossAcoes = Math.abs(netAcoesWithLoss);
-          } else {
-            lossAcoes = 0;
-          }
+        const taxableAcoesResult = isAcoesExempt ? Math.min(0, m.acoesNet) : m.acoesNet;
+        const monthComumResult = taxableAcoesResult + m.etfBrNet;
+
+        const netComumWithLoss = monthComumResult - lossComum15;
+        if (netComumWithLoss < 0) {
+          lossComum15 = Math.abs(netComumWithLoss);
+        } else {
+          lossComum15 = 0;
         }
 
         const netFiisWithLoss = m.fiisNet - lossFiis;
@@ -5011,7 +5107,7 @@
       });
 
       return {
-        lossAcoes: Number(lossAcoes.toFixed(2)),
+        lossAcoes: Number(lossComum15.toFixed(2)),
         lossFiis: Number(lossFiis.toFixed(2))
       };
     }
@@ -5019,20 +5115,33 @@
     function getCurrentIrCalculation() {
       const period = document.getElementById('ir-period')?.value || '2026-12';
       const monthlyMap = computeMonthlyClassResults();
-      const curMonth = monthlyMap[period] || { acoesSales: 0, acoesNet: 0, fiisNet: 0 };
+      const curMonth = monthlyMap[period] || { acoesSales: 0, acoesNet: 0, etfBrSales: 0, etfBrNet: 0, fiisNet: 0, exteriorSales: 0, exteriorNet: 0 };
       const autoLosses = computeAutoPriorLosses(period);
 
       const prevLossAcoes = autoLosses.lossAcoes;
       const prevLossFiis = autoLosses.lossFiis;
 
+      // 1. Ações B3 (15% com isenção <= R$ 20k)
       const acoesExempt = curMonth.acoesSales <= 20000;
-      const acoesTaxableBase = acoesExempt ? 0 : Math.max(0, curMonth.acoesNet - prevLossAcoes);
+      const acoesEffectiveNet = acoesExempt ? 0 : curMonth.acoesNet;
+      const lossUsedOnAcoes = acoesEffectiveNet > 0 ? Math.min(prevLossAcoes, acoesEffectiveNet) : 0;
+      const acoesTaxableBase = Math.max(0, acoesEffectiveNet - lossUsedOnAcoes);
       const acoesTax = acoesTaxableBase * 0.15;
 
+      // 2. ETFs Nacionais B3 (15% SEM isenção de R$ 20k; usa saldo restante do prejuízo comum 15%)
+      const remainingComumLoss = Math.max(0, prevLossAcoes - lossUsedOnAcoes);
+      const lossUsedOnEtf = curMonth.etfBrNet > 0 ? Math.min(remainingComumLoss, curMonth.etfBrNet) : 0;
+      const etfBrTaxableBase = Math.max(0, curMonth.etfBrNet - lossUsedOnEtf);
+      const etfBrTax = etfBrTaxableBase * 0.15;
+
+      // 3. FIIs & Fiagros (20% sem isenção)
       const fiisTaxableBase = Math.max(0, curMonth.fiisNet - prevLossFiis);
       const fiisTax = fiisTaxableBase * 0.20;
 
-      const totalDarf = acoesTax + fiisTax;
+      // 4. Exterior (Lei 14.754/2023 - apuração anual DAA 15%, não entra no DARF 6015)
+      const exteriorAnnualEst = Math.max(0, curMonth.exteriorNet) * 0.15;
+
+      const totalDarf = acoesTax + etfBrTax + fiisTax;
       const paymentRecord = state.darfPayments?.[period] || null;
       const isPaid = Boolean(paymentRecord);
       const paidAmount = isPaid
@@ -5047,8 +5156,12 @@
         acoesExempt,
         acoesTaxableBase,
         acoesTax,
+        lossUsedOnEtf,
+        etfBrTaxableBase,
+        etfBrTax,
         fiisTaxableBase,
         fiisTax,
+        exteriorAnnualEst,
         totalDarf,
         isPaid,
         paidDate: paymentRecord?.paidDate || '',
@@ -5243,8 +5356,12 @@
         acoesExempt,
         acoesTaxableBase,
         acoesTax,
+        lossUsedOnEtf,
+        etfBrTaxableBase,
+        etfBrTax,
         fiisTaxableBase,
         fiisTax,
+        exteriorAnnualEst,
         totalDarf,
         isPaid,
         paidDate,
@@ -5267,9 +5384,10 @@
 
       const cardsEl = document.getElementById('ir-class-cards');
       if (cardsEl) {
+        cardsEl.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4';
         cardsEl.innerHTML = `
           <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-bold text-blue-500 uppercase">Ações (Swing Trade)</span>
               <span class="px-2 py-0.5 rounded text-[11px] font-bold ${acoesExempt ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}">
                 ${acoesExempt ? 'Isento (≤ R$ 20k)' : 'Tributável 15%'}
@@ -5285,9 +5403,23 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-purple-500 uppercase">ETFs Nacionais (B3)</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/15 text-purple-400">15% Sem Isenção</span>
+            </div>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Vendas no Mês:</span><strong>${fmtBRL(curMonth.etfBrSales)}</strong></div>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Resultado Líquido:</span><strong class="${curMonth.etfBrNet >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(curMonth.etfBrNet)}</strong></div>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Base (c/ Comp. 15%):</span><strong>${fmtBRL(etfBrTaxableBase)}</strong></div>
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs">
+              <span class="font-semibold">IR Devido (15% DARF):</span>
+              <strong class="text-sm font-extrabold text-purple-500">${fmtBRL(etfBrTax)}</strong>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-bold text-emerald-500 uppercase">FIIs & Fiagros</span>
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/15 text-purple-400">Alíquota 20%</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-400">Alíquota 20%</span>
             </div>
             <div class="text-xs flex justify-between"><span class="text-slate-500">Resultado Líquido:</span><strong class="${curMonth.fiisNet >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(curMonth.fiisNet)}</strong></div>
             <div class="text-xs flex justify-between"><span class="text-slate-500">Prejuízo Comp. (Auto):</span><strong>${fmtBRL(prevLossFiis)}</strong></div>
@@ -5299,13 +5431,17 @@
           </div>
 
           <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-500 uppercase">ETFs & Exterior</span>
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-400">Apuração Separada</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-amber-500 uppercase">Exterior (USD/EUR/GBP)</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/15 text-amber-400">DAA Anual 15%</span>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
-              ETFs de renda variável e ativos no exterior possuem regras próprias de apuração e câmbio na venda. Confira as notas de corretagem e extratos internacionais.
-            </p>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Vendas no Mês (BRL):</span><strong>${fmtBRL(curMonth.exteriorSales)}</strong></div>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Resultado Líquido:</span><strong class="${curMonth.exteriorNet >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${fmtBRL(curMonth.exteriorNet)}</strong></div>
+            <div class="text-xs flex justify-between"><span class="text-slate-500">Est. Ajuste Anual:</span><strong>${fmtBRL(exteriorAnnualEst)}</strong></div>
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex justify-between text-xs">
+              <span class="font-semibold text-slate-400">DARF Mensal 6015:</span>
+              <strong class="text-xs font-bold text-slate-400">Não incide (Lei 14.754)</strong>
+            </div>
           </div>
         `;
       }
@@ -5396,11 +5532,13 @@
 
     function exportIRCsv() {
       const calc = getCurrentIrCalculation();
-      const { period, curMonth, prevLossAcoes, prevLossFiis, acoesTax, fiisTax, totalDarf, isPaid, paidDate, paidAmount } = calc;
+      const { period, curMonth, prevLossAcoes, prevLossFiis, acoesTax, lossUsedOnEtf, etfBrTax, fiisTax, exteriorAnnualEst, totalDarf, isPaid, paidDate, paidAmount } = calc;
       const lines = [
         ['Competencia', 'Classe', 'Vendas_Mes_BRL', 'Resultado_Liquido_BRL', 'Prejuizo_Compensado_BRL', 'IR_Devido_BRL', 'DARF_Pago', 'Data_Pagamento', 'Valor_Pago_BRL'],
-        [period, 'Acoes', curMonth.acoesSales.toFixed(2), curMonth.acoesNet.toFixed(2), prevLossAcoes.toFixed(2), acoesTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
-        [period, 'FIIs', '0.00', curMonth.fiisNet.toFixed(2), prevLossFiis.toFixed(2), fiisTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
+        [period, 'Acoes_B3_15pct', curMonth.acoesSales.toFixed(2), curMonth.acoesNet.toFixed(2), prevLossAcoes.toFixed(2), acoesTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
+        [period, 'ETFs_Nacionais_B3_15pct', curMonth.etfBrSales.toFixed(2), curMonth.etfBrNet.toFixed(2), lossUsedOnEtf.toFixed(2), etfBrTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
+        [period, 'FIIs_20pct', '0.00', curMonth.fiisNet.toFixed(2), prevLossFiis.toFixed(2), fiisTax.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : ''],
+        [period, 'Exterior_DAA_Anual_15pct', curMonth.exteriorSales.toFixed(2), curMonth.exteriorNet.toFixed(2), '0.00', exteriorAnnualEst.toFixed(2), 'Apuracao_Anual', '', ''],
         [period, 'TOTAL_DARF_6015', '', '', '', totalDarf.toFixed(2), isPaid ? 'Sim' : 'Nao', paidDate || '', isPaid ? paidAmount.toFixed(2) : '']
       ];
 
@@ -5910,59 +6048,310 @@
     }
 
     // =========================================================================
-    // 12. GRÁFICOS (CHART.JS)
+    // 12. GRÁFICOS (CHART.JS) & POPUP DE EVOLUÇÃO POR ATIVO
     // =========================================================================
     let evolutionChartInstance = null;
     let allocationChartInstance = null;
     let dividendsChartInstance = null;
+    let assetDetailChartInstance = null;
 
-    function renderCharts() {
-      if (!window.Chart) return;
-      const { positions, totalPatrimony } = computePositions();
-      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
-      const tickColor = isDark ? '#94a3b8' : '#64748b';
+    let evolutionRangeMonths = 12;
+    let evolutionClassFilter = 'Todos';
 
-      const evoCanvas = document.getElementById('chart-evolution');
-      if (evoCanvas) {
-        const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+    const CLASS_CHART_COLORS = {
+      'Ações': '#3b82f6',
+      'FIIs': '#10b981',
+      'ETF': '#a855f7',
+      'Tesouro Direto': '#f59e0b',
+      'Renda Fixa': '#06b6d4'
+    };
+
+    function getMonthSequence(rangeMonths = 12) {
+      const now = new Date();
+      let endYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const txMonths = state.transactions
+        .map(t => normalizeDateToISO(t.data_operacao).slice(0, 7))
+        .filter(ym => /^\d{4}-\d{2}$/.test(ym))
+        .sort();
+
+      if (txMonths.length > 0 && txMonths[txMonths.length - 1] > endYm) {
+        endYm = txMonths[txMonths.length - 1];
+      }
+
+      const [endY, endM] = endYm.split('-').map(Number);
+
+      if (rangeMonths === 'ALL') {
+        const startYm = txMonths.length > 0 ? txMonths[0] : endYm;
+        const [startY, startM] = startYm.split('-').map(Number);
+        const list = [];
+        let y = startY, m = startM;
+        while (y < endY || (y === endY && m <= endM)) {
+          list.push(`${y}-${String(m).padStart(2, '0')}`);
+          m++;
+          if (m > 12) { m = 1; y++; }
+        }
+        return list.length > 0 ? list : [endYm];
+      }
+
+      const count = Number(rangeMonths) || 12;
+      const list = [];
+      let y = endY, m = endM;
+      for (let i = 0; i < count; i++) {
+        list.unshift(`${y}-${String(m).padStart(2, '0')}`);
+        m--;
+        if (m < 1) { m = 12; y--; }
+      }
+      return list;
+    }
+
+    function computeHistoricalSeriesForMonths(months, filterClass = 'Todos', filterAssetId = null) {
+      const targetAssets = state.assets.filter(a => {
+        if (filterAssetId && String(a.id) !== String(filterAssetId)) return false;
+        if (filterClass !== 'Todos' && a.classe !== filterClass) return false;
+        return true;
+      });
+
+      const currentPositionsMap = Object.fromEntries(computePositions().positions.map(p => [String(p.id), p]));
+      const orderedTx = [...state.transactions].sort((a, b) => normalizeDateToISO(a.data_operacao).localeCompare(normalizeDateToISO(b.data_operacao)));
+
+      const costSeries = [];
+      const marketSeries = [];
+
+      months.forEach((ym, idx) => {
+        const endOfMonthISO = `${ym}-31`;
+        let monthCostBRL = 0;
+        let monthMarketBRL = 0;
+
+        targetAssets.forEach(asset => {
+          const cur = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+          const defaultFx = fxRatesToBRL[cur] || 1.0;
+
+          if (idx === months.length - 1 && currentPositionsMap[String(asset.id)]) {
+            const curPos = currentPositionsMap[String(asset.id)];
+            monthCostBRL += curPos.custoTotal;
+            monthMarketBRL += curPos.saldoAtual;
+            return;
+          }
+
+          let qty = 0;
+          let costOrigTotal = 0;
+          let pmOrig = 0;
+          let lastOpPriceOrig = 0;
+          let lastTxFx = defaultFx;
+
+          const assetTxs = orderedTx.filter(t => String(t.ativo_id) === String(asset.id) && normalizeDateToISO(t.data_operacao) <= endOfMonthISO);
+          assetTxs.forEach(tx => {
+            const q = Number(tx.quantidade || 0);
+            const u = Number(tx.valor_unitario ?? tx.preco ?? 0);
+            const fees = Number(tx.taxas || 0);
+            const txFx = getTransactionFxRate(tx, asset);
+            lastTxFx = txFx;
+
+            if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+              qty += q;
+              costOrigTotal += (q * u) + fees;
+              pmOrig = qty > 0 ? costOrigTotal / qty : 0;
+              if (u > 0) lastOpPriceOrig = u;
+            } else if (tx.tipo === 'Venda') {
+              const sold = Math.min(qty, q);
+              qty = Math.max(0, qty - sold);
+              costOrigTotal = qty * pmOrig;
+              if (u > 0) lastOpPriceOrig = u;
+            } else if (tx.tipo === 'Amortização') {
+              const amort = Math.max(0, (q * u) - fees);
+              costOrigTotal = Math.max(0, costOrigTotal - amort);
+              pmOrig = qty > 0 ? costOrigTotal / qty : 0;
+            } else if (tx.tipo === 'Desdobramento') {
+              const f = u > 0 ? u : 1;
+              qty *= f;
+              pmOrig = qty > 0 ? costOrigTotal / qty : 0;
+            } else if (tx.tipo === 'Grupamento') {
+              const f = u > 0 ? u : 1;
+              qty = f > 0 ? qty / f : qty;
+              pmOrig = qty > 0 ? costOrigTotal / qty : 0;
+            }
+          });
+
+          if (qty <= 0.000001) return;
+
+          const costBRL = costOrigTotal * lastTxFx;
+          monthCostBRL += costBRL;
+
+          let estMarketOrig = 0;
+          if (asset.classe === 'Renda Fixa') {
+            const indexador = String(asset.indexador || 'CDI').toUpperCase();
+            const forma = String(asset.forma_rentabilidade || 'Pós-fixado');
+            const taxaInput = Number(asset.taxa_cdi || 0);
+            const pctCdi = taxaInput > 0 ? taxaInput / 100 : 1.0;
+            const annualRate = (forma === 'Pré-fixado' || indexador === 'PREFIXADO')
+              ? taxaInput / 100
+              : (forma === 'Híbrido' || indexador === 'IPCA' || indexador === 'IGPM')
+              ? ((1 + 0.045) * (1 + taxaInput / 100)) - 1
+              : 0.1225 * pctCdi;
+
+            const endDate = new Date(endOfMonthISO + 'T12:00:00');
+            assetTxs.forEach(tx => {
+              const opIso = normalizeDateToISO(tx.data_operacao);
+              const opDate = new Date(opIso + 'T12:00:00');
+              const diffDays = Math.max(0, Math.floor((endDate - opDate) / 86400000));
+              const bcbRes = (forma === 'Pós-fixado' && indexador === 'CDI')
+                ? computeDailyCdiAccumulatedFactor(opIso, endOfMonthISO, pctCdi)
+                : null;
+              const factor = (bcbRes && bcbRes.factor > 0)
+                ? bcbRes.factor
+                : (annualRate > 0 ? Math.pow(1 + annualRate, Math.round(diffDays * (252 / 365)) / 252) : 1);
+
+              const q = Number(tx.quantidade || 0);
+              const u = Number(tx.valor_unitario ?? tx.preco ?? 0);
+              const fees = Number(tx.taxas || 0);
+              if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+                estMarketOrig += ((q * u) + fees) * factor;
+              } else if (tx.tipo === 'Venda' || tx.tipo === 'Amortização') {
+                estMarketOrig = Math.max(0, estMarketOrig - Math.max(0, (q * u) - fees));
+              }
+            });
+          } else {
+            const currentQuote = Number(asset.cotacao_atual || lastOpPriceOrig || pmOrig);
+            const startPrice = lastOpPriceOrig > 0 ? lastOpPriceOrig : currentQuote;
+            const progress = months.length > 1 ? idx / (months.length - 1) : 1;
+            const interpPrice = startPrice + (currentQuote - startPrice) * progress;
+            estMarketOrig = qty * interpPrice;
+          }
+
+          monthMarketBRL += estMarketOrig * lastTxFx;
+        });
+
+        costSeries.push(Number(monthCostBRL.toFixed(2)));
+        marketSeries.push(Number(monthMarketBRL.toFixed(2)));
+      });
+
+      return { costSeries, marketSeries };
+    }
+
+    function setEvolutionRange(rangeMonths) {
+      evolutionRangeMonths = rangeMonths;
+      document.querySelectorAll('.evo-range-btn').forEach(btn => {
+        const isMatch = String(btn.getAttribute('data-evo-range')) === String(rangeMonths);
+        if (isMatch) {
+          btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+      renderCharts();
+    }
+
+    function setEvolutionClassFilter(classe) {
+      evolutionClassFilter = (evolutionClassFilter === classe && classe !== 'Todos') ? 'Todos' : classe;
+      const badge = document.getElementById('evo-class-badge');
+      const badgeText = document.getElementById('evo-class-badge-text');
+      if (badge && badgeText) {
+        if (evolutionClassFilter === 'Todos') {
+          badge.classList.add('hidden');
+        } else {
+          badge.classList.remove('hidden');
+          badgeText.textContent = `Classe: ${evolutionClassFilter}`;
+        }
+      }
+      setOverviewFilter(evolutionClassFilter);
+      renderCharts();
+    }
+
+    function openAssetDetailModal(assetId) {
+      const { positions } = computePositions();
+      const pos = positions.find(p => String(p.id) === String(assetId));
+      if (!pos) return;
+
+      const modal = document.getElementById('asset-detail-modal');
+      if (!modal) return;
+
+      const isForeign = pos.moeda !== 'BRL';
+      const assetDivsBRL = state.dividends
+        .filter(d => String(d.ativo_id) === String(pos.id))
+        .reduce((s, d) => s + (Number(d.valor_liquido || 0) * getAssetFxRate(pos)), 0);
+
+      const totalReturnVal = pos.lucroPrejuizo + assetDivsBRL;
+      const totalReturnPct = pos.custoTotal > 0 ? (totalReturnVal / pos.custoTotal) * 100 : 0;
+
+      document.getElementById('adm-title').textContent = `${pos.ticker} • ${pos.nome}`;
+      document.getElementById('adm-class-badge').textContent = `${pos.classe} (${pos.moeda})`;
+      document.getElementById('adm-subtitle').textContent = `Qtd: ${fmtNum(pos.quantidade, (pos.classe === 'Tesouro Direto' || pos.classe === 'Renda Fixa') ? 2 : 0)} • Cotação Atual: ${fmtOrigCurrency(pos.cotacao_calculada ?? pos.cotacao_atual, pos.moeda)}`;
+
+      document.getElementById('adm-saldo').textContent = fmtBRL(pos.saldoAtual);
+      document.getElementById('adm-saldo-orig').textContent = isForeign ? fmtOrigCurrency(pos.saldoAtualOrig, pos.moeda) : `Peso: ${pos.pesoAtual.toFixed(1).replace('.', ',')}% da carteira`;
+
+      document.getElementById('adm-custo').textContent = fmtBRL(pos.custoTotal);
+      document.getElementById('adm-pm').textContent = `PM: ${fmtOrigCurrency(pos.precoMedioOrig, pos.moeda)}${isForeign ? ' (' + fmtBRL(pos.precoMedio) + ')' : ''}`;
+
+      const gainEl = document.getElementById('adm-gain');
+      const gainPctEl = document.getElementById('adm-gain-pct');
+      gainEl.textContent = fmtBRL(pos.lucroPrejuizo);
+      gainEl.className = `text-sm sm:text-base font-extrabold mt-0.5 block ${pos.lucroPrejuizo >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+      gainPctEl.textContent = fmtPct(pos.rentabilidadePct);
+      gainPctEl.className = `text-[10px] font-bold block ${pos.rentabilidadePct >= 0 ? 'text-emerald-500' : 'text-rose-500'}`;
+
+      document.getElementById('adm-divs').textContent = fmtBRL(assetDivsBRL);
+      document.getElementById('adm-total-ret').textContent = `Total Return: ${fmtPct(totalReturnPct)}`;
+
+      const assetTxs = [...state.transactions]
+        .filter(t => String(t.ativo_id) === String(pos.id))
+        .sort((a, b) => normalizeDateToISO(b.data_operacao).localeCompare(normalizeDateToISO(a.data_operacao)));
+
+      const txListEl = document.getElementById('adm-tx-list');
+      if (txListEl) {
+        txListEl.innerHTML = assetTxs.length === 0
+          ? `<div class="p-4 text-center text-slate-400">Nenhuma movimentação registrada para este ativo.</div>`
+          : assetTxs.map(t => `
+              <div class="px-3.5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-semibold text-slate-500">${formatISOToBR(t.data_operacao)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.tipo === 'Compra' ? 'bg-emerald-500/15 text-emerald-500' : t.tipo === 'Venda' ? 'bg-rose-500/15 text-rose-500' : 'bg-blue-500/15 text-blue-500'}">${t.tipo}</span>
+                </div>
+                <div class="text-right font-semibold">
+                  ${fmtNum(t.quantidade, 2)} un. × ${fmtOrigCurrency(t.valor_unitario ?? t.preco ?? 0, pos.moeda)}
+                </div>
+              </div>
+            `).join('');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const detailCanvas = document.getElementById('chart-asset-detail');
+      if (detailCanvas && window.Chart) {
+        const months = getMonthSequence('ALL');
         const labels = months.map(formatYearMonthPT);
-        const totalCostNow = positions.reduce((s, p) => s + p.custoTotal, 0);
+        const { costSeries, marketSeries } = computeHistoricalSeriesForMonths(months, 'Todos', pos.id);
+        const isDark = document.documentElement.classList.contains('dark');
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+        const tickColor = isDark ? '#94a3b8' : '#64748b';
 
-        const costSeries = months.map((_, idx) => {
-          const ratio = (idx + 1) / months.length;
-          return Number((totalCostNow * (0.45 + 0.55 * ratio)).toFixed(2));
-        });
-        const patSeries = months.map((m, idx) => {
-          if (idx === months.length - 1) return Number(totalPatrimony.toFixed(2));
-          const ratio = (idx + 1) / months.length;
-          return Number((totalPatrimony * (0.42 + 0.58 * ratio)).toFixed(2));
-        });
-
-        if (evolutionChartInstance) evolutionChartInstance.destroy();
-        evolutionChartInstance = new Chart(evoCanvas, {
+        if (assetDetailChartInstance) assetDetailChartInstance.destroy();
+        assetDetailChartInstance = new Chart(detailCanvas, {
           type: 'line',
           data: {
             labels,
             datasets: [
               {
-                label: 'Patrimônio (R$)',
-                data: patSeries,
+                label: 'Saldo Posição (R$)',
+                data: marketSeries,
                 borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
                 fill: true,
-                tension: 0.35,
+                tension: 0.3,
                 borderWidth: 2.5,
                 pointRadius: 3
               },
               {
-                label: 'Aplicado (R$)',
+                label: 'Custo Aplicado (R$)',
                 data: costSeries,
                 borderColor: '#3b82f6',
                 backgroundColor: 'transparent',
                 borderDash: [5, 5],
-                tension: 0.35,
+                tension: 0.3,
                 borderWidth: 2,
                 pointRadius: 2
               }
@@ -5987,7 +6376,92 @@
                 ticks: {
                   color: tickColor,
                   font: { size: 11 },
-                  callback: v => isPrivate ? '••••' : `R$ ${(v / 1000).toFixed(0)}k`
+                  callback: v => isPrivate ? '••••' : fmtBRL(v)
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function closeAssetDetailModal() {
+      const modal = document.getElementById('asset-detail-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderCharts() {
+      if (!window.Chart) return;
+      const { positions, totalPatrimony } = computePositions();
+      const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      const evoCanvas = document.getElementById('chart-evolution');
+      if (evoCanvas) {
+        const months = getMonthSequence(evolutionRangeMonths);
+        const labels = months.map(formatYearMonthPT);
+        const { costSeries, marketSeries } = computeHistoricalSeriesForMonths(months, evolutionClassFilter, null);
+        const activeLineColor = evolutionClassFilter !== 'Todos'
+          ? (CLASS_CHART_COLORS[evolutionClassFilter] || '#10b981')
+          : '#10b981';
+
+        if (evolutionChartInstance) evolutionChartInstance.destroy();
+        evolutionChartInstance = new Chart(evoCanvas, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: evolutionClassFilter === 'Todos' ? 'Patrimônio (R$)' : `${evolutionClassFilter} — Saldo (R$)`,
+                data: marketSeries,
+                borderColor: activeLineColor,
+                backgroundColor: evolutionClassFilter === 'Todos' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(99, 102, 241, 0.12)',
+                fill: true,
+                tension: 0.3,
+                borderWidth: 2.5,
+                pointRadius: 3
+              },
+              {
+                label: 'Aplicado (R$)',
+                data: costSeries,
+                borderColor: '#3b82f6',
+                backgroundColor: 'transparent',
+                borderDash: [5, 5],
+                tension: 0.3,
+                borderWidth: 2,
+                pointRadius: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: ${isPrivate ? 'R$ ••••' : Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+              y: {
+                grid: { color: gridColor },
+                ticks: {
+                  color: tickColor,
+                  font: { size: 11 },
+                  callback: v => {
+                    if (isPrivate) return '••••';
+                    if (Math.abs(v) >= 1000) return `R$ ${(v / 1000).toFixed(1).replace('.0', '')}k`;
+                    return `R$ ${v.toFixed(0)}`;
+                  }
                 }
               }
             }
@@ -5999,8 +6473,9 @@
       const breakdownEl = document.getElementById('allocation-breakdown');
       if (allocCanvas) {
         const classes = ['Ações', 'FIIs', 'ETF', 'Tesouro Direto', 'Renda Fixa'];
-        const colors = ['#3b82f6', '#10b981', '#a855f7', '#f59e0b', '#06b6d4'];
+        const colors = classes.map(c => CLASS_CHART_COLORS[c]);
         const values = classes.map(c => positions.filter(p => p.classe === c).reduce((s, p) => s + p.saldoAtual, 0));
+        const offsets = classes.map(c => (evolutionClassFilter === c ? 12 : 0));
 
         if (allocationChartInstance) allocationChartInstance.destroy();
         allocationChartInstance = new Chart(allocCanvas, {
@@ -6011,13 +6486,20 @@
               data: values,
               backgroundColor: colors,
               borderWidth: 0,
-              hoverOffset: 4
+              offset: offsets,
+              hoverOffset: 8
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             cutout: '68%',
+            onClick: (_evt, elements) => {
+              if (!elements || elements.length === 0) return;
+              const idx = elements[0].index;
+              const clickedClass = classes[idx];
+              if (clickedClass) setEvolutionClassFilter(clickedClass);
+            },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -6025,7 +6507,7 @@
                   label: ctx => {
                     const val = Number(ctx.parsed || 0);
                     const pct = totalPatrimony > 0 ? ((val / totalPatrimony) * 100).toFixed(1) : '0.0';
-                    return `${ctx.label}: ${isPrivate ? 'R$ ••••' : val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (${pct}%)`;
+                    return `${ctx.label}: ${isPrivate ? 'R$ ••••' : val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} (${pct}%) • Clique p/ filtrar`;
                   }
                 }
               }
@@ -6036,13 +6518,14 @@
         if (breakdownEl) {
           breakdownEl.innerHTML = classes.map((c, i) => {
             const pct = totalPatrimony > 0 ? (values[i] / totalPatrimony) * 100 : 0;
+            const isSelected = evolutionClassFilter === c;
             return `
-              <div class="flex items-center justify-between">
-                <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></span>${c}
+              <button type="button" onclick="setEvolutionClassFilter('${c}')" class="w-full flex items-center justify-between px-2 py-1 rounded-lg transition cursor-pointer ${isSelected ? 'bg-emerald-500/15 text-emerald-500 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300'}">
+                <span class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i]}"></span>${c}
                 </span>
                 <span class="font-bold">${pct.toFixed(1).replace('.', ',')}%</span>
-              </div>
+              </button>
             `;
           }).join('');
         }
@@ -6050,7 +6533,7 @@
 
       const divCanvas = document.getElementById('chart-dividends');
       if (divCanvas) {
-        const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+        const months = getMonthSequence(evolutionRangeMonths === 'ALL' ? 12 : evolutionRangeMonths);
         const labels = months.map(formatYearMonthPT);
         const stocksSeries = months.map(m => state.dividends
           .filter(d => normalizeDateToISO(d.data_pagamento).startsWith(m) && (assetMap[d.ativo_id]?.classe === 'Ações' || assetMap[d.ativo_id]?.classe === 'ETF'))
