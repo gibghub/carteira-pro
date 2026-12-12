@@ -537,7 +537,7 @@
         <!-- Mini Timeline de Operações Recentes do Ativo -->
         <div>
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Últimas Movimentações do Ativo</h4>
-          <div id="adm-tx-list" class="max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/50 text-xs"></div>
+          <div id="adm-tx-list" class="max-h-52 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/50 text-xs"></div>
         </div>
       </div>
     </div>
@@ -3306,6 +3306,7 @@
         pos.precoMedio = pos.precoMedioOrig * txFx;
 
         txMetaById[tx.id] = {
+          qtyAfter: pos.quantidade,
           pmAfterOrig: pos.precoMedioOrig,
           pmAfter: pos.precoMedio,
           ticker: pos.ticker,
@@ -3460,7 +3461,7 @@
       }
       toast.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), isError && message.length > 85 ? 6500 : 3600);
     }
 
     function togglePrivacy() {
@@ -4429,9 +4430,67 @@
       showToast(`Ativo ${ticker} (${moeda}) cadastrado com sucesso!`);
     }
 
+    // =========================================================================
+    // 9.1 PROTEÇÃO DE COMPETÊNCIAS COM DARF MARCADO COMO PAGO
+    // =========================================================================
+    function getImpactedPaidDarfPeriods(txObj, overrideAssetId = null, overrideDateISO = null) {
+      const paidPeriods = Object.keys(state.darfPayments || {}).filter(p => Boolean(state.darfPayments[p]));
+      if (paidPeriods.length === 0) return [];
+
+      const assetId = overrideAssetId ?? txObj?.ativo_id;
+      const dateISO = normalizeDateToISO(overrideDateISO ?? txObj?.data_operacao ?? txObj?.data ?? '');
+      if (!assetId || !dateISO) return [];
+
+      const asset = state.assets.find(a => String(a.id) === String(assetId));
+      if (!asset) return [];
+
+      const moeda = inferCurrencyFromTicker(asset.ticker, asset.moeda);
+      const isDarf6015Class = (moeda === 'BRL') && (asset.classe === 'Ações' || asset.classe === 'FIIs' || asset.classe === 'ETF');
+      if (!isDarf6015Class) return [];
+
+      const txYm = dateISO.slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(txYm)) return [];
+
+      // Qualquer movimentação (compra, venda, amortização, desdobramento, grupamento, bonificação)
+      // em competência <= ao mês de um DARF pago altera o Preço Médio, o resultado do mês
+      // ou o prejuízo acumulado compensável da apuração já quitada.
+      return paidPeriods
+        .filter(p => txYm <= p)
+        .sort((a, b) => a.localeCompare(b));
+    }
+
+    function showDarfLockedAlert(impactedPeriods) {
+      const labels = impactedPeriods.map(formatYearMonthPT).join(', ');
+      const msg = `Não é possível revisar ou excluir este lançamento, pois afetará o cálculo de apuração do imposto de DARF já marcada como paga (${labels}). Desmarque o pagamento do DARF na aba IR & DARF caso precise realmente revisar.`;
+      showToast(msg, true);
+    }
+
+    function editTransactionFromAssetModal(txId) {
+      const tx = state.transactions.find(t => String(t.id) === String(txId));
+      if (!tx) return;
+
+      const impacted = getImpactedPaidDarfPeriods(tx);
+      if (impacted.length > 0) {
+        showDarfLockedAlert(impacted);
+        return;
+      }
+
+      closeAssetDetailModal();
+      switchTab('transactions');
+      setTimeout(() => {
+        startEditTransaction(txId);
+      }, 60);
+    }
+
     function startEditTransaction(txId) {
       const tx = state.transactions.find(t => String(t.id) === String(txId));
       if (!tx) return;
+
+      const impacted = getImpactedPaidDarfPeriods(tx);
+      if (impacted.length > 0) {
+        showDarfLockedAlert(impacted);
+        return;
+      }
 
       const editIdEl = document.getElementById('tx-edit-id');
       const assetEl = document.getElementById('tx-asset');
@@ -4521,6 +4580,20 @@
       const targetAsset = state.assets.find(a => String(a.id) === String(ativoId));
       const isForeignAsset = isForeignAssetForTx(targetAsset);
       const assetCurrency = inferCurrencyFromTicker(targetAsset?.ticker, targetAsset?.moeda);
+
+      const impactedNew = getImpactedPaidDarfPeriods(null, ativoId, dataOpISO);
+      if (impactedNew.length > 0) {
+        showDarfLockedAlert(impactedNew);
+        return;
+      }
+      if (editId) {
+        const prevTx = state.transactions.find(t => String(t.id) === editId);
+        const impactedOld = prevTx ? getImpactedPaidDarfPeriods(prevTx) : [];
+        if (impactedOld.length > 0) {
+          showDarfLockedAlert(impactedOld);
+          return;
+        }
+      }
 
       if (editId) {
         const idx = state.transactions.findIndex(t => String(t.id) === editId);
@@ -4695,6 +4768,14 @@
     }
 
     async function deleteTransaction(txId) {
+      const txToDelete = state.transactions.find(t => String(t.id) === String(txId));
+      if (txToDelete) {
+        const impacted = getImpactedPaidDarfPeriods(txToDelete);
+        if (impacted.length > 0) {
+          showDarfLockedAlert(impacted);
+          return;
+        }
+      }
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
           const { error } = await supabaseClient.from('operacoes').delete().eq('id', txId);
@@ -4819,14 +4900,21 @@
               ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(meta.pmAfter)}</div>` : ''}
             </td>
             <td class="py-3 px-5 text-center whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 transition cursor-pointer" title="Editar lançamento">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                </button>
-                <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir lançamento">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                </button>
-              </div>
+              ${(() => {
+                const lockedPeriods = getImpactedPaidDarfPeriods(tx);
+                const isLocked = lockedPeriods.length > 0;
+                const lockTitle = isLocked ? `Bloqueado: DARF paga em ${lockedPeriods.map(formatYearMonthPT).join(', ')}` : '';
+                return `
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" onclick="startEditTransaction('${tx.id}')" class="p-1.5 rounded-lg transition cursor-pointer ${isLocked ? 'text-amber-500/80 hover:bg-amber-500/10' : 'text-slate-400 hover:text-blue-500 hover:bg-blue-500/10'}" title="${isLocked ? lockTitle : 'Editar lançamento'}">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button type="button" onclick="deleteTransaction('${tx.id}')" class="p-1.5 rounded-lg transition cursor-pointer ${isLocked ? 'text-amber-500/80 hover:bg-amber-500/10' : 'text-slate-400 hover:text-rose-500 hover:bg-rose-500/10'}" title="${isLocked ? lockTitle : 'Excluir lançamento'}">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                `;
+              })()}
             </td>
           </tr>
         `;
@@ -5870,6 +5958,11 @@
           if (qty <= 0) continue;
 
           const total = Number(((qty * unit) + fees).toFixed(2));
+          const impactedExcel = getImpactedPaidDarfPeriods(null, asset.id, isoDate);
+          if (impactedExcel.length > 0) {
+            showDarfLockedAlert(impactedExcel);
+            continue;
+          }
           const existingTxIdx = state.transactions.findIndex(t =>
             String(t.ativo_id) === String(asset.id) &&
             normalizeDateToISO(t.data_operacao) === isoDate &&
@@ -6261,7 +6354,7 @@
     }
 
     function openAssetDetailModal(assetId) {
-      const { positions } = computePositions();
+      const { positions, txMetaById } = computePositions();
       const pos = positions.find(p => String(p.id) === String(assetId));
       if (!pos) return;
 
@@ -6302,19 +6395,65 @@
 
       const txListEl = document.getElementById('adm-tx-list');
       if (txListEl) {
+        const qtyDec = (pos.classe === 'Tesouro Direto' || pos.classe === 'Renda Fixa') ? 2 : 0;
         txListEl.innerHTML = assetTxs.length === 0
           ? `<div class="p-4 text-center text-slate-400">Nenhuma movimentação registrada para este ativo.</div>`
-          : assetTxs.map(t => `
-              <div class="px-3.5 py-2 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="font-semibold text-slate-500">${formatISOToBR(t.data_operacao)}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.tipo === 'Compra' ? 'bg-emerald-500/15 text-emerald-500' : t.tipo === 'Venda' ? 'bg-rose-500/15 text-rose-500' : 'bg-blue-500/15 text-blue-500'}">${t.tipo}</span>
-                </div>
-                <div class="text-right font-semibold">
-                  ${fmtNum(t.quantidade, 2)} un. × ${fmtOrigCurrency(t.valor_unitario ?? t.preco ?? 0, pos.moeda)}
-                </div>
-              </div>
-            `).join('');
+          : `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/90 dark:bg-slate-900/90 sticky top-0">
+                    <th class="py-2 px-3 font-semibold">Data</th>
+                    <th class="py-2 px-2.5 font-semibold">Operação</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">Qtd. × Preço</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">Saldo Unid.</th>
+                    <th class="py-2 px-2.5 font-semibold text-right">PM na Data</th>
+                    <th class="py-2 px-3 font-semibold text-center">Editar</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  ${assetTxs.map(t => {
+                    const meta = txMetaById[t.id] || { qtyAfter: 0, pmAfterOrig: 0, pmAfter: 0 };
+                    const isFactor = t.tipo === 'Desdobramento' || t.tipo === 'Grupamento';
+                    const unitVal = Number(t.valor_unitario ?? t.preco ?? 0);
+                    const lockedPeriods = getImpactedPaidDarfPeriods(t);
+                    const isLocked = lockedPeriods.length > 0;
+                    const typeBadgeCls = t.tipo === 'Compra'
+                      ? 'bg-emerald-500/15 text-emerald-500'
+                      : t.tipo === 'Venda'
+                      ? 'bg-rose-500/15 text-rose-500'
+                      : 'bg-blue-500/15 text-blue-500';
+
+                    return `
+                      <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-900/60 transition">
+                        <td class="py-2 px-3 font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">${formatISOToBR(t.data_operacao)}</td>
+                        <td class="py-2 px-2.5 whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${typeBadgeCls}">${t.tipo}</span>
+                        </td>
+                        <td class="py-2 px-2.5 text-right font-semibold whitespace-nowrap">
+                          ${isFactor
+                            ? `${fmtNum(t.quantidade, qtyDec)} • Fator ${fmtNum(unitVal, 2)}x`
+                            : `${fmtNum(t.quantidade, qtyDec)} un. × ${fmtOrigCurrency(unitVal, pos.moeda)}`}
+                        </td>
+                        <td class="py-2 px-2.5 text-right font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                          ${fmtNum(meta.qtyAfter, qtyDec)} un.
+                        </td>
+                        <td class="py-2 px-2.5 text-right font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                          <div>${fmtOrigCurrency(meta.pmAfterOrig, pos.moeda)}</div>
+                          ${isForeign ? `<div class="text-[10px] font-normal text-slate-400">${fmtBRL(meta.pmAfter)}</div>` : ''}
+                        </td>
+                        <td class="py-2 px-3 text-center whitespace-nowrap">
+                          <button type="button" onclick="editTransactionFromAssetModal('${t.id}')" class="inline-flex items-center justify-center p-1.5 rounded-lg transition cursor-pointer ${isLocked ? 'text-amber-500/80 hover:bg-amber-500/10' : 'text-slate-400 hover:text-blue-500 hover:bg-blue-500/10'}" title="${isLocked ? 'Bloqueado: DARF paga em ' + lockedPeriods.map(formatYearMonthPT).join(', ') : 'Editar lançamento diretamente'}">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
       }
 
       modal.classList.remove('hidden');
