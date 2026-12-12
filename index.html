@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v17 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v18 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -968,6 +968,9 @@
               <div id="allocation-breakdown" class="space-y-1 text-xs pt-2 border-t border-slate-100 dark:border-slate-800 tabular-nums"></div>
             </div>
           </div>
+
+          <!-- ALERTAS DE VENCIMENTO DE RENDA FIXA (<= 30 DIAS / VENCIDOS) -->
+          <div id="rf-maturity-alerts" class="hidden space-y-2.5"></div>
 
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
@@ -3868,6 +3871,105 @@
     // =========================================================================
     // 7. RENDERIZAÇÃO DA ABA 1: VISÃO GERAL
     // =========================================================================
+    function getRendaFixaMaturityStatus(asset) {
+      if (!asset || asset.classe !== 'Renda Fixa' || asset.liquidez_diaria) return null;
+      const valIso = normalizeDateToISO(asset.data_validade || '');
+      if (!valIso || !/^\d{4}-\d{2}-\d{2}$/.test(valIso)) return null;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const [y, m, d] = valIso.split('-').map(Number);
+      const dueDate = new Date(y, m - 1, d);
+      dueDate.setHours(0, 0, 0, 0);
+
+      const diffMs = dueDate.getTime() - today.getTime();
+      const daysLeft = Math.round(diffMs / 86400000);
+      const brDate = formatISOToBR(valIso);
+
+      if (daysLeft < 0) {
+        const overdueDays = Math.abs(daysLeft);
+        return {
+          level: 'expired',
+          daysLeft,
+          brDate,
+          badgeText: overdueDays === 1 ? 'Vencido há 1 dia' : `Vencido há ${overdueDays} dias`,
+          alertText: `Título vencido em ${brDate} (há ${overdueDays} ${overdueDays === 1 ? 'dia' : 'dias'}). Registre o resgate ou atualize a posição.`
+        };
+      }
+      if (daysLeft === 0) {
+        return {
+          level: 'today',
+          daysLeft: 0,
+          brDate,
+          badgeText: 'Vence HOJE',
+          alertText: `Este título vence HOJE (${brDate})! Verifique o crédito de resgate na corretora.`
+        };
+      }
+      if (daysLeft <= 30) {
+        return {
+          level: 'soon',
+          daysLeft,
+          brDate,
+          badgeText: daysLeft === 1 ? 'Vence em 1 dia' : `Vence em ${daysLeft} dias`,
+          alertText: `Vencimento próximo em ${brDate} (faltam ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}).`
+        };
+      }
+      return null;
+    }
+
+    function renderRendaFixaMaturityAlerts(positions) {
+      const container = document.getElementById('rf-maturity-alerts');
+      if (!container) return;
+
+      const alerts = (positions || [])
+        .filter(p => p.classe === 'Renda Fixa' && Number(p.quantidade || 0) > 0)
+        .map(p => ({ pos: p, status: getRendaFixaMaturityStatus(p) }))
+        .filter(item => item.status !== null)
+        .sort((a, b) => a.status.daysLeft - b.status.daysLeft);
+
+      if (alerts.length === 0) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      container.innerHTML = alerts.map(({ pos, status }) => {
+        const isExpiredOrToday = status.level === 'expired' || status.level === 'today';
+        const wrapCls = isExpiredOrToday
+          ? 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-200'
+          : 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-200';
+        const iconWrapCls = isExpiredOrToday
+          ? 'bg-rose-500/20 text-rose-500'
+          : 'bg-amber-500/20 text-amber-500';
+        const pillCls = isExpiredOrToday
+          ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+          : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+
+        return `
+          <div onclick="openAssetDetailModal('${pos.id}')" role="alert" class="p-3.5 sm:px-5 rounded-2xl border ${wrapCls} flex flex-wrap items-center justify-between gap-3 shadow-sm cursor-pointer hover:brightness-105 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="h-9 w-9 rounded-xl ${iconWrapCls} flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-extrabold text-xs sm:text-sm">${pos.ticker}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${pillCls}">${status.badgeText}</span>
+                  ${pos.emissor ? `<span class="text-[11px] opacity-75">• ${pos.emissor}</span>` : ''}
+                </div>
+                <p class="text-xs opacity-90 mt-0.5">${status.alertText}</p>
+              </div>
+            </div>
+            <div class="text-right tabular-nums shrink-0">
+              <span class="text-[10px] uppercase tracking-wider opacity-70 block">Saldo Atual</span>
+              <strong class="text-xs sm:text-sm font-extrabold">${fmtBRL(pos.saldoAtual)}</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function setOverviewFilter(classe) {
       overviewClassFilter = classe;
       document.querySelectorAll('.ov-filter-btn').forEach(btn => {
@@ -3885,6 +3987,7 @@
 
     function renderOverview() {
       const { positions, totalPatrimony } = computePositions();
+      renderRendaFixaMaturityAlerts(positions);
       const assetLookup = Object.fromEntries(state.assets.map(a => [a.id, a]));
       const totalCost = positions.reduce((s, p) => s + p.custoTotal, 0);
       const totalPnl = totalPatrimony - totalCost;
@@ -3938,6 +4041,10 @@
               ? ((p.regime_ir || inferDefaultRfRegimeIr(p.ticker)) === 'regressivo' ? 'IR Regressivo' : 'Isento IR')
               : '';
             const rfBcbTag = (p.classe === 'Renda Fixa' && p.rfDetails?.usedOfficialBcb) ? ' • CDI BCB' : '';
+            const rfMaturity = (p.classe === 'Renda Fixa' && p.quantidade > 0) ? getRendaFixaMaturityStatus(p) : null;
+            const rfMaturityPill = rfMaturity
+              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${rfMaturity.level === 'soon' ? 'bg-amber-500/15 text-amber-500' : 'bg-rose-500/15 text-rose-500'}">${rfMaturity.badgeText}</span>`
+              : '';
             const rfSubtitle = p.classe === 'Renda Fixa'
               ? ` • ${p.emissor || 'Emissor N/I'} • ${p.indexador || 'CDI'} (${p.forma_rentabilidade || 'Pós'}) ${p.taxa_cdi ? p.taxa_cdi + '%' : ''} • ${p.liquidez_diaria ? 'Liquidez Diária' : (p.data_validade ? 'Venc. ' + formatISOToBR(p.data_validade) : 'Sem Liquidez Diária')} • ${rfIrLabel}${rfBcbTag}`
               : '';
@@ -3949,6 +4056,7 @@
                   <div class="flex items-center gap-1.5">
                     <span class="font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition">${p.ticker}</span>
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isForeign ? 'bg-blue-500/15 text-blue-400' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${p.moeda}</span>
+                    ${rfMaturityPill}
                     <span class="opacity-0 group-hover:opacity-100 transition text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">Ver evolução</span>
                   </div>
                   <div class="text-xs text-slate-500 dark:text-slate-400">${p.nome}${rfSubtitle}</div>
