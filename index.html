@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v23 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v24 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -1074,9 +1074,15 @@
                   <h3 class="mt-2 text-lg sm:text-xl font-bold">Simulador de Rebalanceamento & Ranqueamento</h3>
                   <p class="text-xs sm:text-sm text-slate-300 mt-1">Combina déficit vs. peso alvo, margem até o Preço Teto (Bazin / DY / P/VP) e score fundamentalista para ranquear compras sem sugerir vendas.</p>
                 </div>
-                <button type="button" onclick="resetFundamentalOverrides()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer shrink-0" title="Restaurar indicadores fundamentalistas padrão/estimados">
-                  Restaurar Fundamentos
-                </button>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" id="btn-sync-fundamentals" onclick="fetchAllFundamentalsAuto(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition cursor-pointer" title="Capturar DY 12m, P/L, P/VP e ROE online e gravar na tabela ativos">
+                    <svg id="sync-fundamentals-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Capturar Indicadores Auto</span>
+                  </button>
+                  <button type="button" onclick="resetFundamentalOverrides()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer" title="Limpar ajustes manuais e restaurar indicadores padrão">
+                    Restaurar Fundamentos
+                  </button>
+                </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1330,6 +1336,35 @@
                     <label for="ast-weight" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Peso Alvo %</label>
                     <input type="number" id="ast-weight" step="0.5" min="0" max="100" value="5" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
                   </div>
+                </div>
+
+                <!-- Indicadores Fundamentalistas (Persistidos na tabela ativos) -->
+                <div id="ast-fund-fields" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-500">Indicadores (Rebalanceamento)</span>
+                    <button type="button" onclick="autoLookupAssetFundamentals(true)" class="text-[11px] font-semibold text-emerald-500 hover:text-emerald-400 hover:underline transition cursor-pointer" title="Buscar DY 12m, P/L, P/VP e ROE automaticamente">
+                      ↻ Capturar Auto
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-4 gap-2">
+                    <div>
+                      <label for="ast-dy12m" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">DY 12m %</label>
+                      <input type="number" id="ast-dy12m" step="0.01" min="0" max="200" placeholder="Auto" class="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs tabular-nums outline-none focus:border-emerald-500" />
+                    </div>
+                    <div>
+                      <label for="ast-pl" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">P/L</label>
+                      <input type="number" id="ast-pl" step="0.01" min="0" max="500" placeholder="Auto" class="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs tabular-nums outline-none focus:border-emerald-500" />
+                    </div>
+                    <div>
+                      <label for="ast-pvp" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">P/VP</label>
+                      <input type="number" id="ast-pvp" step="0.01" min="0" max="200" placeholder="Auto" class="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs tabular-nums outline-none focus:border-emerald-500" />
+                    </div>
+                    <div>
+                      <label for="ast-roe" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">ROE %</label>
+                      <input type="number" id="ast-roe" step="0.01" min="-100" max="500" placeholder="Auto" class="w-full px-2 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs tabular-nums outline-none focus:border-emerald-500" />
+                    </div>
+                  </div>
+                  <p class="text-[10px] text-slate-400 leading-tight">Deixe em branco para usar o valor automático ou preencha para fixar manualmente no banco.</p>
                 </div>
 
                 <button type="submit" id="ast-submit-btn" class="w-full py-2 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-semibold text-xs transition cursor-pointer">
@@ -2569,7 +2604,11 @@
         taxa_cdi: Number(row.taxa_cdi ?? localRf.taxa_cdi ?? 0),
         liquidez_diaria: Boolean(row.liquidez_diaria ?? localRf.liquidez_diaria ?? false),
         data_validade: normalizeDateToISO(row.data_validade ?? localRf.data_validade ?? ''),
-        regime_ir: row.regime_ir ?? localRf.regime_ir ?? inferDefaultRfRegimeIr(ticker)
+        regime_ir: row.regime_ir ?? localRf.regime_ir ?? inferDefaultRfRegimeIr(ticker),
+        dy_12m: row.dy_12m !== undefined && row.dy_12m !== null && row.dy_12m !== '' ? Number(row.dy_12m) : null,
+        pl: row.pl !== undefined && row.pl !== null && row.pl !== '' ? Number(row.pl) : null,
+        pvp: row.pvp !== undefined && row.pvp !== null && row.pvp !== '' ? Number(row.pvp) : null,
+        roe: row.roe !== undefined && row.roe !== null && row.roe !== '' ? Number(row.roe) : null
       };
     }
 
@@ -3026,7 +3065,11 @@
         taxa_cdi: assetObj.taxa_cdi ?? null,
         liquidez_diaria: Boolean(assetObj.liquidez_diaria),
         data_validade: assetObj.data_validade || null,
-        regime_ir: assetObj.regime_ir || 'isento'
+        regime_ir: assetObj.regime_ir || 'isento',
+        dy_12m: assetObj.dy_12m !== undefined && assetObj.dy_12m !== null && !isNaN(Number(assetObj.dy_12m)) ? Number(assetObj.dy_12m) : null,
+        pl: assetObj.pl !== undefined && assetObj.pl !== null && !isNaN(Number(assetObj.pl)) ? Number(assetObj.pl) : null,
+        pvp: assetObj.pvp !== undefined && assetObj.pvp !== null && !isNaN(Number(assetObj.pvp)) ? Number(assetObj.pvp) : null,
+        roe: assetObj.roe !== undefined && assetObj.roe !== null && !isNaN(Number(assetObj.roe)) ? Number(assetObj.roe) : null
       };
 
       let { data, error } = await supabaseClient
@@ -3073,7 +3116,11 @@
         taxa_cdi: assetObj.taxa_cdi ?? null,
         liquidez_diaria: Boolean(assetObj.liquidez_diaria),
         data_validade: assetObj.data_validade || null,
-        regime_ir: assetObj.regime_ir || 'isento'
+        regime_ir: assetObj.regime_ir || 'isento',
+        dy_12m: assetObj.dy_12m !== undefined && assetObj.dy_12m !== null && !isNaN(Number(assetObj.dy_12m)) ? Number(assetObj.dy_12m) : null,
+        pl: assetObj.pl !== undefined && assetObj.pl !== null && !isNaN(Number(assetObj.pl)) ? Number(assetObj.pl) : null,
+        pvp: assetObj.pvp !== undefined && assetObj.pvp !== null && !isNaN(Number(assetObj.pvp)) ? Number(assetObj.pvp) : null,
+        roe: assetObj.roe !== undefined && assetObj.roe !== null && !isNaN(Number(assetObj.roe)) ? Number(assetObj.roe) : null
       };
 
       let { data, error } = await supabaseClient
@@ -3592,6 +3639,7 @@
 
       if (icon) icon.classList.remove('animate-spin');
       await fetchAllDividendsAuto(true);
+      await fetchAllFundamentalsAuto(true);
       renderAll();
 
       if (updatedCount > 0 && failedTickers.length === 0) {
@@ -4361,7 +4409,7 @@
     // =========================================================================
     // 8. REBALANCEAMENTO INTELIGENTE: FUNDAMENTOS, PREÇO TETO & RANQUEAMENTO
     // =========================================================================
-    const FUND_OVERRIDES_STORAGE = 'carteirapro_fund_overrides_v23';
+    const FUND_OVERRIDES_STORAGE = 'carteirapro_fund_overrides_v24';
     let rebalanceClassFilter = 'Todos';
 
     const DEFAULT_FUNDAMENTALS = {
@@ -4388,31 +4436,243 @@
       } catch (_e) {}
     }
 
-    function updateAssetFundamental(ticker, field, rawVal) {
+    async function persistAssetFundamentalsToDb(asset, fundValues) {
+      if (!asset) return;
+      if (fundValues.dy12m !== undefined) asset.dy_12m = fundValues.dy12m;
+      if (fundValues.pl !== undefined) asset.pl = fundValues.pl;
+      if (fundValues.pvp !== undefined) asset.pvp = fundValues.pvp;
+      if (fundValues.roe !== undefined) asset.roe = fundValues.roe;
+
+      const sym = String(asset.ticker || '').trim().toUpperCase();
+      if (sym) {
+        const map = loadFundamentalOverrides();
+        map[sym] = {
+          dy12m: asset.dy_12m,
+          pl: asset.pl,
+          pvp: asset.pvp,
+          roe: asset.roe
+        };
+        saveFundamentalOverrides(map);
+      }
+
+      if (supabaseClient && currentUser && !isDemoMode && asset.id && !String(asset.id).startsWith('ast-')) {
+        try {
+          await supabaseClient
+            .from('ativos')
+            .update({
+              dy_12m: asset.dy_12m ?? null,
+              pl: asset.pl ?? null,
+              pvp: asset.pvp ?? null,
+              roe: asset.roe ?? null
+            })
+            .eq('id', asset.id);
+        } catch (err) {
+          console.warn('Indicadores salvos localmente (execute migracao_v24_ativos_indicadores.sql para persistir no Supabase):', err);
+        }
+      }
+    }
+
+    async function updateAssetFundamental(ticker, field, rawVal) {
       const sym = String(ticker || '').trim().toUpperCase();
       if (!sym) return;
       const val = parseFloat(String(rawVal || '').replace(',', '.'));
       if (!Number.isFinite(val) || val < 0) return;
 
-      const map = loadFundamentalOverrides();
-      const base = getAssetFundamentals(sym, 'Ações', 0, 0);
-      map[sym] = {
+      const asset = state.assets.find(a => String(a.ticker || '').trim().toUpperCase() === sym);
+      const base = getAssetFundamentals(sym, asset?.classe || 'Ações', Number(asset?.cotacao_atual || 0), 0, asset);
+      const nextFund = {
         dy12m: field === 'dy12m' ? val : base.dy12m,
         pl: field === 'pl' ? val : base.pl,
         pvp: field === 'pvp' ? val : base.pvp,
-        roe: base.roe
+        roe: field === 'roe' ? val : base.roe
       };
-      saveFundamentalOverrides(map);
+
+      await persistAssetFundamentalsToDb(asset, nextFund);
+      populateExistingAssetsDropdown();
       renderRebalance();
-      showToast(`Indicador de ${sym} atualizado.`);
+      showToast(`Indicador (${field === 'dy12m' ? 'DY 12m' : field.toUpperCase()}) de ${sym} salvo!`);
     }
 
-    function resetFundamentalOverrides() {
+    async function resetFundamentalOverrides() {
       try {
         localStorage.removeItem(FUND_OVERRIDES_STORAGE);
       } catch (_e) {}
+
+      for (const a of state.assets) {
+        a.dy_12m = null;
+        a.pl = null;
+        a.pvp = null;
+        a.roe = null;
+      }
+
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          const dbIds = state.assets.map(a => a.id).filter(id => id && !String(id).startsWith('ast-'));
+          if (dbIds.length > 0) {
+            await supabaseClient
+              .from('ativos')
+              .update({ dy_12m: null, pl: null, pvp: null, roe: null })
+              .in('id', dbIds);
+          }
+        } catch (_e) {}
+      }
+
       renderRebalance();
-      showToast('Indicadores fundamentalistas restaurados para o padrão.');
+      showToast('Indicadores fundamentalistas restaurados para o padrão automático.');
+    }
+
+    async function fetchSingleAssetFundamentalsOnline(asset) {
+      if (!asset || asset.classe === 'Renda Fixa' || asset.classe === 'Tesouro Direto') return null;
+      const ticker = String(asset.ticker || '').trim().toUpperCase();
+      const cur = inferCurrencyFromTicker(ticker, asset.moeda);
+
+      // 1. Tenta Brapi para ativos B3 (BRL) com módulos fundamentalistas
+      if (cur === 'BRL') {
+        try {
+          const clean = ticker.replace(/\.SA$/i, '');
+          const url = `https://brapi.dev/api/quote/${encodeURIComponent(clean)}?fundamental=true&modules=summaryDetail,defaultKeyStatistics,financialData`;
+          const res = await fetchWithTimeout(url, 6000);
+          if (res.ok) {
+            const json = await res.json();
+            const q = json?.results?.[0];
+            if (q) {
+              const price = Number(q.regularMarketPrice || asset.cotacao_atual || 0);
+              const rawDy = Number(
+                q.dividendYield ??
+                q.summaryDetail?.dividendYield ??
+                q.summaryDetail?.trailingAnnualDividendYield ??
+                0
+              );
+              const dyPct = rawDy > 0 ? (rawDy < 1 ? rawDy * 100 : rawDy) : null;
+              const pe = Number(q.priceEarnings ?? q.summaryDetail?.trailingPE ?? 0);
+              const bookVal = Number(q.defaultKeyStatistics?.bookValue ?? 0);
+              const pb = Number(q.defaultKeyStatistics?.priceToBook ?? (price > 0 && bookVal > 0 ? price / bookVal : 0));
+              const rawRoe = Number(q.financialData?.returnOnEquity ?? 0);
+              const roePct = rawRoe !== 0 ? (Math.abs(rawRoe) < 2 ? rawRoe * 100 : rawRoe) : null;
+
+              if ((dyPct && dyPct > 0) || pe > 0 || pb > 0 || (roePct && roePct !== 0)) {
+                return {
+                  dy12m: dyPct && dyPct > 0 ? Number(dyPct.toFixed(2)) : null,
+                  pl: pe > 0 ? Number(pe.toFixed(2)) : null,
+                  pvp: pb > 0 ? Number(pb.toFixed(2)) : null,
+                  roe: roePct !== null ? Number(roePct.toFixed(2)) : null
+                };
+              }
+            }
+          }
+        } catch (_e) {}
+      }
+
+      // 2. Fallback Yahoo Finance quoteSummary via proxy CORS
+      const yahooSym = formatSymbolForYahoo(ticker, cur);
+      if (yahooSym) {
+        const targetUrl = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(yahooSym)}?modules=summaryDetail,defaultKeyStatistics,financialData`;
+        const json = await fetchJsonViaCorsFallbacks(targetUrl);
+        const resObj = json?.quoteSummary?.result?.[0];
+        if (resObj) {
+          const sd = resObj.summaryDetail || {};
+          const ks = resObj.defaultKeyStatistics || {};
+          const fd = resObj.financialData || {};
+          const rawDy = Number(sd.trailingAnnualDividendYield?.raw ?? sd.dividendYield?.raw ?? 0);
+          const pe = Number(sd.trailingPE?.raw ?? ks.forwardPE?.raw ?? 0);
+          const pb = Number(ks.priceToBook?.raw ?? 0);
+          const rawRoe = Number(fd.returnOnEquity?.raw ?? 0);
+
+          if (rawDy > 0 || pe > 0 || pb > 0 || rawRoe !== 0) {
+            return {
+              dy12m: rawDy > 0 ? Number((rawDy * 100).toFixed(2)) : null,
+              pl: pe > 0 ? Number(pe.toFixed(2)) : null,
+              pvp: pb > 0 ? Number(pb.toFixed(2)) : null,
+              roe: rawRoe !== 0 ? Number((rawRoe * 100).toFixed(2)) : null
+            };
+          }
+        }
+      }
+
+      return null;
+    }
+
+    async function autoLookupAssetFundamentals(showFeedback = false) {
+      const ticker = (document.getElementById('ast-ticker')?.value || '').trim().toUpperCase();
+      const classe = document.getElementById('ast-class')?.value || 'Ações';
+      const moeda = document.getElementById('ast-currency')?.value || inferCurrencyFromTicker(ticker);
+      const cotacao = parseFloat(document.getElementById('ast-price')?.value || '0') || 0;
+
+      if (!ticker) {
+        if (showFeedback) showToast('Informe o ticker primeiro para capturar os indicadores.', true);
+        return;
+      }
+      if (classe === 'Renda Fixa' || classe === 'Tesouro Direto') {
+        if (showFeedback) showToast('Títulos de Renda Fixa / Tesouro não possuem DY/P/L/P/VP.', true);
+        return;
+      }
+
+      if (showFeedback) showToast(`Capturando indicadores fundamentalistas de ${ticker}...`);
+
+      const online = await fetchSingleAssetFundamentalsOnline({ ticker, classe, moeda, cotacao_atual: cotacao });
+      const fallback = getAssetFundamentals(ticker, classe, cotacao, 0);
+
+      const dyVal = online?.dy12m ?? fallback.dy12m;
+      const plVal = online?.pl ?? fallback.pl;
+      const pvpVal = online?.pvp ?? fallback.pvp;
+      const roeVal = online?.roe ?? fallback.roe;
+
+      const dyEl = document.getElementById('ast-dy12m');
+      const plEl = document.getElementById('ast-pl');
+      const pvpEl = document.getElementById('ast-pvp');
+      const roeEl = document.getElementById('ast-roe');
+
+      if (dyEl && dyVal > 0) dyEl.value = Number(dyVal).toFixed(2);
+      if (plEl && plVal > 0) plEl.value = Number(plVal).toFixed(2);
+      if (pvpEl && pvpVal > 0) pvpEl.value = Number(pvpVal).toFixed(2);
+      if (roeEl && roeVal !== 0) roeEl.value = Number(roeVal).toFixed(2);
+
+      if (showFeedback) {
+        showToast(
+          online
+            ? `Indicadores de ${ticker} capturados online (DY: ${Number(dyVal || 0).toFixed(1)}% • P/VP: ${Number(pvpVal || 0).toFixed(2)})!`
+            : `Indicadores estimados preenchidos para ${ticker}. Ajuste manualmente se desejar.`
+        );
+      }
+    }
+
+    async function fetchAllFundamentalsAuto(silent = false) {
+      const targets = state.assets.filter(a => a.classe !== 'Renda Fixa' && a.classe !== 'Tesouro Direto');
+      if (targets.length === 0) {
+        if (!silent) showToast('Nenhum ativo de renda variável para capturar indicadores.');
+        return;
+      }
+
+      const icon = document.getElementById('sync-fundamentals-icon');
+      if (icon) icon.classList.add('animate-spin');
+
+      let updated = 0;
+      await Promise.all(
+        targets.map(async asset => {
+          const online = await fetchSingleAssetFundamentalsOnline(asset);
+          if (online) {
+            const currentFund = getAssetFundamentals(asset.ticker, asset.classe, Number(asset.cotacao_atual || 0), 0, asset);
+            await persistAssetFundamentalsToDb(asset, {
+              dy12m: online.dy12m ?? currentFund.dy12m,
+              pl: online.pl ?? currentFund.pl,
+              pvp: online.pvp ?? currentFund.pvp,
+              roe: online.roe ?? currentFund.roe
+            });
+            updated++;
+          }
+        })
+      );
+
+      if (icon) icon.classList.remove('animate-spin');
+      renderRebalance();
+
+      if (!silent) {
+        if (updated > 0) {
+          showToast(`Indicadores fundamentalistas capturados e salvos para ${updated} ativo(s)!`);
+        } else {
+          showToast('Não foi possível capturar indicadores online agora. Edite DY, P/L ou P/VP diretamente na tabela.', true);
+        }
+      }
     }
 
     function setRebalanceFilter(classe) {
@@ -4430,8 +4690,9 @@
       renderRebalance();
     }
 
-    function getAssetFundamentals(ticker, classe, priceOrig, annualDivOrig) {
+    function getAssetFundamentals(ticker, classe, priceOrig, annualDivOrig, assetObj = null) {
       const sym = String(ticker || '').trim().toUpperCase();
+      const asset = assetObj || state.assets.find(a => String(a.ticker || '').trim().toUpperCase() === sym);
       const overrides = loadFundamentalOverrides();
       const def = DEFAULT_FUNDAMENTALS[sym] || {
         dy12m: classe === 'FIIs' ? 9.8 : classe === 'Ações' ? 4.8 : classe === 'ETF' ? 3.2 : 0,
@@ -4445,11 +4706,16 @@
         : null;
 
       const ov = overrides[sym] || {};
+      const dbDy = asset && asset.dy_12m !== undefined && asset.dy_12m !== null && !isNaN(Number(asset.dy_12m)) ? Number(asset.dy_12m) : undefined;
+      const dbPl = asset && asset.pl !== undefined && asset.pl !== null && !isNaN(Number(asset.pl)) ? Number(asset.pl) : undefined;
+      const dbPvp = asset && asset.pvp !== undefined && asset.pvp !== null && !isNaN(Number(asset.pvp)) ? Number(asset.pvp) : undefined;
+      const dbRoe = asset && asset.roe !== undefined && asset.roe !== null && !isNaN(Number(asset.roe)) ? Number(asset.roe) : undefined;
+
       return {
-        dy12m: ov.dy12m !== undefined ? Number(ov.dy12m) : (computedDyFromDivs ?? def.dy12m),
-        pl: ov.pl !== undefined ? Number(ov.pl) : def.pl,
-        pvp: ov.pvp !== undefined ? Number(ov.pvp) : def.pvp,
-        roe: ov.roe !== undefined ? Number(ov.roe) : def.roe
+        dy12m: dbDy ?? ov.dy12m ?? computedDyFromDivs ?? def.dy12m,
+        pl: dbPl ?? ov.pl ?? def.pl,
+        pvp: dbPvp ?? ov.pvp ?? def.pvp,
+        roe: dbRoe ?? ov.roe ?? def.roe
       };
     }
 
@@ -4645,7 +4911,7 @@
       const enrichedRows = positions.map(p => {
         const priceOrig = Number(p.cotacao_atual || 0);
         const annualDivOrig = p.quantidade > 0 ? ((div12mByAsset[String(p.id)] || 0) / p.quantidade) : 0;
-        const fund = getAssetFundamentals(p.ticker, p.classe, priceOrig, annualDivOrig);
+        const fund = getAssetFundamentals(p.ticker, p.classe, priceOrig, annualDivOrig, p);
         const ceilingInfo = computeCeilingPriceOrig(p, fund, bazinYieldPct);
         const score = computeFundamentalScore(p, fund, ceilingInfo);
 
@@ -4739,9 +5005,8 @@
               ? 'text-amber-500'
               : 'text-rose-500';
 
-            const multField = r.classe === 'FIIs' ? 'pvp' : 'pl';
-            const multValue = r.classe === 'FIIs' ? r.fund.pvp : r.fund.pl;
-            const multLabel = r.classe === 'FIIs' ? 'P/VP' : 'P/L';
+            const showPlInput = r.classe === 'Ações' || r.classe === 'ETF';
+            const isFixedIncome = r.classe === 'Tesouro Direto' || r.classe === 'Renda Fixa';
 
             return `
               <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
@@ -4755,11 +5020,26 @@
                   </div>
                 </td>
                 <td class="py-3 px-3 text-center">
-                  <input type="number" step="0.1" min="0" max="60" value="${Number(r.fund.dy12m || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', 'dy12m', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" title="Dividend Yield 12 meses (%)" />
+                  ${isFixedIncome
+                    ? `<span class="text-xs text-slate-400">—</span>`
+                    : `<input type="number" step="0.1" min="0" max="200" value="${Number(r.fund.dy12m || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', 'dy12m', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" title="Dividend Yield 12 meses (%)" />`
+                  }
                 </td>
                 <td class="py-3 px-3 text-center">
-                  <div class="text-[10px] text-slate-400 leading-none mb-0.5">${multLabel}</div>
-                  <input type="number" step="0.1" min="0" max="200" value="${Number(multValue || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', '${multField}', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" title="${multLabel} do ativo" />
+                  ${isFixedIncome
+                    ? `<span class="text-xs text-slate-400">—</span>`
+                    : `<div class="inline-flex items-center justify-center gap-1.5">
+                        ${showPlInput ? `
+                        <div>
+                          <div class="text-[10px] text-slate-400 leading-none mb-0.5">P/L</div>
+                          <input type="number" step="0.1" min="0" max="500" value="${Number(r.fund.pl || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', 'pl', this.value)" class="w-14 px-1 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" title="P/L do ativo" />
+                        </div>` : ''}
+                        <div>
+                          <div class="text-[10px] text-slate-400 leading-none mb-0.5">P/VP</div>
+                          <input type="number" step="0.01" min="0" max="200" value="${Number(r.fund.pvp || 0).toFixed(2)}" onchange="updateAssetFundamental('${r.ticker}', 'pvp', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" title="P/VP do ativo (editável)" />
+                        </div>
+                      </div>`
+                  }
                 </td>
                 <td class="py-3 px-3 text-right">
                   <div class="font-bold text-slate-900 dark:text-white">${fmtOrigCurrency(r.ceilingInfo.ceilingOrig, r.moeda)}</div>
@@ -5217,6 +5497,14 @@
       document.getElementById('ast-cnpj').value = asset.cnpj || '';
       document.getElementById('ast-price').value = Number(asset.cotacao_atual || 0);
       document.getElementById('ast-weight').value = Number(asset.peso_alvo || 0);
+      const dyEl = document.getElementById('ast-dy12m');
+      const plEl = document.getElementById('ast-pl');
+      const pvpEl = document.getElementById('ast-pvp');
+      const roeEl = document.getElementById('ast-roe');
+      if (dyEl) dyEl.value = (asset.dy_12m !== undefined && asset.dy_12m !== null) ? Number(asset.dy_12m) : '';
+      if (plEl) plEl.value = (asset.pl !== undefined && asset.pl !== null) ? Number(asset.pl) : '';
+      if (pvpEl) pvpEl.value = (asset.pvp !== undefined && asset.pvp !== null) ? Number(asset.pvp) : '';
+      if (roeEl) roeEl.value = (asset.roe !== undefined && asset.roe !== null) ? Number(asset.roe) : '';
 
       document.getElementById('ast-rf-emissor').value = asset.emissor ?? rfMeta.emissor ?? '';
       document.getElementById('ast-rf-indexador').value = asset.indexador ?? rfMeta.indexador ?? 'CDI';
@@ -5249,6 +5537,10 @@
       document.getElementById('ast-currency').value = 'BRL';
       document.getElementById('ast-price').value = '10.00';
       document.getElementById('ast-weight').value = '5';
+      ['ast-dy12m', 'ast-pl', 'ast-pvp', 'ast-roe'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) el.value = '';
+      });
       document.getElementById('ast-rf-liquidez').checked = false;
       document.getElementById('ast-rf-validade').value = '';
       const regimeSel = document.getElementById('ast-rf-regime-ir');
@@ -5366,6 +5658,16 @@
       const cnpj = (document.getElementById('ast-cnpj')?.value || '').trim();
       const cotacao = parseFloat(document.getElementById('ast-price')?.value || 0);
       const peso = parseFloat(document.getElementById('ast-weight')?.value || 0);
+      const parseOptionalNum = (elId) => {
+        const raw = String(document.getElementById(elId)?.value ?? '').trim().replace(',', '.');
+        if (!raw) return null;
+        const n = parseFloat(raw);
+        return Number.isFinite(n) ? n : null;
+      };
+      const dy12mVal = parseOptionalNum('ast-dy12m');
+      const plVal = parseOptionalNum('ast-pl');
+      const pvpVal = parseOptionalNum('ast-pvp');
+      const roeVal = parseOptionalNum('ast-roe');
 
       const emissor = (document.getElementById('ast-rf-emissor')?.value || '').trim();
       const indexador = document.getElementById('ast-rf-indexador')?.value || 'CDI';
@@ -5422,7 +5724,11 @@
           taxa_cdi: taxaCdi,
           liquidez_diaria: liquidezDiaria,
           data_validade: dataValidade,
-          regime_ir: regimeIr
+          regime_ir: regimeIr,
+          dy_12m: dy12mVal,
+          pl: plVal,
+          pvp: pvpVal,
+          roe: roeVal
         });
         saveAssetCurrencyLocal(ticker, moeda);
 
@@ -5461,7 +5767,11 @@
         taxa_cdi: taxaCdi,
         liquidez_diaria: liquidezDiaria,
         data_validade: dataValidade,
-        regime_ir: regimeIr
+        regime_ir: regimeIr,
+        dy_12m: dy12mVal,
+        pl: plVal,
+        pvp: pvpVal,
+        roe: roeVal
       });
       saveAssetCurrencyLocal(ticker, moeda);
 
@@ -7936,6 +8246,10 @@
         CNPJ: a.cnpj || '',
         Cotacao_Atual: Number(a.cotacao_atual || 0),
         Peso_Alvo_Pct: Number(a.peso_alvo || 0),
+        DY_12m_Pct: (a.dy_12m !== undefined && a.dy_12m !== null) ? Number(a.dy_12m) : '',
+        PL: (a.pl !== undefined && a.pl !== null) ? Number(a.pl) : '',
+        PVP: (a.pvp !== undefined && a.pvp !== null) ? Number(a.pvp) : '',
+        ROE_Pct: (a.roe !== undefined && a.roe !== null) ? Number(a.roe) : '',
         Emissor: a.classe === 'Renda Fixa' ? (a.emissor || '') : '',
         Indexador: a.classe === 'Renda Fixa' ? (a.indexador || 'CDI') : '',
         Forma_Rentabilidade: a.classe === 'Renda Fixa' ? (a.forma_rentabilidade || 'Pós-fixado') : '',
@@ -8115,6 +8429,11 @@
           const cnpj = String(row.CNPJ || row.cnpj || '').trim();
           const cotacao = parseExcelNumberCell(row.Cotacao_Atual ?? row.Cotacao ?? row.cotacao_atual ?? row.cotacao, 0);
           const peso = parseExcelNumberCell(row.Peso_Alvo_Pct ?? row.Peso_Alvo ?? row.peso_alvo, 0);
+          const parseOptExcelNum = (v) => (v === null || v === undefined || String(v).trim() === '') ? null : parseExcelNumberCell(v, null);
+          const dy12mExcel = parseOptExcelNum(row.DY_12m_Pct ?? row.DY_12m ?? row.dy_12m);
+          const plExcel = parseOptExcelNum(row.PL ?? row.P_L ?? row.pl);
+          const pvpExcel = parseOptExcelNum(row.PVP ?? row.P_VP ?? row.pvp);
+          const roeExcel = parseOptExcelNum(row.ROE_Pct ?? row.ROE ?? row.roe);
           const emissor = String(row.Emissor || row.emissor || '').trim();
           const indexador = String(row.Indexador || row.indexador || 'CDI').trim() || 'CDI';
           const formaRent = String(row.Forma_Rentabilidade || row.forma_rentabilidade || 'Pós-fixado').trim() || 'Pós-fixado';
@@ -8146,6 +8465,10 @@
             existing.cnpj = cnpj;
             existing.cotacao_atual = cotacao;
             existing.peso_alvo = peso;
+            if (dy12mExcel !== null) existing.dy_12m = dy12mExcel;
+            if (plExcel !== null) existing.pl = plExcel;
+            if (pvpExcel !== null) existing.pvp = pvpExcel;
+            if (roeExcel !== null) existing.roe = roeExcel;
             if (classe === 'Renda Fixa') {
               if (emissor) existing.emissor = emissor;
               if (indexador) existing.indexador = indexador;
@@ -8172,6 +8495,10 @@
               cnpj,
               cotacao_atual: cotacao,
               peso_alvo: peso,
+              dy_12m: dy12mExcel,
+              pl: plExcel,
+              pvp: pvpExcel,
+              roe: roeExcel,
               emissor,
               indexador,
               forma_rentabilidade: formaRent,
