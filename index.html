@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v18 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v19 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -1528,15 +1528,15 @@
                 </button>
               </div>
             </div>
-            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3" novalidate>
+            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" novalidate>
               <div class="min-w-0">
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
-                <select id="div-asset" onchange="syncDividendCurrencyLabel()" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
+                <select id="div-asset" onchange="syncDividendCurrencyLabel(); checkDividendDuplicateHint();" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
               </div>
 
               <div>
                 <label for="div-type" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
-                <select id="div-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
+                <select id="div-type" onchange="checkDividendDuplicateHint()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
                   <option value="Dividendo">Dividendo</option>
                   <option value="JCP">JCP</option>
                   <option value="Rendimento">Rendimento</option>
@@ -1546,7 +1546,7 @@
               <div>
                 <label for="div-datacom" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data Com (Opcional)</label>
                 <div class="relative flex items-center">
-                  <input type="text" id="div-datacom" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                  <input type="text" id="div-datacom" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this); checkDividendDuplicateHint();" class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
                   <button type="button" onclick="openBrCalendar('div-datacom', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário Data Com">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                   </button>
@@ -1556,7 +1556,7 @@
               <div>
                 <label for="div-date" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Data Pagto. (DD/MM/AAAA)</label>
                 <div class="relative flex items-center">
-                  <input type="text" id="div-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this)" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
+                  <input type="text" id="div-date" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" oninput="maskBrDateInput(this); checkDividendDuplicateHint();" required class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500" />
                   <button type="button" onclick="openBrCalendar('div-date', this)" class="absolute right-2 p-1 rounded-lg text-emerald-500 hover:bg-emerald-500/10 transition cursor-pointer" title="Abrir calendário Data Pagamento">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                   </button>
@@ -1568,10 +1568,25 @@
                 <input type="number" id="div-amount" step="0.01" min="0.01" placeholder="150.00" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
               </div>
 
+              <div>
+                <label for="div-ir-retido" id="div-ir-label" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">IR Retido (R$)</label>
+                <input type="number" id="div-ir-retido" step="0.01" min="0" value="0.00" placeholder="0.00" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs tabular-nums outline-none focus:border-emerald-500" />
+              </div>
+
+              <div>
+                <label for="div-obs" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Observação (Opcional)</label>
+                <input type="text" id="div-obs" maxlength="160" placeholder="Ex: JCP 4T / Withholding 30%" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
+              </div>
+
               <div class="flex items-end">
-                <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition cursor-pointer">
+                <button type="submit" id="btn-add-dividend" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition cursor-pointer">
                   + Adicionar Provento
                 </button>
+              </div>
+
+              <div id="div-duplicate-warning" class="hidden sm:col-span-2 lg:col-span-4 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                <span id="div-duplicate-warning-text">Já existe um provento cadastrado para este ativo nesta mesma data.</span>
               </div>
             </form>
           </div>
@@ -1580,13 +1595,18 @@
             <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 class="font-bold text-base">Histórico de Proventos</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Filtre por mês/ano ou ativo para consultar pagamentos reais</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Lançamentos automáticos (B3 & Exterior) e manuais unificados com controle de Data Com e IR Retido</p>
               </div>
               <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <select id="flt-div-period" onchange="renderDividends()" class="w-full sm:w-44 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                <select id="flt-div-period" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
                   <option value="Todos">Todos os meses</option>
                 </select>
-                <select id="flt-div-asset" onchange="renderDividends()" class="w-full sm:w-48 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
+                <select id="flt-div-asset" onchange="renderDividends()" class="w-full sm:w-44 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
+                <select id="flt-div-origin" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                  <option value="Todos">Todas as origens</option>
+                  <option value="auto">Automático</option>
+                  <option value="manual">Manual</option>
+                </select>
               </div>
             </div>
 
@@ -1597,9 +1617,9 @@
                     <th class="py-3 px-5 font-semibold">Data Pagto.</th>
                     <th class="py-3 px-4 font-semibold">Data Com</th>
                     <th class="py-3 px-4 font-semibold">Ativo</th>
-                    <th class="py-3 px-4 font-semibold">Classe</th>
-                    <th class="py-3 px-4 font-semibold">Tipo</th>
+                    <th class="py-3 px-4 font-semibold">Tipo / Origem</th>
                     <th class="py-3 px-4 font-semibold text-right">Qtd. Data Com</th>
+                    <th class="py-3 px-4 font-semibold text-right">IR Retido</th>
                     <th class="py-3 px-4 font-semibold text-right">Valor Líquido</th>
                     <th class="py-3 px-5 font-semibold text-center">Ação</th>
                   </tr>
@@ -2269,11 +2289,11 @@
       ];
 
       const dividends = [
-        { id: 'div-1', ativo_id: 'ast-bbas3', data_com: '2026-11-11', data_pagamento: '2026-11-28', tipo: 'JCP', valor_por_cota: 0.893333, qtd_data_com: 300, origem: 'auto', valor_liquido: 268.00 },
-        { id: 'div-2', ativo_id: 'ast-ggrc11', data_com: '2026-11-30', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_por_cota: 0.105000, qtd_data_com: 1100, origem: 'auto', valor_liquido: 115.50 },
-        { id: 'div-3', ativo_id: 'ast-mxrf11', data_com: '2026-11-30', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_por_cota: 0.100000, qtd_data_com: 1200, origem: 'auto', valor_liquido: 120.00 },
-        { id: 'div-4', ativo_id: 'ast-wege3', data_com: '2026-09-25', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_por_cota: 0.420000, qtd_data_com: 220, origem: 'auto', valor_liquido: 92.40 },
-        { id: 'div-5', ativo_id: 'ast-tflo', data_com: '2026-12-02', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_por_cota: 0.185000, qtd_data_com: 40, origem: 'auto', valor_liquido: 7.40 }
+        { id: 'div-1', ativo_id: 'ast-bbas3', data_com: '2026-11-11', data_pagamento: '2026-11-28', tipo: 'JCP', valor_por_cota: 0.893333, qtd_data_com: 300, origem: 'auto', ir_retido: 47.29, valor_liquido: 268.00, observacao: 'Importado automaticamente • IRRF 15% retido na fonte' },
+        { id: 'div-2', ativo_id: 'ast-ggrc11', data_com: '2026-11-30', data_pagamento: '2026-12-08', tipo: 'Rendimento', valor_por_cota: 0.105000, qtd_data_com: 1100, origem: 'auto', ir_retido: 0, valor_liquido: 115.50, observacao: 'Importado automaticamente' },
+        { id: 'div-3', ativo_id: 'ast-mxrf11', data_com: '2026-11-30', data_pagamento: '2026-12-09', tipo: 'Rendimento', valor_por_cota: 0.100000, qtd_data_com: 1200, origem: 'auto', ir_retido: 0, valor_liquido: 120.00, observacao: 'Importado automaticamente' },
+        { id: 'div-4', ativo_id: 'ast-wege3', data_com: '2026-09-25', data_pagamento: '2026-10-18', tipo: 'Dividendo', valor_por_cota: 0.420000, qtd_data_com: 220, origem: 'auto', ir_retido: 0, valor_liquido: 92.40, observacao: 'Importado automaticamente' },
+        { id: 'div-5', ativo_id: 'ast-tflo', data_com: '2026-12-02', data_pagamento: '2026-12-06', tipo: 'Dividendo', valor_por_cota: 0.185000, qtd_data_com: 40, origem: 'auto', ir_retido: 3.17, valor_liquido: 7.40, observacao: 'Importado automaticamente (US/EUA) • Withholding Tax 30%' }
       ];
 
       return { assets, transactions, dividends, darfPayments: {} };
@@ -2609,13 +2629,22 @@
       } catch (_e) {}
     }
 
+    function normalizeDividendOrigin(rawOrigin) {
+      const o = String(rawOrigin || '').trim().toLowerCase();
+      if (o === 'auto' || o === 'automatica' || o === 'automática' || o === 'automatico' || o === 'automático') return 'auto';
+      if (o === 'excel' || o === 'importado') return 'excel';
+      return 'manual';
+    }
+
     function normalizeDivRow(row) {
       const isoDate = normalizeDateToISO(row.data_pagamento || row.data || '');
       const localMeta = loadDivMetaMap()[buildDivMetaKey(row.ativo_id, isoDate, row.tipo)] || {};
       const dataComIso = normalizeDateToISO(row.data_com || row.data_ex || localMeta.data_com || '');
       const valorPorCota = Number(row.valor_por_cota ?? localMeta.valor_por_cota ?? 0);
       const qtdDataCom = Number(row.qtd_data_com ?? localMeta.qtd_data_com ?? 0);
-      const origem = row.origem || localMeta.origem || 'manual';
+      const irRetido = Number(row.ir_retido ?? localMeta.ir_retido ?? 0);
+      const origem = normalizeDividendOrigin(row.origem || row.tipo_registro || localMeta.origem || 'manual');
+      const observacao = String(row.observacao ?? localMeta.observacao ?? '').trim();
       return {
         ...row,
         data: isoDate,
@@ -2623,7 +2652,9 @@
         data_com: dataComIso,
         valor_por_cota: valorPorCota,
         qtd_data_com: qtdDataCom,
+        ir_retido: irRetido,
         origem,
+        observacao,
         valor_liquido: Number(row.valor_liquido ?? row.valor ?? 0)
       };
     }
@@ -3044,22 +3075,43 @@
             })
             .filter(Boolean);
 
-          const divToInsert = sample.dividends
+          const divToInsertFull = sample.dividends
             .map(d => {
               const newAssetId = tickerToId[oldIdToTicker[d.ativo_id]];
               if (!newAssetId) return null;
               return {
                 user_id: currentUser.id,
                 ativo_id: newAssetId,
+                data_com: d.data_com || null,
                 data_pagamento: d.data_pagamento,
                 tipo: d.tipo,
-                valor_liquido: d.valor_liquido
+                valor_por_cota: Number(d.valor_por_cota || 0),
+                qtd_data_com: Number(d.qtd_data_com || 0),
+                valor_bruto: Number(d.valor_bruto || d.valor_liquido || 0),
+                ir_retido: Number(d.ir_retido || 0),
+                valor_liquido: Number(d.valor_liquido || 0),
+                origem: d.origem || 'auto',
+                observacao: d.observacao || null
               };
             })
             .filter(Boolean);
 
           if (txToInsert.length) await supabaseClient.from('operacoes').insert(txToInsert);
-          if (divToInsert.length) await supabaseClient.from('proventos').insert(divToInsert);
+          if (divToInsertFull.length) {
+            const { error: divInsErr } = await supabaseClient.from('proventos').insert(divToInsertFull);
+            if (divInsErr && /column .* does not exist/i.test(divInsErr.message || '')) {
+              const divCore = divToInsertFull.map(r => ({
+                user_id: r.user_id,
+                ativo_id: r.ativo_id,
+                data_pagamento: r.data_pagamento,
+                tipo: r.tipo,
+                valor_liquido: r.valor_liquido,
+                ir_retido: r.ir_retido,
+                observacao: r.observacao
+              }));
+              await supabaseClient.from('proventos').insert(divCore);
+            }
+          }
 
           await fetchSupabasePortfolio();
           closeSupabaseModal();
@@ -4695,7 +4747,9 @@
       const assetId = document.getElementById('div-asset')?.value;
       const meta = getAssetCurrencyMeta(assetId);
       const amtLbl = document.getElementById('div-amount-label');
+      const irLbl = document.getElementById('div-ir-label');
       if (amtLbl) amtLbl.textContent = `Valor Líquido (${meta.symbol})`;
+      if (irLbl) irLbl.textContent = `IR Retido (${meta.symbol})`;
     }
 
     function populateExistingAssetsDropdown() {
@@ -5765,6 +5819,158 @@
       return dt.toISOString().slice(0, 10);
     }
 
+    function parseUsDateToISO(rawDateStr) {
+      const s = String(rawDateStr || '').trim();
+      if (!s || s === 'N/A' || s === '--') return '';
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const usMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (usMatch) {
+        const mm = usMatch[1].padStart(2, '0');
+        const dd = usMatch[2].padStart(2, '0');
+        const yyyy = usMatch[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+      return '';
+    }
+
+    // Validação unificada de duplicidade de proventos:
+    // Impede duplicidade para o mesmo ativo na mesma Data de Pagamento (ou mesma Data-Com).
+    function findDuplicateDividend(ativoId, dataPagISO, dataComISO = '', tipo = '', excludeId = null) {
+      const targetAsset = String(ativoId || '');
+      const pagIso = normalizeDateToISO(dataPagISO);
+      const comIso = normalizeDateToISO(dataComISO);
+      if (!targetAsset) return null;
+
+      return state.dividends.find(d => {
+        if (excludeId && String(d.id) === String(excludeId)) return false;
+        if (String(d.ativo_id) !== targetAsset) return false;
+
+        const existingPag = normalizeDateToISO(d.data_pagamento || d.data || '');
+        const existingCom = normalizeDateToISO(d.data_com || '');
+
+        const samePaymentDate = Boolean(pagIso && existingPag && pagIso === existingPag);
+        const sameDataCom = Boolean(comIso && existingCom && comIso === existingCom);
+
+        // Se ambos tiverem tipo diferente no mesmo dia (ex.: Dividendo + JCP pagos no mesmo dia com Data-Com distinta),
+        // bloqueia se for mesma Data de Pagamento + mesmo Tipo, ou mesma Data de Pagamento sem Data-Com, ou mesma Data-Com + mesmo Tipo.
+        if (samePaymentDate && (!tipo || !d.tipo || d.tipo === tipo)) return true;
+        if (sameDataCom && (!tipo || !d.tipo || d.tipo === tipo)) return true;
+        return false;
+      }) || null;
+    }
+
+    function checkDividendDuplicateHint() {
+      const warnBox = document.getElementById('div-duplicate-warning');
+      const warnText = document.getElementById('div-duplicate-warning-text');
+      const submitBtn = document.getElementById('btn-add-dividend');
+      if (!warnBox || !warnText) return;
+
+      const ativoId = document.getElementById('div-asset')?.value;
+      const tipo = document.getElementById('div-type')?.value || '';
+      const dataPagISO = parseBRToISO((document.getElementById('div-date')?.value || '').trim()) || '';
+      const dataComISO = parseBRToISO((document.getElementById('div-datacom')?.value || '').trim()) || '';
+
+      if (!ativoId || (!dataPagISO && !dataComISO)) {
+        warnBox.classList.add('hidden');
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+
+      const dup = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo);
+      if (dup) {
+        const asset = state.assets.find(a => String(a.id) === String(ativoId));
+        const origemLabel = dup.origem === 'auto' ? 'Automático' : 'Manual';
+        warnText.textContent = `Bloqueio de duplicidade: já existe um provento (${dup.tipo} • ${origemLabel}) para ${asset?.ticker || 'este ativo'} com Pagto. ${formatISOToBR(dup.data_pagamento)}${dup.data_com ? ' / Data-Com ' + formatISOToBR(dup.data_com) : ''}.`;
+        warnBox.classList.remove('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+      } else {
+        warnBox.classList.add('hidden');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
+    }
+
+    // Cálculo de retenção na fonte para proventos automáticos:
+    // - Brasil: JCP tem 15% de IRRF; Dividendos e FIIs são isentos (0%).
+    // - Exterior (USD / EUA - ex: TFLO, VALE ADR, Stocks/ETFs): 30% Withholding Tax padrão para residente fiscal no Brasil (exceto ETFs irlandeses UCITS .L com 0% na fonte).
+    function computeAutoDividendTaxSplit(grossPerShare, currency, tipo, yahooSym = '') {
+      const gross = Number(grossPerShare || 0);
+      if (gross <= 0) return { grossRate: 0, taxRate: 0, netRate: 0, taxPct: 0, note: '' };
+
+      if (currency === 'BRL') {
+        if (tipo === 'JCP') {
+          const net = Number((gross * 0.85).toFixed(6));
+          const tax = Number((gross - net).toFixed(6));
+          return { grossRate: gross, taxRate: tax, netRate: net, taxPct: 15, note: 'IRRF 15% (JCP)' };
+        }
+        return { grossRate: gross, taxRate: 0, netRate: Number(gross.toFixed(6)), taxPct: 0, note: 'Isento IR' };
+      }
+
+      // ETFs irlandeses / LSE (.L) não sofrem retenção de 30% dos EUA na distribuição ao cotista
+      if (String(yahooSym || '').endsWith('.L') || currency === 'GBP') {
+        return { grossRate: gross, taxRate: 0, netRate: Number(gross.toFixed(6)), taxPct: 0, note: 'UCITS / LSE (0% fonte)' };
+      }
+
+      // EUA (USD): retenção padrão de 30% na fonte (Withholding Tax)
+      if (currency === 'USD') {
+        const net = Number((gross * 0.70).toFixed(6));
+        const tax = Number((gross - net).toFixed(6));
+        return { grossRate: gross, taxRate: tax, netRate: net, taxPct: 30, note: 'Withholding Tax EUA 30%' };
+      }
+
+      return { grossRate: gross, taxRate: 0, netRate: Number(gross.toFixed(6)), taxPct: 0, note: 'Provento internacional' };
+    }
+
+    async function fetchNasdaqDividendsForUsTicker(cleanTicker) {
+      const sym = String(cleanTicker || '').trim().toUpperCase().replace(/^.*:/, '');
+      if (!sym || sym.includes('.')) return [];
+      const endpoints = [
+        `https://api.nasdaq.com/api/quote/${encodeURIComponent(sym)}/dividends?assetclass=stocks`,
+        `https://api.nasdaq.com/api/quote/${encodeURIComponent(sym)}/dividends?assetclass=etf`
+      ];
+
+      for (const targetUrl of endpoints) {
+        try {
+          const json = await fetchJsonViaCorsFallbacks(targetUrl);
+          const rows = json?.data?.dividends?.rows;
+          if (Array.isArray(rows) && rows.length > 0) {
+            const parsed = [];
+            for (const r of rows) {
+              const rawAmt = String(r?.amount || '').replace(/[^0-9.,-]/g, '').replace(',', '.');
+              const grossRate = parseFloat(rawAmt);
+              if (isNaN(grossRate) || grossRate <= 0) continue;
+
+              const exIso = parseUsDateToISO(r?.exOrEffDate);
+              const recIso = parseUsDateToISO(r?.recordDate);
+              const payIso = parseUsDateToISO(r?.paymentDate);
+              const dataComIso = recIso || (exIso ? addBusinessDaysISO(exIso, -1) : '');
+              const dataPagIso = payIso || (exIso ? addBusinessDaysISO(exIso, 4) : dataComIso);
+              if (!dataComIso || !dataPagIso) continue;
+
+              const split = computeAutoDividendTaxSplit(grossRate, 'USD', 'Dividendo', sym);
+              parsed.push({
+                data_com: dataComIso,
+                data_pagamento: dataPagIso,
+                tipo: 'Dividendo',
+                valor_por_cota: split.netRate,
+                ir_por_cota: split.taxRate,
+                observacao: `Importado automaticamente (US/EUA • ${split.note})`
+              });
+            }
+            if (parsed.length > 0) return parsed;
+          }
+        } catch (_e) {}
+      }
+      return [];
+    }
+
     async function fetchDividendEventsForAsset(asset) {
       const cleanTicker = String(asset?.ticker || '').trim().toUpperCase();
       if (!cleanTicker || asset?.classe === 'Tesouro Direto' || asset?.classe === 'Renda Fixa') {
@@ -5791,13 +5997,14 @@
                 const pagIso = normalizeDateToISO(item?.paymentDate || dataComIso);
                 if (!dataComIso || !pagIso) continue;
                 const tipo = normalizeDividendEventType(item?.label || item?.type, asset.classe);
-                // JCP sofre retenção de 15% de IR na fonte
-                const netRate = tipo === 'JCP' ? Number((rate * 0.85).toFixed(6)) : Number(rate.toFixed(6));
+                const split = computeAutoDividendTaxSplit(rate, 'BRL', tipo, cleanTicker);
                 events.push({
                   data_com: dataComIso,
                   data_pagamento: pagIso,
                   tipo,
-                  valor_por_cota: netRate
+                  valor_por_cota: split.netRate,
+                  ir_por_cota: split.taxRate,
+                  observacao: `Importado automaticamente (B3 • ${split.note})`
                 });
               }
               if (events.length > 0) return events;
@@ -5806,14 +6013,16 @@
         } catch (_e) {}
       }
 
-      // 2) Fallback Yahoo Finance Chart Events (dividends para B3 .SA e Exterior USD/EUR/GBP)
+      // 2) Provedor Yahoo Finance Chart Events (Suporta B3 .SA, Stocks EUA como VALE, ETFs como TFLO, VOO, IVV, UCITS .L, etc.)
       const yahooSym = formatSymbolForYahoo(cleanTicker, cur);
       if (yahooSym) {
         const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
         for (const host of hosts) {
           const targetUrl = `https://${host}/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=2y&events=div`;
           const json = await fetchJsonViaCorsFallbacks(targetUrl);
-          const divMap = json?.chart?.result?.[0]?.events?.dividends;
+          const result0 = json?.chart?.result?.[0];
+          const metaCur = CURRENCY_META[result0?.meta?.currency] ? result0.meta.currency : cur;
+          const divMap = result0?.events?.dividends;
           if (divMap && typeof divMap === 'object') {
             Object.values(divMap).forEach(ev => {
               const amount = parseFloat(ev?.amount ?? 0);
@@ -5821,13 +6030,16 @@
               if (isNaN(amount) || amount <= 0 || !exIso) return;
               // Data Com = 1 dia útil anterior à Data Ex-Dividendo
               const dataComIso = addBusinessDaysISO(exIso, -1);
-              const pagIso = addBusinessDaysISO(exIso, cur === 'BRL' ? 10 : 4);
+              const pagIso = addBusinessDaysISO(exIso, metaCur === 'BRL' ? 10 : 4);
               const tipo = normalizeDividendEventType('', asset.classe);
+              const split = computeAutoDividendTaxSplit(amount, metaCur, tipo, yahooSym);
               events.push({
                 data_com: dataComIso,
                 data_pagamento: pagIso,
                 tipo,
-                valor_por_cota: Number(amount.toFixed(6))
+                valor_por_cota: split.netRate,
+                ir_por_cota: split.taxRate,
+                observacao: `Importado automaticamente (${metaCur === 'BRL' ? 'B3' : 'Internacional'} • ${split.note})`
               });
             });
             if (events.length > 0) return events;
@@ -5835,84 +6047,151 @@
         }
       }
 
+      // 3) Fallback Nasdaq API para Stocks & ETFs dos EUA (ex: TFLO, VALE, AAPL, SCHD, VOO)
+      if (cur === 'USD') {
+        const nasdaqEvents = await fetchNasdaqDividendsForUsTicker(cleanTicker);
+        if (nasdaqEvents.length > 0) return nasdaqEvents;
+      }
+
       return events;
     }
 
+    function buildProventoSupabasePayload(divObj, includeUserId = false) {
+      const payload = {
+        ativo_id: divObj.ativo_id,
+        data_com: divObj.data_com || null,
+        data_pagamento: divObj.data_pagamento,
+        tipo: divObj.tipo,
+        valor_por_cota: Number(divObj.valor_por_cota || 0),
+        qtd_data_com: Number(divObj.qtd_data_com || 0),
+        ir_retido: Number(divObj.ir_retido || 0),
+        valor_liquido: Number(divObj.valor_liquido || 0),
+        origem: normalizeDividendOrigin(divObj.origem || 'manual'),
+        observacao: divObj.observacao || null
+      };
+      if (includeUserId && currentUser?.id) {
+        payload.user_id = currentUser.id;
+      }
+      return payload;
+    }
+
+    async function persistProventoInsertSupabase(newDiv) {
+      if (!supabaseClient || !currentUser || isDemoMode) return null;
+      const fullPayload = buildProventoSupabasePayload(newDiv, true);
+      let { data, error } = await supabaseClient
+        .from('proventos')
+        .insert([fullPayload])
+        .select()
+        .single();
+
+      // Fallback progressivo caso alguma coluna nova ainda não tenha sido migrada via SQL
+      if (error && /column .* does not exist/i.test(error.message || '')) {
+        const corePayload = {
+          user_id: currentUser.id,
+          ativo_id: newDiv.ativo_id,
+          data_pagamento: newDiv.data_pagamento,
+          tipo: newDiv.tipo,
+          ir_retido: Number(newDiv.ir_retido || 0),
+          valor_liquido: Number(newDiv.valor_liquido || 0),
+          observacao: newDiv.observacao || null
+        };
+        const retry = await supabaseClient
+          .from('proventos')
+          .insert([corePayload])
+          .select()
+          .single();
+        data = retry.data;
+        error = retry.error;
+      }
+
+      if (error) throw error;
+      return data;
+    }
+
+    async function persistProventoUpdateSupabase(divId, updatedDiv) {
+      if (!supabaseClient || !currentUser || isDemoMode || !divId || String(divId).startsWith('div-')) return;
+      const fullPayload = buildProventoSupabasePayload(updatedDiv, false);
+      let { error } = await supabaseClient
+        .from('proventos')
+        .update(fullPayload)
+        .eq('id', divId);
+
+      if (error && /column .* does not exist/i.test(error.message || '')) {
+        const corePayload = {
+          data_pagamento: updatedDiv.data_pagamento,
+          tipo: updatedDiv.tipo,
+          ir_retido: Number(updatedDiv.ir_retido || 0),
+          valor_liquido: Number(updatedDiv.valor_liquido || 0),
+          observacao: updatedDiv.observacao || null
+        };
+        const retry = await supabaseClient
+          .from('proventos')
+          .update(corePayload)
+          .eq('id', divId);
+        error = retry.error;
+      }
+      if (error) throw error;
+    }
+
     async function upsertDividendRecord(record) {
-      saveDivMetaLocal(record.ativo_id, record.data_pagamento, record.tipo, {
-        data_com: record.data_com || '',
+      const normalizedOrigin = normalizeDividendOrigin(record.origem || 'auto');
+      const dataPagIso = normalizeDateToISO(record.data_pagamento || record.data || '');
+      const dataComIso = normalizeDateToISO(record.data_com || '');
+
+      saveDivMetaLocal(record.ativo_id, dataPagIso, record.tipo, {
+        data_com: dataComIso,
         valor_por_cota: Number(record.valor_por_cota || 0),
         qtd_data_com: Number(record.qtd_data_com || 0),
-        origem: record.origem || 'auto'
+        ir_retido: Number(record.ir_retido || 0),
+        origem: normalizedOrigin,
+        observacao: record.observacao || ''
       });
 
-      const existingIdx = state.dividends.findIndex(d =>
-        String(d.ativo_id) === String(record.ativo_id) &&
-        normalizeDateToISO(d.data_pagamento) === normalizeDateToISO(record.data_pagamento) &&
-        d.tipo === record.tipo
-      );
+      // Busca registro existente para o mesmo ativo na mesma data de pagamento OU mesma Data-Com
+      const duplicate = findDuplicateDividend(record.ativo_id, dataPagIso, dataComIso, record.tipo);
 
-      if (existingIdx !== -1) {
-        const existing = state.dividends[existingIdx];
-        const updated = {
-          ...existing,
-          ...record,
-          id: existing.id
-        };
-
-        if (supabaseClient && currentUser && !isDemoMode && existing.id && !String(existing.id).startsWith('div-')) {
-          try {
-            const { error } = await supabaseClient
-              .from('proventos')
-              .update({
-                data_pagamento: updated.data_pagamento,
-                tipo: updated.tipo,
-                valor_liquido: updated.valor_liquido
-              })
-              .eq('id', existing.id);
-            if (error) throw error;
-          } catch (_e) {}
+      if (duplicate) {
+        // Regra de proteção: se já foi cadastrado MANUALMENTE pelo usuário, nunca sobrescreve nem duplica na busca automática!
+        if (duplicate.origem === 'manual' && normalizedOrigin === 'auto') {
+          return 'skipped_manual';
         }
 
-        state.dividends[existingIdx] = updated;
+        const existingIdx = state.dividends.findIndex(d => String(d.id) === String(duplicate.id));
+        const updated = {
+          ...duplicate,
+          ...record,
+          data: dataPagIso,
+          data_pagamento: dataPagIso,
+          data_com: dataComIso || duplicate.data_com || '',
+          origem: normalizedOrigin,
+          id: duplicate.id
+        };
+
+        try {
+          await persistProventoUpdateSupabase(duplicate.id, updated);
+        } catch (_e) {}
+
+        if (existingIdx !== -1) state.dividends[existingIdx] = updated;
         return 'updated';
       } else {
         const newDiv = {
           id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          ...record
+          ...record,
+          data: dataPagIso,
+          data_pagamento: dataPagIso,
+          data_com: dataComIso,
+          ir_retido: Number(record.ir_retido || 0),
+          origem: normalizedOrigin,
+          observacao: record.observacao || ''
         };
 
-        if (supabaseClient && currentUser && !isDemoMode) {
-          try {
-            let { data, error } = await supabaseClient
-              .from('proventos')
-              .insert([{
-                user_id: currentUser.id,
-                ativo_id: newDiv.ativo_id,
-                data_pagamento: newDiv.data_pagamento,
-                tipo: newDiv.tipo,
-                valor_liquido: newDiv.valor_liquido
-              }])
-              .select()
-              .single();
-
-            if (error && /column .* does not exist/i.test(error.message || '')) {
-              const retry = await supabaseClient
-                .from('proventos')
-                .insert([{
-                  user_id: currentUser.id,
-                  ativo_id: newDiv.ativo_id,
-                  data_pagamento: newDiv.data_pagamento,
-                  data: newDiv.data_pagamento,
-                  tipo: newDiv.tipo,
-                  valor: newDiv.valor_liquido
-                }])
-                .select()
-                .single();
-              data = retry.data;
-            }
-            if (data && data.id) newDiv.id = data.id;
-          } catch (_e) {}
+        try {
+          const inserted = await persistProventoInsertSupabase(newDiv);
+          if (inserted && inserted.id) newDiv.id = inserted.id;
+        } catch (err) {
+          if (err && /duplicate key|unique constraint|23505/i.test(err.message || '')) {
+            return 'skipped_duplicate';
+          }
         }
 
         state.dividends.push(newDiv);
@@ -5956,7 +6235,9 @@
               data_com: dataComIso,
               valor_por_cota: unitRate,
               qtd_data_com: 0,
-              origem: div.origem || 'manual'
+              ir_retido: Number(div.ir_retido || 0),
+              origem: div.origem || 'manual',
+              observacao: div.observacao || ''
             });
             invalidated++;
           }
@@ -5969,23 +6250,23 @@
           const prevQty = Number(div.qtd_data_com || 0);
 
           if (Math.abs(newTotal - prevTotal) >= 0.01 || Math.abs(eligibleQty - prevQty) >= 0.0001) {
+            const ratio = prevTotal > 0 ? (newTotal / prevTotal) : 1;
+            const newIr = Number((Number(div.ir_retido || 0) * ratio).toFixed(2));
             div.qtd_data_com = eligibleQty;
             div.valor_liquido = newTotal;
+            div.ir_retido = newIr;
             saveDivMetaLocal(div.ativo_id, div.data_pagamento, div.tipo, {
               data_com: dataComIso,
               valor_por_cota: unitRate,
               qtd_data_com: eligibleQty,
-              origem: div.origem || 'auto'
+              ir_retido: newIr,
+              origem: div.origem || 'auto',
+              observacao: div.observacao || ''
             });
 
-            if (supabaseClient && currentUser && !isDemoMode && div.id && !String(div.id).startsWith('div-')) {
-              try {
-                await supabaseClient
-                  .from('proventos')
-                  .update({ valor_liquido: newTotal })
-                  .eq('id', div.id);
-              } catch (_e) {}
-            }
+            try {
+              await persistProventoUpdateSupabase(div.id, div);
+            } catch (_e) {}
             recalculated++;
           }
         }
@@ -6017,6 +6298,7 @@
       let addedCount = 0;
       let updatedCount = revalSummary.recalculated;
       let skippedIneligible = 0;
+      let skippedManualCount = 0;
 
       await Promise.all(
         eligibleAssets.map(async asset => {
@@ -6029,6 +6311,7 @@
             }
 
             const totalNetOrig = Number((qtyOnDataCom * ev.valor_por_cota).toFixed(2));
+            const totalIrOrig = Number((qtyOnDataCom * Number(ev.ir_por_cota || 0)).toFixed(2));
             if (totalNetOrig <= 0) continue;
 
             const status = await upsertDividendRecord({
@@ -6039,12 +6322,15 @@
               tipo: ev.tipo,
               valor_por_cota: ev.valor_por_cota,
               qtd_data_com: qtyOnDataCom,
+              ir_retido: totalIrOrig,
               origem: 'auto',
+              observacao: ev.observacao || 'Importado automaticamente',
               valor_liquido: totalNetOrig
             });
 
             if (status === 'added') addedCount++;
             else if (status === 'updated') updatedCount++;
+            else if (status === 'skipped_manual') skippedManualCount++;
           }
         })
       );
@@ -6054,14 +6340,15 @@
 
       if (addedCount > 0 || updatedCount > 0 || revalSummary.invalidated > 0) {
         showToast(
-          `Proventos sincronizados com Data Com: ${addedCount} novo(s), ${updatedCount} atualizado(s)` +
-          (revalSummary.invalidated > 0 ? `, ${revalSummary.invalidated} inelegível(is) removido(s).` : '!')
+          `Proventos B3 & Exterior sincronizados: ${addedCount} novo(s), ${updatedCount} atualizado(s)` +
+          (revalSummary.invalidated > 0 ? `, ${revalSummary.invalidated} inelegível(is) removido(s)` : '') +
+          (skippedManualCount > 0 ? ` (${skippedManualCount} manual(is) preservado(s)).` : '!')
         );
       } else {
         showToast(
           skippedIneligible > 0
-            ? `Busca concluída: ${skippedIneligible} evento(s) ignorado(s) por ausência de custódia na Data Com.`
-            : 'Proventos já estão atualizados conforme sua posição na Data Com.'
+            ? `Busca concluída (B3 & Exterior): ${skippedIneligible} evento(s) ignorado(s) por ausência de custódia na Data Com.`
+            : 'Proventos nacionais e internacionais já estão atualizados!'
         );
       }
     }
@@ -6077,6 +6364,8 @@
       const dataBrRaw = (document.getElementById('div-date')?.value || '').trim();
       const dataPagISO = parseBRToISO(dataBrRaw);
       const valor = parseFloat(document.getElementById('div-amount')?.value || 0);
+      const irRetido = Math.max(0, parseFloat(document.getElementById('div-ir-retido')?.value || 0) || 0);
+      const observacao = (document.getElementById('div-obs')?.value || '').trim();
 
       if (dataComBrRaw && !dataComISO) {
         showToast('Informe a Data Com no formato DD/MM/AAAA ou deixe em branco.', true);
@@ -6085,6 +6374,18 @@
 
       if (!ativoId || !dataPagISO || isNaN(valor) || valor <= 0) {
         showToast('Preencha ativo, data de pagamento válida (DD/MM/AAAA) e valor líquido maior que zero.', true);
+        return;
+      }
+
+      // Trava definitiva de duplicidade no front-end e na lógica de inserção
+      const duplicate = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo);
+      if (duplicate) {
+        const asset = state.assets.find(a => String(a.id) === String(ativoId));
+        checkDividendDuplicateHint();
+        showToast(
+          `Registro bloqueado: já existe provento (${duplicate.tipo}) para ${asset?.ticker || 'este ativo'} na data ${formatISOToBR(duplicate.data_pagamento)}.`,
+          true
+        );
         return;
       }
 
@@ -6107,7 +6408,9 @@
         data_com: dataComISO,
         valor_por_cota: valorPorCota,
         qtd_data_com: qtdDataCom,
+        ir_retido: irRetido,
         origem: 'manual',
+        observacao,
         tipo,
         valor_liquido: valor
       };
@@ -6116,46 +6419,20 @@
         data_com: dataComISO,
         valor_por_cota: valorPorCota,
         qtd_data_com: qtdDataCom,
-        origem: 'manual'
+        ir_retido: irRetido,
+        origem: 'manual',
+        observacao
       });
 
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
-          const payload = {
-            user_id: currentUser.id,
-            ativo_id: newDiv.ativo_id,
-            data_pagamento: newDiv.data_pagamento,
-            tipo: newDiv.tipo,
-            valor_liquido: newDiv.valor_liquido
-          };
-
-          let { data, error } = await supabaseClient
-            .from('proventos')
-            .insert([payload])
-            .select()
-            .single();
-
-          if (error && /column .* does not exist/i.test(error.message || '')) {
-            const fallbackPayload = {
-              user_id: currentUser.id,
-              ativo_id: newDiv.ativo_id,
-              data_pagamento: newDiv.data_pagamento,
-              data: newDiv.data,
-              tipo: newDiv.tipo,
-              valor: newDiv.valor_liquido
-            };
-            const retry = await supabaseClient
-              .from('proventos')
-              .insert([fallbackPayload])
-              .select()
-              .single();
-            data = retry.data;
-            error = retry.error;
-          }
-
-          if (error) throw error;
-          if (data) newDiv.id = data.id;
+          const inserted = await persistProventoInsertSupabase(newDiv);
+          if (inserted && inserted.id) newDiv.id = inserted.id;
         } catch (err) {
+          if (err && /duplicate key|unique constraint|23505/i.test(err.message || '')) {
+            showToast('Registro bloqueado pelo banco de dados: provento duplicado para este ativo nesta data.', true);
+            return;
+          }
           showToast('Erro ao salvar provento no Supabase: ' + (err.message || ''), true);
           return;
         }
@@ -6164,13 +6441,16 @@
       lastTouchedAssetId = String(newDiv.ativo_id);
       state.dividends.push(newDiv);
       event.target.reset();
+      const irInp = document.getElementById('div-ir-retido');
+      if (irInp) irInp.value = '0.00';
+      checkDividendDuplicateHint();
       syncSearchableSelectUI('div-asset');
       syncDividendCurrencyLabel();
       renderAll();
       showToast(
         dataComISO
-          ? `Provento registrado e validado (${fmtNum(qtdDataCom, 2)} cotas na Data Com ${formatISOToBR(dataComISO)})!`
-          : 'Provento registrado com sucesso!'
+          ? `Provento manual registrado e validado (${fmtNum(qtdDataCom, 2)} cotas na Data Com ${formatISOToBR(dataComISO)})!`
+          : 'Provento manual registrado com sucesso!'
       );
     }
 
@@ -6185,6 +6465,7 @@
         }
       }
       state.dividends = state.dividends.filter(d => String(d.id) !== String(divId));
+      checkDividendDuplicateHint();
       renderAll();
       showToast('Provento removido.');
     }
@@ -6210,12 +6491,15 @@
 
       const periodFilter = document.getElementById('flt-div-period')?.value || 'Todos';
       const assetFilter = document.getElementById('flt-div-asset')?.value || 'Todos';
+      const originFilter = document.getElementById('flt-div-origin')?.value || 'Todos';
 
       const sorted = [...state.dividends].sort((a, b) => normalizeDateToISO(b.data_pagamento).localeCompare(normalizeDateToISO(a.data_pagamento)));
       const filtered = sorted.filter(d => {
         const iso = normalizeDateToISO(d.data_pagamento);
         if (periodFilter !== 'Todos' && iso.slice(0, 7) !== periodFilter) return false;
         if (assetFilter !== 'Todos' && String(d.ativo_id) !== String(assetFilter)) return false;
+        const normOrig = normalizeDividendOrigin(d.origem);
+        if (originFilter !== 'Todos' && normOrig !== originFilter) return false;
         return true;
       });
 
@@ -6233,28 +6517,47 @@
         const fx = fxRatesToBRL[moeda] || 1.0;
         const isForeign = moeda !== 'BRL';
         const valOrig = Number(d.valor_liquido || 0);
+        const irOrig = Number(d.ir_retido || 0);
         const dataComIso = normalizeDateToISO(d.data_com || '');
         const liveQtyDataCom = dataComIso
           ? getEligibleQuantityOnDateCom(d.ativo_id, dataComIso)
           : Number(d.qtd_data_com || 0);
         const unitRate = Number(d.valor_por_cota || 0);
+        const normOrigin = normalizeDividendOrigin(d.origem);
+        const originBadge = normOrigin === 'auto'
+          ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/15 text-blue-400">AUTO</span>'
+          : normOrigin === 'excel'
+          ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-500/15 text-purple-400">EXCEL</span>'
+          : '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-500">MANUAL</span>';
 
         return `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
             <td class="py-3 px-5 text-xs font-medium">${formatISOToBR(d.data_pagamento)}</td>
             <td class="py-3 px-4 text-xs">
               ${dataComIso
-                ? `<span class="font-semibold text-slate-700 dark:text-slate-200">${formatISOToBR(dataComIso)}</span>
-                   ${d.origem === 'auto' ? '<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/15 text-blue-400">AUTO</span>' : ''}`
+                ? `<span class="font-semibold text-slate-700 dark:text-slate-200">${formatISOToBR(dataComIso)}</span>`
                 : '<span class="text-slate-400">—</span>'}
             </td>
-            <td class="py-3 px-4 font-bold">${asset?.ticker || '—'} <span class="text-[10px] font-semibold text-slate-400">(${moeda})</span></td>
-            <td class="py-3 px-4 text-xs text-slate-500 dark:text-slate-400">${asset?.classe || '—'}</td>
-            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-500">${d.tipo}</span></td>
+            <td class="py-3 px-4">
+              <div class="font-bold">${asset?.ticker || '—'} <span class="text-[10px] font-semibold text-slate-400">(${moeda})</span></div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">${asset?.classe || '—'}${d.observacao ? ` • ${d.observacao}` : ''}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-500">${d.tipo}</span>
+                ${originBadge}
+              </div>
+            </td>
             <td class="py-3 px-4 text-right text-xs">
               ${liveQtyDataCom > 0
                 ? `<div class="font-bold text-slate-700 dark:text-slate-200">${fmtNum(liveQtyDataCom, 0)} un.</div>
                    ${unitRate > 0 ? `<div class="text-[10px] text-slate-400">${fmtOrigCurrency(unitRate, moeda, 4)}/cota</div>` : ''}`
+                : '<span class="text-slate-400">—</span>'}
+            </td>
+            <td class="py-3 px-4 text-right text-xs">
+              ${irOrig > 0
+                ? `<div class="font-semibold text-rose-500">-${fmtOrigCurrency(irOrig, moeda)}</div>
+                   ${isForeign ? `<div class="text-[10px] text-slate-400">-${fmtBRL(irOrig * fx)}</div>` : ''}`
                 : '<span class="text-slate-400">—</span>'}
             </td>
             <td class="py-3 px-4 text-right font-bold text-emerald-600 dark:text-emerald-400">
@@ -6917,9 +7220,13 @@
         const ast = lookupAsset[d.ativo_id];
         return {
           Data: formatISOToBR(d.data_pagamento || d.data || ''),
+          Data_Com: d.data_com ? formatISOToBR(d.data_com) : '',
           Ticker: ast?.ticker || '',
           Tipo: d.tipo,
-          Valor_Liquido: Number(d.valor_liquido || 0)
+          IR_Retido: Number(d.ir_retido || 0),
+          Valor_Liquido: Number(d.valor_liquido || 0),
+          Origem: d.origem === 'auto' ? 'automatica' : 'manual',
+          Observacao: d.observacao || ''
         };
       });
 
@@ -7261,7 +7568,7 @@
           }
         }
 
-        // 3. Importar / Atualizar Proventos
+        // 3. Importar / Atualizar Proventos (com prevenção de duplicidade e persistência completa)
         for (const row of rawProvs) {
           const ticker = String(row.Ticker || row.ticker || row.Ativo || row.ativo || '').trim().toUpperCase();
           const isoDate = parseExcelDateCell(row.Data || row.data || row.Data_Pagamento || row.data_pagamento);
@@ -7270,35 +7577,45 @@
           const asset = tickerToAsset[ticker];
           if (!asset) continue;
 
+          const dataComIso = parseExcelDateCell(row.Data_Com || row.data_com || row.DataCom || '');
           const tipo = normalizeExcelDivType(row.Tipo || row.tipo);
+          const irRetido = parseExcelNumberCell(row.IR_Retido ?? row.ir_retido ?? row.IR, 0);
           const valorLiquido = parseExcelNumberCell(row.Valor_Liquido ?? row.Valor ?? row.valor_liquido ?? row.valor, 0);
+          const origemNorm = normalizeDividendOrigin(row.Origem || row.origem || 'manual');
+          const observacao = String(row.Observacao || row.observacao || '').trim();
           if (valorLiquido <= 0) continue;
 
-          const existingDivIdx = state.dividends.findIndex(d =>
-            String(d.ativo_id) === String(asset.id) &&
-            normalizeDateToISO(d.data_pagamento) === isoDate &&
-            d.tipo === tipo
-          );
+          const qtdDataCom = dataComIso ? getEligibleQuantityOnDateCom(asset.id, dataComIso) : 0;
+          const valorPorCota = qtdDataCom > 0 ? Number((valorLiquido / qtdDataCom).toFixed(6)) : 0;
 
-          if (existingDivIdx !== -1) {
-            const existingDiv = state.dividends[existingDivIdx];
+          const dupDiv = findDuplicateDividend(asset.id, isoDate, dataComIso, tipo);
+          if (dupDiv) {
+            const existingDivIdx = state.dividends.findIndex(d => String(d.id) === String(dupDiv.id));
             const updatedDiv = {
-              ...existingDiv,
+              ...dupDiv,
               data: isoDate,
               data_pagamento: isoDate,
+              data_com: dataComIso || dupDiv.data_com || '',
+              qtd_data_com: qtdDataCom || dupDiv.qtd_data_com || 0,
+              valor_por_cota: valorPorCota || dupDiv.valor_por_cota || 0,
               tipo,
-              valor_liquido: valorLiquido
+              ir_retido: irRetido,
+              valor_liquido: valorLiquido,
+              origem: origemNorm,
+              observacao: observacao || dupDiv.observacao || ''
             };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                await supabaseClient.from('proventos').update({
-                  data_pagamento: updatedDiv.data_pagamento,
-                  tipo: updatedDiv.tipo,
-                  valor_liquido: updatedDiv.valor_liquido
-                }).eq('id', existingDiv.id);
-              } catch (_e) {}
-            }
-            state.dividends[existingDivIdx] = updatedDiv;
+            saveDivMetaLocal(asset.id, isoDate, tipo, {
+              data_com: updatedDiv.data_com,
+              valor_por_cota: updatedDiv.valor_por_cota,
+              qtd_data_com: updatedDiv.qtd_data_com,
+              ir_retido: updatedDiv.ir_retido,
+              origem: updatedDiv.origem,
+              observacao: updatedDiv.observacao
+            });
+            try {
+              await persistProventoUpdateSupabase(dupDiv.id, updatedDiv);
+            } catch (_e) {}
+            if (existingDivIdx !== -1) state.dividends[existingDivIdx] = updatedDiv;
             provsUpdated++;
           } else {
             const newDiv = {
@@ -7306,21 +7623,27 @@
               ativo_id: asset.id,
               data: isoDate,
               data_pagamento: isoDate,
+              data_com: dataComIso,
+              qtd_data_com: qtdDataCom,
+              valor_por_cota: valorPorCota,
               tipo,
-              valor_liquido: valorLiquido
+              ir_retido: irRetido,
+              valor_liquido: valorLiquido,
+              origem: origemNorm,
+              observacao
             };
-            if (supabaseClient && currentUser && !isDemoMode) {
-              try {
-                const { data } = await supabaseClient.from('proventos').insert([{
-                  user_id: currentUser.id,
-                  ativo_id: newDiv.ativo_id,
-                  data_pagamento: newDiv.data_pagamento,
-                  tipo: newDiv.tipo,
-                  valor_liquido: newDiv.valor_liquido
-                }]).select().single();
-                if (data) newDiv.id = data.id;
-              } catch (_e) {}
-            }
+            saveDivMetaLocal(asset.id, isoDate, tipo, {
+              data_com: newDiv.data_com,
+              valor_por_cota: newDiv.valor_por_cota,
+              qtd_data_com: newDiv.qtd_data_com,
+              ir_retido: newDiv.ir_retido,
+              origem: newDiv.origem,
+              observacao: newDiv.observacao
+            });
+            try {
+              const inserted = await persistProventoInsertSupabase(newDiv);
+              if (inserted && inserted.id) newDiv.id = inserted.id;
+            } catch (_e) {}
             state.dividends.push(newDiv);
             provsAdded++;
           }
