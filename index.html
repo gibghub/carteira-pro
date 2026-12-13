@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v19 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v20 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -2917,6 +2917,7 @@
         ensureBcbDailyCdiSeries().then(updated => {
           if (updated) renderAll();
         });
+        fetchAllDividendsAuto(true);
       } catch (err) {
         console.error('Erro ao carregar dados do Supabase:', err);
         showToast('Erro ao ler tabelas no Supabase: ' + (err.message || ''), true);
@@ -3401,7 +3402,8 @@
 
       if (currency === 'BRL') {
         try {
-          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}`;
+          const brapiTicker = cleanTicker.replace(/\.SA$/i, '');
+          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(brapiTicker)}`;
           const res = await fetchWithTimeout(brapiUrl, 6000);
           if (res.ok) {
             const data = await res.json();
@@ -3503,6 +3505,7 @@
       );
 
       if (icon) icon.classList.remove('animate-spin');
+      await fetchAllDividendsAuto(true);
       renderAll();
 
       if (updatedCount > 0 && failedTickers.length === 0) {
@@ -4263,6 +4266,36 @@
     // =========================================================================
     // 8. RENDERIZAÇÃO DA ABA 2: REBALANCEAMENTO
     // =========================================================================
+    async function normalizeRebalanceWeights() {
+      const sumWeights = state.assets.reduce((s, a) => s + Number(a.peso_alvo || 0), 0);
+      if (sumWeights <= 0) {
+        showToast('Defina pelo menos um peso alvo maior que 0% antes de normalizar.', true);
+        return;
+      }
+      let acc = 0;
+      const nonZero = state.assets.filter(a => Number(a.peso_alvo || 0) > 0);
+      nonZero.forEach((a, idx) => {
+        if (idx === nonZero.length - 1) {
+          a.peso_alvo = Number(Math.max(0, 100 - acc).toFixed(2));
+        } else {
+          const scaled = Number(((Number(a.peso_alvo || 0) / sumWeights) * 100).toFixed(2));
+          a.peso_alvo = scaled;
+          acc += scaled;
+        }
+      });
+      if (supabaseClient && currentUser && !isDemoMode) {
+        try {
+          await Promise.all(nonZero.map(a =>
+            supabaseClient.from('ativos').update({ peso_alvo: a.peso_alvo }).eq('id', a.id)
+          ));
+        } catch (_e) {}
+      }
+      const stratEl = document.getElementById('reb-strategy');
+      if (stratEl) stratEl.value = 'custom';
+      renderRebalance();
+      showToast('Pesos alvo normalizados proporcionalmente para 100,0%!');
+    }
+
     function applyRebalanceStrategy() {
       const strategy = document.getElementById('reb-strategy')?.value || 'custom';
       const activeAssets = state.assets.filter(a => Number(a.cotacao_atual || 0) > 0);
@@ -4312,9 +4345,13 @@
         badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${isBalanced ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`;
       }
       if (msg) {
-        msg.textContent = isBalanced
-          ? 'Pesos calibrados em 100,0%.'
-          : `Ajuste os pesos alvo para somarem 100% (atual: ${sumWeights.toFixed(1).replace('.', ',')}%).`;
+        if (isBalanced) {
+          msg.innerHTML = 'Pesos calibrados em 100,0%.';
+        } else {
+          const diffPct = (sumWeights - 100);
+          const sign = diffPct > 0 ? '+' : '';
+          msg.innerHTML = `Soma atual: <strong>${sumWeights.toFixed(1).replace('.', ',')}%</strong> (${sign}${diffPct.toFixed(1).replace('.', ',')}% vs 100%). <button type="button" onclick="normalizeRebalanceWeights()" class="ml-1 underline font-bold text-emerald-600 dark:text-emerald-400 hover:opacity-80 cursor-pointer">Ajustar proporcionalmente p/ 100%</button>`;
+        }
       }
 
       const futurePatrimony = totalPatrimony + contribution;
@@ -5978,12 +6015,13 @@
       }
 
       const cur = inferCurrencyFromTicker(cleanTicker, asset?.moeda);
+      const brapiTicker = cleanTicker.replace(/\.SA$/i, '');
       const events = [];
 
       // 1) Provedor Brapi (B3: Ações, FIIs, ETFs, BDRs com Data Com e Data Pagamento oficiais)
       if (cur === 'BRL') {
         try {
-          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(cleanTicker)}?dividends=true`;
+          const brapiUrl = `https://brapi.dev/api/quote/${encodeURIComponent(brapiTicker)}?dividends=true`;
           const res = await fetchWithTimeout(brapiUrl, 6500);
           if (res.ok) {
             const json = await res.json();
@@ -6283,74 +6321,92 @@
       return { recalculated, invalidated };
     }
 
-    async function fetchAllDividendsAuto() {
+    let autoDividendsSyncInFlight = null;
+
+    async function fetchAllDividendsAuto(silent = false) {
+      if (autoDividendsSyncInFlight) return autoDividendsSyncInFlight;
+
       const eligibleAssets = state.assets.filter(a => a.classe !== 'Tesouro Direto' && a.classe !== 'Renda Fixa');
       if (eligibleAssets.length === 0) {
-        showToast('Nenhum ativo de renda variável (Ações, FIIs ou ETFs) na carteira para buscar proventos.');
-        return;
+        if (!silent) {
+          showToast('Nenhum ativo de renda variável (Ações, FIIs ou ETFs) na carteira para buscar proventos.');
+        }
+        return { addedCount: 0, updatedCount: 0 };
       }
 
-      const icon = document.getElementById('sync-dividends-icon');
-      if (icon) icon.classList.add('animate-spin');
+      autoDividendsSyncInFlight = (async () => {
+        const icon = document.getElementById('sync-dividends-icon');
+        if (icon) icon.classList.add('animate-spin');
 
-      const revalSummary = await revalidateDividendsEligibilityOnDataCom(true);
+        try {
+          const revalSummary = await revalidateDividendsEligibilityOnDataCom(true);
 
-      let addedCount = 0;
-      let updatedCount = revalSummary.recalculated;
-      let skippedIneligible = 0;
-      let skippedManualCount = 0;
+          let addedCount = 0;
+          let updatedCount = revalSummary.recalculated;
+          let skippedIneligible = 0;
+          let skippedManualCount = 0;
 
-      await Promise.all(
-        eligibleAssets.map(async asset => {
-          const events = await fetchDividendEventsForAsset(asset);
-          for (const ev of events) {
-            const qtyOnDataCom = getEligibleQuantityOnDateCom(asset.id, ev.data_com);
-            if (qtyOnDataCom <= 0.000001) {
-              skippedIneligible++;
-              continue;
+          await Promise.all(
+            eligibleAssets.map(async asset => {
+              const events = await fetchDividendEventsForAsset(asset);
+              for (const ev of events) {
+                const qtyOnDataCom = getEligibleQuantityOnDateCom(asset.id, ev.data_com);
+                if (qtyOnDataCom <= 0.000001) {
+                  skippedIneligible++;
+                  continue;
+                }
+
+                const totalNetOrig = Number((qtyOnDataCom * ev.valor_por_cota).toFixed(2));
+                const totalIrOrig = Number((qtyOnDataCom * Number(ev.ir_por_cota || 0)).toFixed(2));
+                if (totalNetOrig <= 0) continue;
+
+                const status = await upsertDividendRecord({
+                  ativo_id: asset.id,
+                  data: ev.data_pagamento,
+                  data_pagamento: ev.data_pagamento,
+                  data_com: ev.data_com,
+                  tipo: ev.tipo,
+                  valor_por_cota: ev.valor_por_cota,
+                  qtd_data_com: qtyOnDataCom,
+                  ir_retido: totalIrOrig,
+                  origem: 'auto',
+                  observacao: ev.observacao || 'Importado automaticamente',
+                  valor_liquido: totalNetOrig
+                });
+
+                if (status === 'added') addedCount++;
+                else if (status === 'updated') updatedCount++;
+                else if (status === 'skipped_manual') skippedManualCount++;
+              }
+            })
+          );
+
+          renderAll();
+
+          if (!silent) {
+            if (addedCount > 0 || updatedCount > 0 || revalSummary.invalidated > 0) {
+              showToast(
+                `Proventos B3 & Exterior sincronizados: ${addedCount} novo(s), ${updatedCount} atualizado(s)` +
+                (revalSummary.invalidated > 0 ? `, ${revalSummary.invalidated} inelegível(is) removido(s)` : '') +
+                (skippedManualCount > 0 ? ` (${skippedManualCount} manual(is) preservado(s)).` : '!')
+              );
+            } else {
+              showToast(
+                skippedIneligible > 0
+                  ? `Busca concluída (B3 & Exterior): ${skippedIneligible} evento(s) ignorado(s) por ausência de custódia na Data Com.`
+                  : 'Proventos nacionais e internacionais já estão atualizados!'
+              );
             }
-
-            const totalNetOrig = Number((qtyOnDataCom * ev.valor_por_cota).toFixed(2));
-            const totalIrOrig = Number((qtyOnDataCom * Number(ev.ir_por_cota || 0)).toFixed(2));
-            if (totalNetOrig <= 0) continue;
-
-            const status = await upsertDividendRecord({
-              ativo_id: asset.id,
-              data: ev.data_pagamento,
-              data_pagamento: ev.data_pagamento,
-              data_com: ev.data_com,
-              tipo: ev.tipo,
-              valor_por_cota: ev.valor_por_cota,
-              qtd_data_com: qtyOnDataCom,
-              ir_retido: totalIrOrig,
-              origem: 'auto',
-              observacao: ev.observacao || 'Importado automaticamente',
-              valor_liquido: totalNetOrig
-            });
-
-            if (status === 'added') addedCount++;
-            else if (status === 'updated') updatedCount++;
-            else if (status === 'skipped_manual') skippedManualCount++;
           }
-        })
-      );
 
-      if (icon) icon.classList.remove('animate-spin');
-      renderAll();
+          return { addedCount, updatedCount, invalidatedCount: revalSummary.invalidated };
+        } finally {
+          if (icon) icon.classList.remove('animate-spin');
+          autoDividendsSyncInFlight = null;
+        }
+      })();
 
-      if (addedCount > 0 || updatedCount > 0 || revalSummary.invalidated > 0) {
-        showToast(
-          `Proventos B3 & Exterior sincronizados: ${addedCount} novo(s), ${updatedCount} atualizado(s)` +
-          (revalSummary.invalidated > 0 ? `, ${revalSummary.invalidated} inelegível(is) removido(s)` : '') +
-          (skippedManualCount > 0 ? ` (${skippedManualCount} manual(is) preservado(s)).` : '!')
-        );
-      } else {
-        showToast(
-          skippedIneligible > 0
-            ? `Busca concluída (B3 & Exterior): ${skippedIneligible} evento(s) ignorado(s) por ausência de custódia na Data Com.`
-            : 'Proventos nacionais e internacionais já estão atualizados!'
-        );
-      }
+      return autoDividendsSyncInFlight;
     }
 
     async function handleAddDividend(event) {
@@ -7200,7 +7256,14 @@
         Moeda: inferCurrencyFromTicker(a.ticker, a.moeda),
         CNPJ: a.cnpj || '',
         Cotacao_Atual: Number(a.cotacao_atual || 0),
-        Peso_Alvo_Pct: Number(a.peso_alvo || 0)
+        Peso_Alvo_Pct: Number(a.peso_alvo || 0),
+        Emissor: a.classe === 'Renda Fixa' ? (a.emissor || '') : '',
+        Indexador: a.classe === 'Renda Fixa' ? (a.indexador || 'CDI') : '',
+        Forma_Rentabilidade: a.classe === 'Renda Fixa' ? (a.forma_rentabilidade || 'Pós-fixado') : '',
+        Taxa_Pct: a.classe === 'Renda Fixa' ? Number(a.taxa_cdi || 0) : '',
+        Liquidez_Diaria: a.classe === 'Renda Fixa' ? (a.liquidez_diaria ? 'Sim' : 'Nao') : '',
+        Data_Validade: (a.classe === 'Renda Fixa' && a.data_validade) ? formatISOToBR(a.data_validade) : '',
+        Regime_IR: a.classe === 'Renda Fixa' ? (a.regime_ir || inferDefaultRfRegimeIr(a.ticker)) : ''
       }));
 
       const operacoesRows = txSource.map(t => {
@@ -7246,9 +7309,9 @@
       const wsProvs = XLSX.utils.json_to_sheet(proventosRows);
       const wsInst = XLSX.utils.json_to_sheet(instrucoesRows);
 
-      wsAtivos['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 22 }, { wch: 15 }, { wch: 15 }];
+      wsAtivos['!cols'] = [{ wch: 22 }, { wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 22 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 12 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 15 }, { wch: 14 }];
       wsOps['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 12 }];
-      wsProvs['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 15 }, { wch: 16 }];
+      wsProvs['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 15 }, { wch: 14 }, { wch: 44 }];
       wsInst['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 68 }];
 
       XLSX.utils.book_append_sheet(wb, wsAtivos, 'Ativos');
@@ -7373,8 +7436,28 @@
           const cnpj = String(row.CNPJ || row.cnpj || '').trim();
           const cotacao = parseExcelNumberCell(row.Cotacao_Atual ?? row.Cotacao ?? row.cotacao_atual ?? row.cotacao, 0);
           const peso = parseExcelNumberCell(row.Peso_Alvo_Pct ?? row.Peso_Alvo ?? row.peso_alvo, 0);
+          const emissor = String(row.Emissor || row.emissor || '').trim();
+          const indexador = String(row.Indexador || row.indexador || 'CDI').trim() || 'CDI';
+          const formaRent = String(row.Forma_Rentabilidade || row.forma_rentabilidade || 'Pós-fixado').trim() || 'Pós-fixado';
+          const taxaPct = parseExcelNumberCell(row.Taxa_Pct ?? row.Taxa_CDI ?? row.taxa_cdi, 0);
+          const liqRaw = String(row.Liquidez_Diaria || row.liquidez_diaria || '').trim().toLowerCase();
+          const liquidezDiaria = liqRaw === 'sim' || liqRaw === 'true' || liqRaw === '1';
+          const dataValidade = parseExcelDateCell(row.Data_Validade || row.data_validade || '');
+          const regimeIrRaw = String(row.Regime_IR || row.regime_ir || '').trim().toLowerCase();
+          const regimeIr = regimeIrRaw === 'regressivo' ? 'regressivo' : (regimeIrRaw === 'isento' ? 'isento' : inferDefaultRfRegimeIr(ticker));
 
           saveAssetCurrencyLocal(ticker, moeda);
+          if (classe === 'Renda Fixa') {
+            saveRfMetaLocal(ticker, {
+              emissor,
+              indexador,
+              forma_rentabilidade: formaRent,
+              taxa_cdi: taxaPct,
+              liquidez_diaria: liquidezDiaria,
+              data_validade: dataValidade,
+              regime_ir: regimeIr
+            });
+          }
 
           const existing = tickerToAsset[ticker];
           if (existing) {
@@ -7384,6 +7467,15 @@
             existing.cnpj = cnpj;
             existing.cotacao_atual = cotacao;
             existing.peso_alvo = peso;
+            if (classe === 'Renda Fixa') {
+              if (emissor) existing.emissor = emissor;
+              if (indexador) existing.indexador = indexador;
+              if (formaRent) existing.forma_rentabilidade = formaRent;
+              if (taxaPct > 0) existing.taxa_cdi = taxaPct;
+              existing.liquidez_diaria = liquidezDiaria;
+              if (dataValidade) existing.data_validade = dataValidade;
+              existing.regime_ir = regimeIr;
+            }
 
             if (supabaseClient && currentUser && !isDemoMode) {
               try {
@@ -7400,7 +7492,14 @@
               moeda,
               cnpj,
               cotacao_atual: cotacao,
-              peso_alvo: peso
+              peso_alvo: peso,
+              emissor,
+              indexador,
+              forma_rentabilidade: formaRent,
+              taxa_cdi: taxaPct,
+              liquidez_diaria: liquidezDiaria,
+              data_validade: dataValidade,
+              regime_ir: regimeIr
             });
 
             if (supabaseClient && currentUser && !isDemoMode) {
@@ -7478,7 +7577,9 @@
           const existingTxIdx = state.transactions.findIndex(t =>
             String(t.ativo_id) === String(asset.id) &&
             normalizeDateToISO(t.data_operacao) === isoDate &&
-            t.tipo === tipo
+            t.tipo === tipo &&
+            Math.abs(Number(t.quantidade || 0) - qty) < 0.0001 &&
+            Math.abs(Number(t.valor_unitario ?? t.preco ?? 0) - unit) < 0.0001
           );
 
           if (existingTxIdx !== -1) {
@@ -7651,6 +7752,7 @@
 
         await revalidateDividendsEligibilityOnDataCom(true);
         renderAll();
+        fetchAllDividendsAuto(true);
 
         const summaryEl = document.getElementById('excel-import-summary');
         if (summaryEl) {
