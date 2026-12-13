@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v22 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v23 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -1068,13 +1068,18 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-850 text-white border border-slate-800 shadow-lg space-y-4">
-              <div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Aporte Mensal Inteligente</span>
-                <h3 class="mt-2 text-lg sm:text-xl font-bold">Simulador de Rebalanceamento</h3>
-                <p class="text-xs sm:text-sm text-slate-300 mt-1">Direciona o novo aporte para os ativos mais abaixo do peso alvo, sem sugerir vendas.</p>
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold">Rebalanceamento Inteligente • Preço Teto & Score</span>
+                  <h3 class="mt-2 text-lg sm:text-xl font-bold">Simulador de Rebalanceamento & Ranqueamento</h3>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-1">Combina déficit vs. peso alvo, margem até o Preço Teto (Bazin / DY / P/VP) e score fundamentalista para ranquear compras sem sugerir vendas.</p>
+                </div>
+                <button type="button" onclick="resetFundamentalOverrides()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer shrink-0" title="Restaurar indicadores fundamentalistas padrão/estimados">
+                  Restaurar Fundamentos
+                </button>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label for="reb-contribution" class="block text-xs font-medium text-slate-300 mb-1.5">Valor do Aporte (R$)</label>
                   <input type="number" id="reb-contribution" value="3000" min="0" step="100" oninput="renderRebalance()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-white font-bold text-sm outline-none tabular-nums" />
@@ -1087,6 +1092,42 @@
                     <option value="equal">Peso Igualitário (Equal-Weight)</option>
                   </select>
                 </div>
+
+                <div>
+                  <label for="reb-ranking-mode" class="block text-xs font-medium text-slate-300 mb-1.5">Critério de Ranqueamento</label>
+                  <select id="reb-ranking-mode" onchange="renderRebalance()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 text-white font-semibold text-sm outline-none">
+                    <option value="smart_score">Score Inteligente (Déficit + Preço Teto + Fund.)</option>
+                    <option value="ceiling_margin">Maior Margem até Preço Teto (%)</option>
+                    <option value="deficit">Maior Déficit de Alocação (R$)</option>
+                    <option value="quality">Maior Score Fundamentalista</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs tabular-nums">
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                  <div>
+                    <label for="reb-bazin-yield" class="text-[11px] text-slate-400 block">DY Alvo Preço Teto (% a.a.)</label>
+                    <span class="text-[10px] text-slate-500">Bazin = Div. 12m / DY Alvo</span>
+                  </div>
+                  <input type="number" id="reb-bazin-yield" value="6.0" min="1" max="25" step="0.5" oninput="renderRebalance()" class="w-20 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-right font-bold text-emerald-400 outline-none focus:border-emerald-500" />
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] text-slate-400 block">Abaixo do Preço Teto</span>
+                    <span class="text-[10px] text-slate-500">Oportunidade de compra</span>
+                  </div>
+                  <strong id="reb-below-ceiling-count" class="text-sm font-extrabold text-emerald-400">0 / 0</strong>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] text-slate-400 block">Top Escolha do Ranking</span>
+                    <span id="reb-top-pick-reason" class="text-[10px] text-slate-400 truncate max-w-[130px] block">—</span>
+                  </div>
+                  <strong id="reb-top-pick-ticker" class="text-sm font-extrabold text-amber-300">—</strong>
+                </div>
               </div>
             </div>
 
@@ -1097,6 +1138,11 @@
                   <span id="reb-weight-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-500">100,0%</span>
                 </div>
                 <p id="reb-weight-msg" class="mt-2.5 text-xs text-slate-600 dark:text-slate-300">Pesos calibrados em 100%.</p>
+
+                <label for="reb-respect-ceiling" class="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                  <input type="checkbox" id="reb-respect-ceiling" checked onchange="renderRebalance()" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+                  <span>Priorizar ativos abaixo do Preço Teto</span>
+                </label>
               </div>
 
               <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
@@ -1113,21 +1159,32 @@
           </div>
 
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
-              <h3 class="font-bold text-base">Sugestão de Compra por Ativo</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Ajuste o Peso Alvo (%) diretamente na tabela para simular novos cenários</p>
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-base">Ranqueamento Inteligente, Preço Teto & Sugestão de Compra</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Edite DY 12m, P/L ou P/VP diretamente na tabela para recalcular o Preço Teto, Score e sugestão de aporte na hora</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="setRebalanceFilter('Todos')" data-reb-filter="Todos" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm cursor-pointer">Todos</button>
+                <button type="button" onclick="setRebalanceFilter('Ações')" data-reb-filter="Ações" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Ações</button>
+                <button type="button" onclick="setRebalanceFilter('FIIs')" data-reb-filter="FIIs" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">FIIs</button>
+                <button type="button" onclick="setRebalanceFilter('ETF')" data-reb-filter="ETF" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">ETFs</button>
+                <button type="button" onclick="setRebalanceFilter('Tesouro Direto')" data-reb-filter="Tesouro Direto" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Tesouro</button>
+                <button type="button" onclick="setRebalanceFilter('Renda Fixa')" data-reb-filter="Renda Fixa" class="reb-filter-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Renda Fixa</button>
+              </div>
             </div>
             <div class="overflow-x-auto tabular-nums">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-950/50">
-                    <th class="py-3 px-5 font-semibold">Ativo</th>
-                    <th class="py-3 px-4 font-semibold text-right">Saldo Atual</th>
-                    <th class="py-3 px-4 font-semibold text-right">Peso Atual</th>
-                    <th class="py-3 px-4 font-semibold text-center">Peso Alvo (%)</th>
-                    <th class="py-3 px-4 font-semibold text-right">Desvio (R$)</th>
-                    <th class="py-3 px-4 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Comprar (R$)</th>
-                    <th class="py-3 px-5 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Cotas / Unid.</th>
+                    <th class="py-3 px-4 font-semibold"># Rank / Ativo</th>
+                    <th class="py-3 px-3 font-semibold text-center" title="Dividend Yield 12 meses (%)">DY 12m %</th>
+                    <th class="py-3 px-3 font-semibold text-center" title="Preço / Lucro (Ações) ou P/VP (FIIs)">P/L / P/VP</th>
+                    <th class="py-3 px-3 font-semibold text-right">Preço Teto</th>
+                    <th class="py-3 px-3 font-semibold text-center">Score</th>
+                    <th class="py-3 px-3 font-semibold text-right">Peso Atual / Alvo</th>
+                    <th class="py-3 px-3 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Comprar (R$)</th>
+                    <th class="py-3 px-4 font-semibold text-right bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">Cotas / Unid.</th>
                   </tr>
                 </thead>
                 <tbody id="rebalance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
@@ -1136,7 +1193,7 @@
           </div>
         </section>
 
-        <!-- TAB 3: LANÇAMENTOS & PREÇO MÉDIO -->
+<!-- TAB 3: LANÇAMENTOS & PREÇO MÉDIO -->
         <section id="view-transactions" class="tab-panel space-y-6">
 
           <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -4302,8 +4359,187 @@
     }
 
     // =========================================================================
-    // 8. RENDERIZAÇÃO DA ABA 2: REBALANCEAMENTO
+    // 8. REBALANCEAMENTO INTELIGENTE: FUNDAMENTOS, PREÇO TETO & RANQUEAMENTO
     // =========================================================================
+    const FUND_OVERRIDES_STORAGE = 'carteirapro_fund_overrides_v23';
+    let rebalanceClassFilter = 'Todos';
+
+    const DEFAULT_FUNDAMENTALS = {
+      BBAS3: { dy12m: 9.2, pl: 5.1, pvp: 0.78, roe: 19.5 },
+      WEGE3: { dy12m: 1.7, pl: 33.0, pvp: 10.2, roe: 31.0 },
+      GGRC11: { dy12m: 10.8, pl: 0.0, pvp: 0.94, roe: 0.0 },
+      MXRF11: { dy12m: 11.4, pl: 0.0, pvp: 1.01, roe: 0.0 },
+      TFLO: { dy12m: 5.1, pl: 0.0, pvp: 1.00, roe: 0.0 },
+      IVVB11: { dy12m: 1.4, pl: 24.5, pvp: 4.50, roe: 0.0 }
+    };
+
+    function loadFundamentalOverrides() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(FUND_OVERRIDES_STORAGE) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function saveFundamentalOverrides(map) {
+      try {
+        localStorage.setItem(FUND_OVERRIDES_STORAGE, JSON.stringify(map || {}));
+      } catch (_e) {}
+    }
+
+    function updateAssetFundamental(ticker, field, rawVal) {
+      const sym = String(ticker || '').trim().toUpperCase();
+      if (!sym) return;
+      const val = parseFloat(String(rawVal || '').replace(',', '.'));
+      if (!Number.isFinite(val) || val < 0) return;
+
+      const map = loadFundamentalOverrides();
+      const base = getAssetFundamentals(sym, 'Ações', 0, 0);
+      map[sym] = {
+        dy12m: field === 'dy12m' ? val : base.dy12m,
+        pl: field === 'pl' ? val : base.pl,
+        pvp: field === 'pvp' ? val : base.pvp,
+        roe: base.roe
+      };
+      saveFundamentalOverrides(map);
+      renderRebalance();
+      showToast(`Indicador de ${sym} atualizado.`);
+    }
+
+    function resetFundamentalOverrides() {
+      try {
+        localStorage.removeItem(FUND_OVERRIDES_STORAGE);
+      } catch (_e) {}
+      renderRebalance();
+      showToast('Indicadores fundamentalistas restaurados para o padrão.');
+    }
+
+    function setRebalanceFilter(classe) {
+      rebalanceClassFilter = classe || 'Todos';
+      document.querySelectorAll('.reb-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-reb-filter') === rebalanceClassFilter;
+        if (active) {
+          btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+      renderRebalance();
+    }
+
+    function getAssetFundamentals(ticker, classe, priceOrig, annualDivOrig) {
+      const sym = String(ticker || '').trim().toUpperCase();
+      const overrides = loadFundamentalOverrides();
+      const def = DEFAULT_FUNDAMENTALS[sym] || {
+        dy12m: classe === 'FIIs' ? 9.8 : classe === 'Ações' ? 4.8 : classe === 'ETF' ? 3.2 : 0,
+        pl: classe === 'Ações' ? 12.0 : 0,
+        pvp: classe === 'FIIs' ? 0.98 : classe === 'Ações' ? 1.80 : 1.0,
+        roe: classe === 'Ações' ? 15.0 : 0
+      };
+
+      const computedDyFromDivs = (priceOrig > 0 && annualDivOrig > 0)
+        ? Number(((annualDivOrig / priceOrig) * 100).toFixed(2))
+        : null;
+
+      const ov = overrides[sym] || {};
+      return {
+        dy12m: ov.dy12m !== undefined ? Number(ov.dy12m) : (computedDyFromDivs ?? def.dy12m),
+        pl: ov.pl !== undefined ? Number(ov.pl) : def.pl,
+        pvp: ov.pvp !== undefined ? Number(ov.pvp) : def.pvp,
+        roe: ov.roe !== undefined ? Number(ov.roe) : def.roe
+      };
+    }
+
+    function computeCeilingPriceOrig(pos, fund, bazinYieldPct) {
+      const priceOrig = Number(pos.cotacao_atual || 0);
+      if (priceOrig <= 0) return { ceilingOrig: 0, method: '—', below: true, marginPct: 0 };
+
+      if (pos.classe === 'Tesouro Direto' || pos.classe === 'Renda Fixa') {
+        const refCeiling = Math.max(priceOrig, Number(pos.precoMedioOrig || priceOrig) * 1.08);
+        return {
+          ceilingOrig: Number(refCeiling.toFixed(2)),
+          method: 'Taxa/PU',
+          below: priceOrig <= refCeiling,
+          marginPct: ((refCeiling / priceOrig) - 1) * 100
+        };
+      }
+
+      const targetDy = Math.max(2.0, Number(bazinYieldPct || 6.0));
+      const divPerShareOrig = fund.dy12m > 0 ? (priceOrig * (fund.dy12m / 100)) : 0;
+
+      if (pos.classe === 'FIIs') {
+        const fiiTargetYield = Math.max(targetDy, 8.0);
+        const bazinPrice = divPerShareOrig > 0 ? (divPerShareOrig / (fiiTargetYield / 100)) : 0;
+        const pvpFairPrice = fund.pvp > 0 ? (priceOrig / fund.pvp) * 1.02 : priceOrig;
+        const ceilingOrig = bazinPrice > 0 ? Math.max(bazinPrice, pvpFairPrice * 0.95) : pvpFairPrice;
+        return {
+          ceilingOrig: Number(ceilingOrig.toFixed(2)),
+          method: bazinPrice > 0 ? `DY ${fiiTargetYield.toFixed(1)}% / P/VP` : 'P/VP ≤ 1,02',
+          below: priceOrig <= ceilingOrig,
+          marginPct: ((ceilingOrig / priceOrig) - 1) * 100
+        };
+      }
+
+      // Ações e ETFs: Bazin (DY alvo) ponderado com múltiplos P/L ou P/VP
+      const bazinCeiling = divPerShareOrig > 0 ? (divPerShareOrig / (targetDy / 100)) : 0;
+      const plCeiling = fund.pl > 0 ? priceOrig * (14.0 / fund.pl) : 0;
+      const pvpCeiling = fund.pvp > 0 ? priceOrig * (2.5 / fund.pvp) : 0;
+
+      const candidates = [bazinCeiling, plCeiling, pvpCeiling].filter(v => Number.isFinite(v) && v > 0);
+      const ceilingOrig = candidates.length > 0
+        ? (candidates.reduce((a, b) => a + b, 0) / candidates.length)
+        : priceOrig * 1.05;
+
+      return {
+        ceilingOrig: Number(ceilingOrig.toFixed(2)),
+        method: bazinCeiling > 0 ? `Bazin ${targetDy.toFixed(1)}% + Múltiplos` : 'Múltiplos Fund.',
+        below: priceOrig <= ceilingOrig,
+        marginPct: ((ceilingOrig / priceOrig) - 1) * 100
+      };
+    }
+
+    function computeFundamentalScore(pos, fund, ceilingInfo) {
+      let score = 50;
+
+      if (pos.classe === 'Tesouro Direto' || pos.classe === 'Renda Fixa') {
+        score = 68;
+        if (pos.liquidez_diaria) score += 7;
+        if ((pos.regime_ir || '') === 'isento') score += 6;
+        return Math.max(0, Math.min(100, Math.round(score)));
+      }
+
+      // 1) Dividend Yield 12m (até +20 pts)
+      if (fund.dy12m >= 10) score += 20;
+      else if (fund.dy12m >= 7) score += 15;
+      else if (fund.dy12m >= 4.5) score += 9;
+      else if (fund.dy12m > 0) score += 4;
+
+      // 2) Valuation: P/L (ações) ou P/VP (FIIs/ETFs) (até +18 pts)
+      if (pos.classe === 'FIIs') {
+        if (fund.pvp > 0 && fund.pvp <= 0.92) score += 18;
+        else if (fund.pvp > 0 && fund.pvp <= 1.02) score += 12;
+        else if (fund.pvp > 1.15) score -= 12;
+      } else if (pos.classe === 'Ações') {
+        if (fund.pl > 0 && fund.pl <= 8) score += 18;
+        else if (fund.pl > 0 && fund.pl <= 15) score += 12;
+        else if (fund.pl > 28) score -= 10;
+      } else {
+        if (fund.pvp > 0 && fund.pvp <= 2.0) score += 10;
+      }
+
+      // 3) Margem até o Preço Teto (até +15 pts ou penalidade se muito acima)
+      if (ceilingInfo.marginPct >= 20) score += 15;
+      else if (ceilingInfo.marginPct >= 5) score += 10;
+      else if (ceilingInfo.marginPct >= 0) score += 4;
+      else if (ceilingInfo.marginPct < -15) score -= 14;
+      else score -= 6;
+
+      return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
     async function normalizeRebalanceWeights() {
       const sumWeights = state.assets.reduce((s, a) => s + Number(a.peso_alvo || 0), 0);
       if (sumWeights <= 0) {
@@ -4372,6 +4608,10 @@
       const { positions, totalPatrimony } = computePositions();
       const contributionRaw = parseFloat(document.getElementById('reb-contribution')?.value || 0);
       const contribution = isNaN(contributionRaw) || contributionRaw < 0 ? 0 : contributionRaw;
+      const rankingMode = document.getElementById('reb-ranking-mode')?.value || 'smart_score';
+      const bazinYieldRaw = parseFloat(document.getElementById('reb-bazin-yield')?.value || '6.0');
+      const bazinYieldPct = (!Number.isFinite(bazinYieldRaw) || bazinYieldRaw <= 0) ? 6.0 : bazinYieldRaw;
+      const respectCeiling = Boolean(document.getElementById('reb-respect-ceiling')?.checked ?? true);
 
       const sumWeights = positions.reduce((s, p) => s + Number(p.peso_alvo || 0), 0);
       const isBalanced = Math.abs(sumWeights - 100) < 0.05;
@@ -4392,46 +4632,160 @@
         }
       }
 
-      const futurePatrimony = totalPatrimony + contribution;
-      const calcRows = positions.map(p => {
-        const targetVal = futurePatrimony * (Number(p.peso_alvo || 0) / 100);
-        const diff = targetVal - p.saldoAtual;
-        const deficit = Math.max(0, diff);
-        return { ...p, diff, deficit };
+      const last12Months = new Set(getMonthSequence(12));
+      const div12mByAsset = {};
+      state.dividends.forEach(d => {
+        const ym = normalizeDateToISO(d.data_pagamento).slice(0, 7);
+        if (!last12Months.has(ym)) return;
+        const aid = String(d.ativo_id);
+        div12mByAsset[aid] = (div12mByAsset[aid] || 0) + Number(d.valor_liquido || 0);
       });
 
-      const totalDeficit = calcRows.reduce((s, r) => s + r.deficit, 0);
+      const futurePatrimony = totalPatrimony + contribution;
+      const enrichedRows = positions.map(p => {
+        const priceOrig = Number(p.cotacao_atual || 0);
+        const annualDivOrig = p.quantidade > 0 ? ((div12mByAsset[String(p.id)] || 0) / p.quantidade) : 0;
+        const fund = getAssetFundamentals(p.ticker, p.classe, priceOrig, annualDivOrig);
+        const ceilingInfo = computeCeilingPriceOrig(p, fund, bazinYieldPct);
+        const score = computeFundamentalScore(p, fund, ceilingInfo);
+
+        const targetVal = futurePatrimony * (Number(p.peso_alvo || 0) / 100);
+        const diff = targetVal - p.saldoAtual;
+        const baseDeficit = Math.max(0, diff);
+
+        const ceilingMultiplier = !respectCeiling
+          ? 1.0
+          : ceilingInfo.below
+          ? (1 + Math.min(0.45, Math.max(0, ceilingInfo.marginPct) / 100))
+          : 0.25;
+
+        const scoreMultiplier = 0.55 + (score / 100) * 0.9;
+        const priorityWeight = baseDeficit > 0
+          ? baseDeficit * ceilingMultiplier * scoreMultiplier
+          : (ceilingInfo.below && score >= 75 ? contribution * 0.08 * (score / 100) : 0);
+
+        return {
+          ...p,
+          diff,
+          baseDeficit,
+          fund,
+          ceilingInfo,
+          score,
+          priorityWeight
+        };
+      });
+
+      const rankedAll = [...enrichedRows].sort((a, b) => {
+        if (rankingMode === 'ceiling_margin') return b.ceilingInfo.marginPct - a.ceilingInfo.marginPct;
+        if (rankingMode === 'deficit') return b.baseDeficit - a.baseDeficit;
+        if (rankingMode === 'quality') return b.score - a.score;
+        return b.priorityWeight - a.priorityWeight;
+      });
+
+      rankedAll.forEach((row, index) => {
+        row.rank = index + 1;
+      });
+
+      const belowCount = rankedAll.filter(r => r.ceilingInfo.below).length;
+      const belowEl = document.getElementById('reb-below-ceiling-count');
+      if (belowEl) belowEl.textContent = `${belowCount} / ${rankedAll.length}`;
+
+      const topCandidate = rankedAll.find(r => r.priorityWeight > 0) || rankedAll[0];
+      const topTickerEl = document.getElementById('reb-top-pick-ticker');
+      const topReasonEl = document.getElementById('reb-top-pick-reason');
+      if (topTickerEl) topTickerEl.textContent = topCandidate ? topCandidate.ticker : '—';
+      if (topReasonEl) {
+        topReasonEl.textContent = topCandidate
+          ? `Score ${topCandidate.score}/100 • ${topCandidate.ceilingInfo.below ? 'Abaixo do Teto' : 'Acima do Teto'}`
+          : '—';
+      }
+
+      const visibleRows = rebalanceClassFilter === 'Todos'
+        ? rankedAll
+        : rankedAll.filter(r => r.classe === rebalanceClassFilter);
+
+      const totalPriority = visibleRows.reduce((s, r) => s + r.priorityWeight, 0);
       let totalBuy = 0;
 
       const tbody = document.getElementById('rebalance-table-body');
       if (tbody) {
-        tbody.innerHTML = calcRows.map(r => {
-          const priceOrig = Number(r.cotacao_atual || 0);
-          const priceBRL = priceOrig * r.fxRate;
-          const rawBuyBRL = totalDeficit > 0 ? (r.deficit / totalDeficit) * contribution : 0;
-          const units = priceBRL > 0
-            ? (r.classe === 'Tesouro Direto' ? Math.floor((rawBuyBRL / priceBRL) * 100) / 100 : Math.floor(rawBuyBRL / priceBRL))
-            : 0;
-          const buyValueBRL = units * priceBRL;
-          totalBuy += buyValueBRL;
+        if (visibleRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-slate-500">Nenhum ativo encontrado nesta classe.</td></tr>`;
+        } else {
+          tbody.innerHTML = visibleRows.map(r => {
+            const priceOrig = Number(r.cotacao_atual || 0);
+            const priceBRL = priceOrig * r.fxRate;
+            const rawBuyBRL = totalPriority > 0 ? (r.priorityWeight / totalPriority) * contribution : 0;
+            const units = priceBRL > 0
+              ? (r.classe === 'Tesouro Direto' ? Math.floor((rawBuyBRL / priceBRL) * 100) / 100 : Math.floor(rawBuyBRL / priceBRL))
+              : 0;
+            const buyValueBRL = units * priceBRL;
+            totalBuy += buyValueBRL;
 
-          return `
-            <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-              <td class="py-3 px-5">
-                <div class="font-bold">${r.ticker} <span class="text-[10px] font-semibold text-slate-400">(${r.moeda})</span></div>
-                <div class="text-xs text-slate-500 dark:text-slate-400">${r.classe} • ${fmtOrigCurrency(priceOrig, r.moeda)}</div>
-              </td>
-              <td class="py-3 px-4 text-right font-medium">${fmtBRL(r.saldoAtual)}</td>
-              <td class="py-3 px-4 text-right font-semibold">${r.pesoAtual.toFixed(1).replace('.', ',')}%</td>
-              <td class="py-3 px-4 text-center">
-                <input type="number" step="0.5" min="0" max="100" value="${Number(r.peso_alvo || 0)}" onchange="updateTargetWeight('${r.id}', this.value)" class="w-20 px-2 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" />
-              </td>
-              <td class="py-3 px-4 text-right font-semibold ${r.diff >= 0 ? 'text-emerald-500' : 'text-amber-500'}">${r.diff >= 0 ? '+' : ''}${fmtBRL(r.diff)}</td>
-              <td class="py-3 px-4 text-right font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">${fmtBRL(buyValueBRL)}</td>
-              <td class="py-3 px-5 text-right font-bold bg-emerald-500/5">${units > 0 ? `+ ${fmtNum(units, r.classe === 'Tesouro Direto' ? 2 : 0)}` : '—'}</td>
-            </tr>
-          `;
-        }).join('');
+            const isTop = r.rank <= 3 && r.priorityWeight > 0;
+            const rankBadgeCls = r.rank === 1
+              ? 'bg-amber-400/20 text-amber-500 border border-amber-400/40'
+              : isTop
+              ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-500';
+
+            const ceilingBadgeCls = r.ceilingInfo.below
+              ? 'bg-emerald-500/15 text-emerald-500'
+              : 'bg-rose-500/15 text-rose-500';
+
+            const scoreColorCls = r.score >= 75
+              ? 'text-emerald-500'
+              : r.score >= 55
+              ? 'text-amber-500'
+              : 'text-rose-500';
+
+            const multField = r.classe === 'FIIs' ? 'pvp' : 'pl';
+            const multValue = r.classe === 'FIIs' ? r.fund.pvp : r.fund.pl;
+            const multLabel = r.classe === 'FIIs' ? 'P/VP' : 'P/L';
+
+            return `
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center justify-center h-6 w-6 rounded-lg text-[11px] font-extrabold ${rankBadgeCls}">#${r.rank}</span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-slate-900 dark:text-white">${r.ticker} <span class="text-[10px] font-semibold text-slate-400">(${r.moeda})</span></div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${r.classe} • Atual ${fmtOrigCurrency(priceOrig, r.moeda)}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-center">
+                  <input type="number" step="0.1" min="0" max="60" value="${Number(r.fund.dy12m || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', 'dy12m', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" title="Dividend Yield 12 meses (%)" />
+                </td>
+                <td class="py-3 px-3 text-center">
+                  <div class="text-[10px] text-slate-400 leading-none mb-0.5">${multLabel}</div>
+                  <input type="number" step="0.1" min="0" max="200" value="${Number(multValue || 0).toFixed(1)}" onchange="updateAssetFundamental('${r.ticker}', '${multField}', this.value)" class="w-16 px-1.5 py-1 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-semibold outline-none focus:border-emerald-500" title="${multLabel} do ativo" />
+                </td>
+                <td class="py-3 px-3 text-right">
+                  <div class="font-bold text-slate-900 dark:text-white">${fmtOrigCurrency(r.ceilingInfo.ceilingOrig, r.moeda)}</div>
+                  <div class="inline-flex items-center gap-1 mt-0.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${ceilingBadgeCls}">
+                      ${r.ceilingInfo.below ? 'Abaixo' : 'Acima'} ${fmtPct(r.ceilingInfo.marginPct)}
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-slate-400">${r.ceilingInfo.method}</div>
+                </td>
+                <td class="py-3 px-3 text-center">
+                  <div class="font-extrabold text-sm ${scoreColorCls}">${r.score}</div>
+                  <div class="w-14 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mx-auto mt-1 overflow-hidden">
+                    <div class="h-full rounded-full ${r.score >= 75 ? 'bg-emerald-500' : r.score >= 55 ? 'bg-amber-500' : 'bg-rose-500'}" style="width:${r.score}%"></div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-right">
+                  <div class="text-xs font-bold">${r.pesoAtual.toFixed(1).replace('.', ',')}% → <input type="number" step="0.5" min="0" max="100" value="${Number(r.peso_alvo || 0)}" onchange="updateTargetWeight('${r.id}', this.value)" class="w-16 px-1.5 py-0.5 text-center rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold outline-none focus:border-emerald-500" />%</div>
+                  <div class="text-[11px] font-semibold mt-0.5 ${r.diff >= 0 ? 'text-emerald-500' : 'text-amber-500'}">Déficit: ${r.diff >= 0 ? '+' : ''}${fmtBRL(r.diff)}</div>
+                </td>
+                <td class="py-3 px-3 text-right font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">${fmtBRL(buyValueBRL)}</td>
+                <td class="py-3 px-4 text-right font-bold bg-emerald-500/5">${units > 0 ? `+ ${fmtNum(units, r.classe === 'Tesouro Direto' ? 2 : 0)}` : '—'}</td>
+              </tr>
+            `;
+          }).join('');
+        }
       }
 
       document.getElementById('reb-total-buy').textContent = fmtBRL(totalBuy);
@@ -6054,41 +6408,117 @@
       return [];
     }
 
-    // Fallback para ETFs brasileiros que distribuem rendimentos e não aparecem
-    // no feed de dividendos da Brapi/Yahoo (ex.: SPYI11). O BrFiis consolida
-    // avisos de rendimentos publicados no FNET/CVM e informa Data-Com e pagamento.
+    // Fallback para fundos/ETFs brasileiros que distribuem rendimentos/amortizações
+    // (ex.: FIIs como MXRF11, GGRC11 e ETFs de renda como SPYI11). O BrFiis consolida
+    // avisos publicados no FNET/CVM e informa Data-Com e pagamento.
+    function parseBrFiisMoney(rawStr) {
+      const cleaned = String(rawStr || '')
+        .replace(/R\$\s*/gi, '')
+        .replace(/\s+/g, '')
+        .trim();
+      if (!cleaned) return NaN;
+      if (cleaned.includes(',')) {
+        return Number(cleaned.replace(/\./g, '').replace(',', '.'));
+      }
+      return Number(cleaned);
+    }
+
+    function parseBrFiisRowToEvent(rowText, sym) {
+      const txt = String(rowText || '').replace(/\s+/g, ' ').trim();
+      if (!txt) return null;
+
+      // Padrão principal: DD/MM/AAAA ... Pagamento DD/MM/AAAA ... R$ 0,10 ... Tipo Rendimento|Amortização
+      let m = txt.match(
+        /(\d{2}\/\d{2}\/\d{4}).{0,60}?Pagamento\s+(\d{2}\/\d{2}\/\d{4}).{0,60}?(?:R\$\s*)?([\d.,]+).{0,60}?Tipo\s+(Rendimento|Amortiza(?:ção|cao)|Dividendo|JCP)/i
+      );
+      if (!m) {
+        // Padrão alternativo quando o tipo vem antes ou com rótulo Data Com / Base
+        m = txt.match(
+          /(?:Data\s*Com|Base)?\s*(\d{2}\/\d{2}\/\d{4}).{0,80}?(\d{2}\/\d{2}\/\d{4}).{0,80}?R\$\s*([\d.,]+).{0,60}?(Rendimento|Amortiza(?:ção|cao)|Dividendo|JCP)/i
+        );
+      }
+      if (!m) return null;
+
+      const dataCom = parseBRToISO(m[1]);
+      const dataPag = parseBRToISO(m[2]);
+      const gross = parseBrFiisMoney(m[3]);
+      if (!dataCom || !dataPag || !Number.isFinite(gross) || gross <= 0) return null;
+
+      const rawTipo = String(m[4] || 'Rendimento');
+      const tipo = /amort/i.test(rawTipo)
+        ? 'Amortização'
+        : /jcp/i.test(rawTipo)
+        ? 'JCP'
+        : /divid/i.test(rawTipo)
+        ? 'Dividendo'
+        : 'Rendimento';
+
+      const split = computeAutoDividendTaxSplit(gross, 'BRL', tipo, `${sym}.SA`);
+      return {
+        data_com: dataCom,
+        data_pagamento: dataPag,
+        tipo,
+        valor_por_cota: split.netRate,
+        ir_por_cota: split.taxRate,
+        observacao: `Importado automaticamente (BrFiis/FNET • ${split.note}; confirme no aviso oficial do fundo)`
+      };
+    }
+
     async function fetchBrFiisDividendEventsForTicker(ticker) {
-      const sym = String(ticker || '').trim().toUpperCase();
+      const sym = String(ticker || '').trim().toUpperCase().replace(/\.SA$/i, '');
       if (!/^[A-Z0-9]{5,6}11$/.test(sym)) return [];
       try {
         const html = await fetchTextViaCorsFallbacks(`https://brfiis.com.br/fundos/${encodeURIComponent(sym)}/proventos`);
         if (!html || typeof DOMParser === 'undefined') return [];
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const rows = Array.from(doc.querySelectorAll('tr'));
+        const rows = Array.from(doc.querySelectorAll('table tr, tr'));
         const parsed = [];
+        const seenKeys = new Set();
+
         for (const row of rows) {
-          const txt = String(row.textContent || '').replace(/\s+/g, ' ').trim();
-          const m = txt.match(/(\d{2}\/\d{2}\/\d{4})\s+Pagamento\s+(\d{2}\/\d{2}\/\d{4})\s+R\$\s*([\d.]+,\d{2,6})\s+Tipo\s+(Rendimento|Amortiza(?:ção|cao))/i);
-          if (!m) continue;
-          const dataCom = parseBRToISO(m[1]);
-          const dataPag = parseBRToISO(m[2]);
-          const gross = Number(m[3].replace(/\./g, '').replace(',', '.'));
-          if (!dataCom || !dataPag || !Number.isFinite(gross) || gross <= 0) continue;
-          const tipo = /amort/i.test(m[4]) ? 'Amortização' : 'Rendimento';
-          const split = computeAutoDividendTaxSplit(gross, 'BRL', tipo, `${sym}.SA`);
-          parsed.push({
-            data_com: dataCom,
-            data_pagamento: dataPag,
-            tipo,
-            valor_por_cota: split.netRate,
-            ir_por_cota: split.taxRate,
-            observacao: `Importado automaticamente (BrFiis/FNET • ${split.note}; confirme no aviso oficial do fundo)`
-          });
+          const ev = parseBrFiisRowToEvent(row.textContent || '', sym);
+          if (!ev) continue;
+          const dedupKey = `${ev.data_com}|${ev.data_pagamento}|${ev.tipo}|${ev.valor_por_cota.toFixed(6)}`;
+          if (seenKeys.has(dedupKey)) continue;
+          seenKeys.add(dedupKey);
+          parsed.push(ev);
         }
         return parsed;
       } catch (_e) {
         return [];
       }
+    }
+
+    function parseBrapiCashDividendItem(item, assetClass, cleanTicker) {
+      if (!item || typeof item !== 'object') return null;
+      const rawRate = item?.rate ?? item?.value ?? item?.amount ?? item?.dividend ?? 0;
+      const rate = typeof rawRate === 'number'
+        ? rawRate
+        : parseFloat(String(rawRate).replace(/R\$\s*/gi, '').replace(/\./g, '').replace(',', '.'));
+      if (!Number.isFinite(rate) || rate <= 0) return null;
+
+      const dataComIso = normalizeDateToISO(
+        item?.lastDatePrior || item?.dataCom || item?.lastDate || item?.approvedOn || ''
+      );
+      let pagIso = normalizeDateToISO(
+        item?.paymentDate || item?.dataPagamento || item?.payDate || ''
+      );
+      if (!dataComIso && !pagIso) return null;
+
+      const resolvedDataCom = dataComIso || addBusinessDaysISO(pagIso, -3);
+      const resolvedPag = pagIso || addBusinessDaysISO(resolvedDataCom, 10);
+      if (!resolvedDataCom || !resolvedPag) return null;
+
+      const tipo = normalizeDividendEventType(item?.label || item?.type || item?.kind, assetClass);
+      const split = computeAutoDividendTaxSplit(rate, 'BRL', tipo, cleanTicker);
+      return {
+        data_com: resolvedDataCom,
+        data_pagamento: resolvedPag,
+        tipo,
+        valor_por_cota: split.netRate,
+        ir_por_cota: split.taxRate,
+        observacao: `Importado automaticamente (B3 • ${split.note})`
+      };
     }
 
     async function fetchDividendEventsForAsset(asset) {
@@ -6109,36 +6539,23 @@
           if (res.ok) {
             const json = await res.json();
             const q = json?.results?.[0];
-            const cashDivs = q?.dividendsData?.cashDividends;
-            if (Array.isArray(cashDivs) && cashDivs.length > 0) {
-              for (const item of cashDivs) {
-                const rate = parseFloat(String(item?.rate ?? item?.value ?? item?.amount ?? 0).replace(',', '.'));
-                if (isNaN(rate) || rate <= 0) continue;
-                const dataComIso = normalizeDateToISO(item?.lastDatePrior || item?.approvedOn || '');
-                const pagIso = normalizeDateToISO(item?.paymentDate || dataComIso);
-                if (!dataComIso || !pagIso) continue;
-                const tipo = normalizeDividendEventType(item?.label || item?.type, asset.classe);
-                const split = computeAutoDividendTaxSplit(rate, 'BRL', tipo, cleanTicker);
-                events.push({
-                  data_com: dataComIso,
-                  data_pagamento: pagIso,
-                  tipo,
-                  valor_por_cota: split.netRate,
-                  ir_por_cota: split.taxRate,
-                  observacao: `Importado automaticamente (B3 • ${split.note})`
-                });
-              }
-              if (events.length > 0) return events;
+            const cashDivs = Array.isArray(q?.dividendsData?.cashDividends) && q.dividendsData.cashDividends.length > 0
+              ? q.dividendsData.cashDividends
+              : (Array.isArray(q?.dividendsData?.dividends) ? q.dividendsData.dividends : []);
+
+            for (const item of cashDivs) {
+              const ev = parseBrapiCashDividendItem(item, asset.classe, cleanTicker);
+              if (ev) events.push(ev);
             }
+            if (events.length > 0) return events;
           }
         } catch (_e) {}
       }
 
-      // 1.5) Fallback para ETFs B3 com distribuição de rendimentos (ex.: SPYI11).
-      // A Brapi não disponibiliza todos os avisos de fundos; o BrFiis replica dados
-      // publicados nos avisos oficiais FNET/CVM, incluindo Data-Com e pagamento.
-      if (cur === 'BRL' && asset?.classe === 'ETF') {
-        const brFiisEvents = await fetchBrFiisDividendEventsForTicker(cleanTicker);
+      // 1.5) Fallback para FIIs e ETFs B3 com distribuição de rendimentos/amortizações (ex.: MXRF11, SPYI11)
+      const isB3FundTicker = /^[A-Z0-9]{5,6}11$/.test(brapiTicker);
+      if (cur === 'BRL' && (asset?.classe === 'ETF' || asset?.classe === 'FIIs' || isB3FundTicker)) {
+        const brFiisEvents = await fetchBrFiisDividendEventsForTicker(brapiTicker);
         if (brFiisEvents.length > 0) return brFiisEvents;
       }
 
@@ -6156,7 +6573,7 @@
             Object.values(divMap).forEach(ev => {
               const amount = parseFloat(ev?.amount ?? 0);
               const exIso = unixToIsoDate(ev?.date);
-              if (isNaN(amount) || amount <= 0 || !exIso) return;
+              if (!Number.isFinite(amount) || amount <= 0 || !exIso) return;
               // Data Com = 1 dia útil anterior à Data Ex-Dividendo
               const dataComIso = addBusinessDaysISO(exIso, -1);
               const pagIso = addBusinessDaysISO(exIso, metaCur === 'BRL' ? 10 : 4);
