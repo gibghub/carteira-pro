@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v20 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v21 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -5984,10 +5984,13 @@
               const grossRate = parseFloat(rawAmt);
               if (isNaN(grossRate) || grossRate <= 0) continue;
 
-              const exIso = parseUsDateToISO(r?.exOrEffDate);
+              const exIso = parseUsDateToISO(r?.exOrEffDate || r?.exDate);
               const recIso = parseUsDateToISO(r?.recordDate);
-              const payIso = parseUsDateToISO(r?.paymentDate);
-              const dataComIso = recIso || (exIso ? addBusinessDaysISO(exIso, -1) : '');
+              const payIso = parseUsDateToISO(r?.paymentDate || r?.payDate);
+              // Nos EUA, a data-com operacional é o último pregão com direito:
+              // normalmente o pregão anterior à data-ex. Record date pode coincidir
+              // com a data-ex e não deve permitir compras realizadas no próprio ex-date.
+              const dataComIso = exIso ? addBusinessDaysISO(exIso, -1) : (recIso ? addBusinessDaysISO(recIso, -1) : '');
               const dataPagIso = payIso || (exIso ? addBusinessDaysISO(exIso, 4) : dataComIso);
               if (!dataComIso || !dataPagIso) continue;
 
@@ -6006,6 +6009,43 @@
         } catch (_e) {}
       }
       return [];
+    }
+
+    // Fallback para ETFs brasileiros que distribuem rendimentos e não aparecem
+    // no feed de dividendos da Brapi/Yahoo (ex.: SPYI11). O BrFiis consolida
+    // avisos de rendimentos publicados no FNET/CVM e informa Data-Com e pagamento.
+    async function fetchBrFiisDividendEventsForTicker(ticker) {
+      const sym = String(ticker || '').trim().toUpperCase();
+      if (!/^[A-Z0-9]{5,6}11$/.test(sym)) return [];
+      try {
+        const html = await fetchTextViaCorsFallbacks(`https://brfiis.com.br/fundos/${encodeURIComponent(sym)}/proventos`);
+        if (!html || typeof DOMParser === 'undefined') return [];
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const rows = Array.from(doc.querySelectorAll('tr'));
+        const parsed = [];
+        for (const row of rows) {
+          const txt = String(row.textContent || '').replace(/\s+/g, ' ').trim();
+          const m = txt.match(/(\d{2}\/\d{2}\/\d{4})\s+Pagamento\s+(\d{2}\/\d{2}\/\d{4})\s+R\$\s*([\d.]+,\d{2,6})\s+Tipo\s+(Rendimento|Amortiza(?:ção|cao))/i);
+          if (!m) continue;
+          const dataCom = parseBRToISO(m[1]);
+          const dataPag = parseBRToISO(m[2]);
+          const gross = Number(m[3].replace(/\./g, '').replace(',', '.'));
+          if (!dataCom || !dataPag || !Number.isFinite(gross) || gross <= 0) continue;
+          const tipo = /amort/i.test(m[4]) ? 'Amortização' : 'Rendimento';
+          const split = computeAutoDividendTaxSplit(gross, 'BRL', tipo, `${sym}.SA`);
+          parsed.push({
+            data_com: dataCom,
+            data_pagamento: dataPag,
+            tipo,
+            valor_por_cota: split.netRate,
+            ir_por_cota: split.taxRate,
+            observacao: `Importado automaticamente (BrFiis/FNET • ${split.note}; confirme no aviso oficial do fundo)`
+          });
+        }
+        return parsed;
+      } catch (_e) {
+        return [];
+      }
     }
 
     async function fetchDividendEventsForAsset(asset) {
@@ -6029,7 +6069,7 @@
             const cashDivs = q?.dividendsData?.cashDividends;
             if (Array.isArray(cashDivs) && cashDivs.length > 0) {
               for (const item of cashDivs) {
-                const rate = parseFloat(item?.rate ?? item?.value ?? 0);
+                const rate = parseFloat(String(item?.rate ?? item?.value ?? item?.amount ?? 0).replace(',', '.'));
                 if (isNaN(rate) || rate <= 0) continue;
                 const dataComIso = normalizeDateToISO(item?.lastDatePrior || item?.approvedOn || '');
                 const pagIso = normalizeDateToISO(item?.paymentDate || dataComIso);
@@ -6049,6 +6089,14 @@
             }
           }
         } catch (_e) {}
+      }
+
+      // 1.5) Fallback para ETFs B3 com distribuição de rendimentos (ex.: SPYI11).
+      // A Brapi não disponibiliza todos os avisos de fundos; o BrFiis replica dados
+      // publicados nos avisos oficiais FNET/CVM, incluindo Data-Com e pagamento.
+      if (cur === 'BRL' && asset?.classe === 'ETF') {
+        const brFiisEvents = await fetchBrFiisDividendEventsForTicker(cleanTicker);
+        if (brFiisEvents.length > 0) return brFiisEvents;
       }
 
       // 2) Provedor Yahoo Finance Chart Events (Suporta B3 .SA, Stocks EUA como VALE, ETFs como TFLO, VOO, IVV, UCITS .L, etc.)
