@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CarteiraPro v21 • Gestão Inteligente, Rebalanceamento & IR</title>
+  <title>CarteiraPro v22 • Gestão Inteligente, Rebalanceamento & IR</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <link rel="shortcut icon" href="./favicon.ico" />
 
@@ -1512,10 +1512,13 @@
             </div>
           </div>
 
-          <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
+          <div id="div-form-card" class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <h3 class="font-bold text-sm">Registrar Provento</h3>
+                <div class="flex items-center gap-2">
+                  <h3 id="div-form-title" class="font-bold text-sm">Registrar Provento</h3>
+                  <span id="div-edit-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[11px] font-bold">Modo Edição</span>
+                </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Busca automática com validação de custódia elegível na Data Com (valor por cota × quantidade detida na data-base)</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -1528,7 +1531,8 @@
                 </button>
               </div>
             </div>
-            <form id="div-form" onsubmit="handleAddDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" novalidate>
+            <form id="div-form" onsubmit="handleSaveDividend(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" novalidate>
+              <input type="hidden" id="div-edit-id" value="" />
               <div class="min-w-0">
                 <label for="div-asset" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Ativo</label>
                 <select id="div-asset" onchange="syncDividendCurrencyLabel(); checkDividendDuplicateHint();" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500"></select>
@@ -1578,9 +1582,12 @@
                 <input type="text" id="div-obs" maxlength="160" placeholder="Ex: JCP 4T / Withholding 30%" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500" />
               </div>
 
-              <div class="flex items-end">
-                <button type="submit" id="btn-add-dividend" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition cursor-pointer">
+              <div class="flex items-end gap-2">
+                <button type="submit" id="btn-add-dividend" class="flex-1 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition cursor-pointer">
                   + Adicionar Provento
+                </button>
+                <button type="button" id="btn-cancel-edit-dividend" onclick="cancelEditDividend()" class="hidden py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition cursor-pointer">
+                  Cancelar
                 </button>
               </div>
 
@@ -1592,21 +1599,43 @@
           </div>
 
           <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/90 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 class="font-bold text-base">Histórico de Proventos</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Lançamentos automáticos (B3 & Exterior) e manuais unificados com controle de Data Com e IR Retido</p>
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-bold text-base">Histórico de Proventos</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Lançamentos automáticos (B3 & Exterior), Excel e manuais unificados com controle de Data Com e IR Retido</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <select id="flt-div-period" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                    <option value="Todos">Todos os meses</option>
+                  </select>
+                  <select id="flt-div-asset" onchange="renderDividends()" class="w-full sm:w-44 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
+                  <select id="flt-div-origin" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
+                    <option value="Todos">Todas as origens</option>
+                    <option value="auto">Automático</option>
+                    <option value="manual">Manual</option>
+                    <option value="excel">Excel</option>
+                  </select>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                <select id="flt-div-period" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
-                  <option value="Todos">Todos os meses</option>
-                </select>
-                <select id="flt-div-asset" onchange="renderDividends()" class="w-full sm:w-44 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500"></select>
-                <select id="flt-div-origin" onchange="renderDividends()" class="w-full sm:w-40 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold outline-none focus:border-emerald-500">
-                  <option value="Todos">Todas as origens</option>
-                  <option value="auto">Automático</option>
-                  <option value="manual">Manual</option>
-                </select>
+
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Lançamentos Filtrados</span>
+                  <strong id="flt-div-sum-count" class="text-sm font-extrabold">0</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total Bruto (BRL)</span>
+                  <strong id="flt-div-sum-gross" class="text-sm font-extrabold text-slate-800 dark:text-slate-100">R$ 0,00</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total IR Retido (BRL)</span>
+                  <strong id="flt-div-sum-ir" class="text-sm font-extrabold text-rose-500">R$ 0,00</strong>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block">Total Líquido (BRL)</span>
+                  <strong id="flt-div-sum-net" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,00</strong>
+                </div>
               </div>
             </div>
 
@@ -4052,7 +4081,16 @@
         const fx = getAssetFxRate(assetLookup[d.ativo_id]);
         return s + (Number(d.valor_liquido || 0) * fx);
       }, 0);
-      const avgMonthlyIncome = totalDividendsBRL / Math.max(1, new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size);
+      const last12OvSet = new Set(getMonthSequence(12));
+      const div12mOvBRL = state.dividends.reduce((s, d) => {
+        const ym = normalizeDateToISO(d.data_pagamento).slice(0, 7);
+        if (!last12OvSet.has(ym)) return s;
+        return s + (Number(d.valor_liquido || 0) * getAssetFxRate(assetLookup[d.ativo_id]));
+      }, 0);
+      const activeMonthsOv12m = Math.max(1, new Set(
+        state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(ym => last12OvSet.has(ym))
+      ).size);
+      const avgMonthlyIncome = div12mOvBRL > 0 ? (div12mOvBRL / activeMonthsOv12m) : 0;
       const totalReturnPct = totalCost > 0 ? ((totalPnl + totalDividendsBRL) / totalCost) * 100 : 0;
 
       document.getElementById('kpi-total-patrimony').textContent = fmtBRL(totalPatrimony);
@@ -5904,6 +5942,7 @@
       const submitBtn = document.getElementById('btn-add-dividend');
       if (!warnBox || !warnText) return;
 
+      const editId = (document.getElementById('div-edit-id')?.value || '').trim() || null;
       const ativoId = document.getElementById('div-asset')?.value;
       const tipo = document.getElementById('div-type')?.value || '';
       const dataPagISO = parseBRToISO((document.getElementById('div-date')?.value || '').trim()) || '';
@@ -5911,14 +5950,18 @@
 
       if (!ativoId || (!dataPagISO && !dataComISO)) {
         warnBox.classList.add('hidden');
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
         return;
       }
 
-      const dup = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo);
+      const dup = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo, editId);
       if (dup) {
         const asset = state.assets.find(a => String(a.id) === String(ativoId));
-        const origemLabel = dup.origem === 'auto' ? 'Automático' : 'Manual';
+        const normOrig = normalizeDividendOrigin(dup.origem);
+        const origemLabel = normOrig === 'auto' ? 'Automático' : normOrig === 'excel' ? 'Excel' : 'Manual';
         warnText.textContent = `Bloqueio de duplicidade: já existe um provento (${dup.tipo} • ${origemLabel}) para ${asset?.ticker || 'este ativo'} com Pagto. ${formatISOToBR(dup.data_pagamento)}${dup.data_com ? ' / Data-Com ' + formatISOToBR(dup.data_com) : ''}.`;
         warnBox.classList.remove('hidden');
         if (submitBtn) {
@@ -6237,8 +6280,9 @@
       const duplicate = findDuplicateDividend(record.ativo_id, dataPagIso, dataComIso, record.tipo);
 
       if (duplicate) {
-        // Regra de proteção: se já foi cadastrado MANUALMENTE pelo usuário, nunca sobrescreve nem duplica na busca automática!
-        if (duplicate.origem === 'manual' && normalizedOrigin === 'auto') {
+        // Regra de proteção: se já foi cadastrado MANUALMENTE ou via EXCEL pelo usuário, nunca sobrescreve nem duplica na busca automática!
+        const existingOrigin = normalizeDividendOrigin(duplicate.origem);
+        if ((existingOrigin === 'manual' || existingOrigin === 'excel') && normalizedOrigin === 'auto') {
           return 'skipped_manual';
         }
 
@@ -6457,9 +6501,84 @@
       return autoDividendsSyncInFlight;
     }
 
-    async function handleAddDividend(event) {
+    function removeDivMetaLocal(ativoId, dataPagISO, tipo) {
+      if (!ativoId || !dataPagISO) return;
+      try {
+        const map = loadDivMetaMap();
+        delete map[buildDivMetaKey(ativoId, dataPagISO, tipo)];
+        localStorage.setItem(LOCAL_DIV_META_STORAGE, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function startEditDividend(divId) {
+      const div = state.dividends.find(d => String(d.id) === String(divId));
+      if (!div) return;
+
+      const editInput = document.getElementById('div-edit-id');
+      const assetSel = document.getElementById('div-asset');
+      const typeSel = document.getElementById('div-type');
+      const dataComInp = document.getElementById('div-datacom');
+      const dataPagInp = document.getElementById('div-date');
+      const amountInp = document.getElementById('div-amount');
+      const irInp = document.getElementById('div-ir-retido');
+      const obsInp = document.getElementById('div-obs');
+
+      if (editInput) editInput.value = String(div.id);
+      if (assetSel) {
+        assetSel.value = String(div.ativo_id);
+        syncSearchableSelectUI('div-asset');
+        syncDividendCurrencyLabel();
+      }
+      if (typeSel) typeSel.value = div.tipo || 'Dividendo';
+      if (dataComInp) dataComInp.value = div.data_com ? formatISOToBR(div.data_com) : '';
+      if (dataPagInp) dataPagInp.value = div.data_pagamento ? formatISOToBR(div.data_pagamento) : '';
+      if (amountInp) amountInp.value = Number(div.valor_liquido || 0).toFixed(2);
+      if (irInp) irInp.value = Number(div.ir_retido || 0).toFixed(2);
+      if (obsInp) obsInp.value = div.observacao || '';
+
+      const titleEl = document.getElementById('div-form-title');
+      const badgeEl = document.getElementById('div-edit-badge');
+      const submitBtn = document.getElementById('btn-add-dividend');
+      const cancelBtn = document.getElementById('btn-cancel-edit-dividend');
+
+      if (titleEl) titleEl.textContent = 'Editar Provento';
+      if (badgeEl) badgeEl.classList.remove('hidden');
+      if (submitBtn) submitBtn.textContent = 'Salvar Alterações';
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+      checkDividendDuplicateHint();
+      document.getElementById('div-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function cancelEditDividend() {
+      const form = document.getElementById('div-form');
+      if (form) form.reset();
+      const editInput = document.getElementById('div-edit-id');
+      if (editInput) editInput.value = '';
+      const irInp = document.getElementById('div-ir-retido');
+      if (irInp) irInp.value = '0.00';
+
+      const titleEl = document.getElementById('div-form-title');
+      const badgeEl = document.getElementById('div-edit-badge');
+      const submitBtn = document.getElementById('btn-add-dividend');
+      const cancelBtn = document.getElementById('btn-cancel-edit-dividend');
+
+      if (titleEl) titleEl.textContent = 'Registrar Provento';
+      if (badgeEl) badgeEl.classList.add('hidden');
+      if (submitBtn) submitBtn.textContent = '+ Adicionar Provento';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+
+      checkDividendDuplicateHint();
+      syncSearchableSelectUI('div-asset');
+      syncDividendCurrencyLabel();
+    }
+
+    async function handleSaveDividend(event) {
       event.preventDefault();
       if (!validateFormInPortuguese(event.target)) return;
+
+      const editId = (document.getElementById('div-edit-id')?.value || '').trim();
+      const isEditing = Boolean(editId);
 
       const ativoId = document.getElementById('div-asset')?.value;
       const tipo = document.getElementById('div-type')?.value || 'Dividendo';
@@ -6481,8 +6600,8 @@
         return;
       }
 
-      // Trava definitiva de duplicidade no front-end e na lógica de inserção
-      const duplicate = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo);
+      // Trava definitiva de duplicidade no front-end e na lógica de inserção/edição
+      const duplicate = findDuplicateDividend(ativoId, dataPagISO, dataComISO, tipo, isEditing ? editId : null);
       if (duplicate) {
         const asset = state.assets.find(a => String(a.id) === String(ativoId));
         checkDividendDuplicateHint();
@@ -6502,6 +6621,62 @@
           return;
         }
         valorPorCota = Number((valor / qtdDataCom).toFixed(6));
+      }
+
+      if (isEditing) {
+        const existingIdx = state.dividends.findIndex(d => String(d.id) === editId);
+        if (existingIdx === -1) {
+          cancelEditDividend();
+          showToast('Provento não encontrado para edição.', true);
+          return;
+        }
+        const prevDiv = state.dividends[existingIdx];
+        const updatedDiv = {
+          ...prevDiv,
+          ativo_id: ativoId,
+          data: dataPagISO,
+          data_pagamento: dataPagISO,
+          data_com: dataComISO,
+          valor_por_cota: valorPorCota,
+          qtd_data_com: qtdDataCom,
+          ir_retido: irRetido,
+          origem: 'manual',
+          observacao,
+          tipo,
+          valor_liquido: valor
+        };
+
+        if (supabaseClient && currentUser && !isDemoMode && !String(editId).startsWith('div-')) {
+          try {
+            await persistProventoUpdateSupabase(editId, updatedDiv);
+          } catch (err) {
+            if (err && /duplicate key|unique constraint|23505/i.test(err.message || '')) {
+              showToast('Atualização bloqueada pelo banco de dados: provento duplicado para este ativo nesta data.', true);
+              return;
+            }
+            showToast('Erro ao atualizar provento no Supabase: ' + (err.message || ''), true);
+            return;
+          }
+        }
+
+        if (prevDiv.ativo_id !== ativoId || prevDiv.data_pagamento !== dataPagISO || prevDiv.tipo !== tipo) {
+          removeDivMetaLocal(prevDiv.ativo_id, prevDiv.data_pagamento, prevDiv.tipo);
+        }
+        saveDivMetaLocal(ativoId, dataPagISO, tipo, {
+          data_com: dataComISO,
+          valor_por_cota: valorPorCota,
+          qtd_data_com: qtdDataCom,
+          ir_retido: irRetido,
+          origem: 'manual',
+          observacao
+        });
+
+        lastTouchedAssetId = String(updatedDiv.ativo_id);
+        state.dividends[existingIdx] = updatedDiv;
+        cancelEditDividend();
+        renderAll();
+        showToast('Provento atualizado com sucesso!');
+        return;
       }
 
       const newDiv = {
@@ -6544,12 +6719,7 @@
 
       lastTouchedAssetId = String(newDiv.ativo_id);
       state.dividends.push(newDiv);
-      event.target.reset();
-      const irInp = document.getElementById('div-ir-retido');
-      if (irInp) irInp.value = '0.00';
-      checkDividendDuplicateHint();
-      syncSearchableSelectUI('div-asset');
-      syncDividendCurrencyLabel();
+      cancelEditDividend();
       renderAll();
       showToast(
         dataComISO
@@ -6559,6 +6729,7 @@
     }
 
     async function deleteDividend(divId) {
+      const target = state.dividends.find(d => String(d.id) === String(divId));
       if (supabaseClient && currentUser && !isDemoMode) {
         try {
           const { error } = await supabaseClient.from('proventos').delete().eq('id', divId);
@@ -6567,6 +6738,12 @@
           showToast('Erro ao excluir provento: ' + (err.message || ''), true);
           return;
         }
+      }
+      if (target) {
+        removeDivMetaLocal(target.ativo_id, target.data_pagamento, target.tipo);
+      }
+      if ((document.getElementById('div-edit-id')?.value || '') === String(divId)) {
+        cancelEditDividend();
       }
       state.dividends = state.dividends.filter(d => String(d.id) !== String(divId));
       checkDividendDuplicateHint();
@@ -6583,9 +6760,22 @@
         const fx = getAssetFxRate(assetMap[d.ativo_id]);
         return s + (Number(d.valor_liquido || 0) * fx);
       }, 0);
-      const monthsCount = Math.max(1, new Set(state.dividends.map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7)).filter(Boolean)).size);
-      const avgMonthly = totalDivBRL / monthsCount;
-      const yocPct = totalCost > 0 ? ((avgMonthly * 12) / totalCost) * 100 : 0;
+
+      // Cálculo preciso dos últimos 12 meses para Média Mensal (12m) e Yield on Cost (YoC Est.)
+      const last12MonthsSet = new Set(getMonthSequence(12));
+      const divLast12mBRL = state.dividends.reduce((s, d) => {
+        const ym = normalizeDateToISO(d.data_pagamento).slice(0, 7);
+        if (!last12MonthsSet.has(ym)) return s;
+        const fx = getAssetFxRate(assetMap[d.ativo_id]);
+        return s + (Number(d.valor_liquido || 0) * fx);
+      }, 0);
+      const activeMonths12m = Math.max(1, new Set(
+        state.dividends
+          .map(d => normalizeDateToISO(d.data_pagamento).slice(0, 7))
+          .filter(ym => last12MonthsSet.has(ym))
+      ).size);
+      const avgMonthly = divLast12mBRL > 0 ? (divLast12mBRL / activeMonths12m) : 0;
+      const yocPct = totalCost > 0 ? ((divLast12mBRL > 0 ? divLast12mBRL : (avgMonthly * 12)) / totalCost) * 100 : 0;
 
       document.getElementById('div-kpi-total').textContent = fmtBRL(totalDivBRL);
       document.getElementById('div-kpi-avg').textContent = fmtBRL(avgMonthly);
@@ -6606,6 +6796,25 @@
         if (originFilter !== 'Todos' && normOrig !== originFilter) return false;
         return true;
       });
+
+      // Atualiza totalizadores do filtro ativo
+      let sumNetBRL = 0;
+      let sumIrBRL = 0;
+      filtered.forEach(d => {
+        const fx = getAssetFxRate(assetMap[d.ativo_id]);
+        sumNetBRL += Number(d.valor_liquido || 0) * fx;
+        sumIrBRL += Number(d.ir_retido || 0) * fx;
+      });
+      const sumGrossBRL = sumNetBRL + sumIrBRL;
+
+      const countEl = document.getElementById('flt-div-sum-count');
+      const grossEl = document.getElementById('flt-div-sum-gross');
+      const irEl = document.getElementById('flt-div-sum-ir');
+      const netEl = document.getElementById('flt-div-sum-net');
+      if (countEl) countEl.textContent = String(filtered.length);
+      if (grossEl) grossEl.textContent = fmtBRL(sumGrossBRL);
+      if (irEl) irEl.textContent = fmtBRL(sumIrBRL);
+      if (netEl) netEl.textContent = fmtBRL(sumNetBRL);
 
       const tbody = document.getElementById('div-table-body');
       if (!tbody) return;
@@ -6668,10 +6877,15 @@
               <div>${fmtOrigCurrency(valOrig, moeda)}</div>
               ${isForeign ? `<div class="text-[10px] text-slate-400">${fmtBRL(valOrig * fx)}</div>` : ''}
             </td>
-            <td class="py-3 px-5 text-center">
-              <button type="button" onclick="deleteDividend('${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir provento">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-              </button>
+            <td class="py-3 px-5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="startEditDividend('${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 transition cursor-pointer" title="Editar provento">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                </button>
+                <button type="button" onclick="deleteDividend('${d.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition cursor-pointer" title="Excluir provento">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
             </td>
           </tr>
         `;
