@@ -711,9 +711,17 @@
         <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Evolução Temporal: Valor de Posição vs. Custo Acumulado</span>
-            <div class="flex items-center gap-3 text-[11px]">
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Saldo Posição</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Custo Aplicado</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px]">
+                <button type="button" onclick="setAssetDetailRange(6)" data-adm-range="6" class="adm-range-btn px-2 py-1 rounded-lg font-semibold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm cursor-pointer">6M</button>
+                <button type="button" onclick="setAssetDetailRange(12)" data-adm-range="12" class="adm-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">12M</button>
+                <button type="button" onclick="setAssetDetailRange(24)" data-adm-range="24" class="adm-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">24M</button>
+                <button type="button" onclick="setAssetDetailRange('ALL')" data-adm-range="ALL" class="adm-range-btn px-2 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-400 cursor-pointer">Tudo</button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px]">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Saldo Posição</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Custo Aplicado</span>
+              </div>
             </div>
           </div>
           <div class="relative h-56 w-full">
@@ -8795,6 +8803,8 @@
 
     let evolutionRangeMonths = 12;
     let evolutionClassFilter = 'Todos';
+    let assetDetailRangeMonths = 6;
+    let currentAssetDetailId = null;
 
     const CLASS_CHART_COLORS = {
       'Ações': '#3b82f6',
@@ -8998,6 +9008,91 @@
       renderCharts();
     }
 
+    function updateAssetDetailRangeButtons() {
+      document.querySelectorAll('.adm-range-btn').forEach(btn => {
+        const isMatch = String(btn.getAttribute('data-adm-range')) === String(assetDetailRangeMonths);
+        if (isMatch) {
+          btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+    }
+
+    function setAssetDetailRange(rangeMonths) {
+      assetDetailRangeMonths = rangeMonths;
+      updateAssetDetailRangeButtons();
+      renderAssetDetailChart();
+    }
+
+    function renderAssetDetailChart() {
+      const detailCanvas = document.getElementById('chart-asset-detail');
+      if (!detailCanvas || !window.Chart || !currentAssetDetailId) return;
+
+      const months = getMonthSequence(assetDetailRangeMonths);
+      const labels = months.map(formatYearMonthPT);
+      const { costSeries, marketSeries } = computeHistoricalSeriesForMonths(months, 'Todos', currentAssetDetailId);
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+      if (assetDetailChartInstance) assetDetailChartInstance.destroy();
+      assetDetailChartInstance = new Chart(detailCanvas, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Saldo Posição (R$)',
+              data: marketSeries,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.14)',
+              fill: true,
+              tension: 0.3,
+              borderWidth: 2.5,
+              pointRadius: 3
+            },
+            {
+              label: 'Custo Aplicado (R$)',
+              data: costSeries,
+              borderColor: '#3b82f6',
+              backgroundColor: 'transparent',
+              borderDash: [5, 5],
+              tension: 0.3,
+              borderWidth: 2,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.dataset.label}: ${isPrivate ? 'R$ ••••' : Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                font: { size: 11 },
+                callback: v => isPrivate ? '••••' : fmtBRL(v)
+              }
+            }
+          }
+        }
+      });
+    }
+
     function openAssetDetailModal(assetId) {
       const { positions, txMetaById } = computePositions();
       const pos = positions.find(p => String(p.id) === String(assetId));
@@ -9005,6 +9100,12 @@
 
       const modal = document.getElementById('asset-detail-modal');
       if (!modal) return;
+
+      if (String(currentAssetDetailId) !== String(pos.id)) {
+        assetDetailRangeMonths = 6;
+      }
+      currentAssetDetailId = pos.id;
+      updateAssetDetailRangeButtons();
 
       const isForeign = pos.moeda !== 'BRL';
       const assetDivsBRL = state.dividends
@@ -9104,69 +9205,7 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      const detailCanvas = document.getElementById('chart-asset-detail');
-      if (detailCanvas && window.Chart) {
-        const months = getMonthSequence('ALL');
-        const labels = months.map(formatYearMonthPT);
-        const { costSeries, marketSeries } = computeHistoricalSeriesForMonths(months, 'Todos', pos.id);
-        const isDark = document.documentElement.classList.contains('dark');
-        const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
-        const tickColor = isDark ? '#94a3b8' : '#64748b';
-
-        if (assetDetailChartInstance) assetDetailChartInstance.destroy();
-        assetDetailChartInstance = new Chart(detailCanvas, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              {
-                label: 'Saldo Posição (R$)',
-                data: marketSeries,
-                borderColor: '#10b981',
-                backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                fill: true,
-                tension: 0.3,
-                borderWidth: 2.5,
-                pointRadius: 3
-              },
-              {
-                label: 'Custo Aplicado (R$)',
-                data: costSeries,
-                borderColor: '#3b82f6',
-                backgroundColor: 'transparent',
-                borderDash: [5, 5],
-                tension: 0.3,
-                borderWidth: 2,
-                pointRadius: 2
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: ctx => `${ctx.dataset.label}: ${isPrivate ? 'R$ ••••' : Number(ctx.parsed.y || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`
-                }
-              }
-            },
-            scales: {
-              x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 11 } } },
-              y: {
-                grid: { color: gridColor },
-                ticks: {
-                  color: tickColor,
-                  font: { size: 11 },
-                  callback: v => isPrivate ? '••••' : fmtBRL(v)
-                }
-              }
-            }
-          }
-        });
-      }
+      renderAssetDetailChart();
     }
 
     function closeAssetDetailModal() {
@@ -9175,10 +9214,16 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+      currentAssetDetailId = null;
+      assetDetailRangeMonths = 6;
     }
 
     function renderCharts() {
       if (!window.Chart) return;
+      const admModal = document.getElementById('asset-detail-modal');
+      if (admModal && !admModal.classList.contains('hidden') && currentAssetDetailId) {
+        renderAssetDetailChart();
+      }
       const { positions, totalPatrimony } = computePositions();
       const assetMap = Object.fromEntries(state.assets.map(a => [a.id, a]));
       const isDark = document.documentElement.classList.contains('dark');
