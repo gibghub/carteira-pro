@@ -5418,7 +5418,7 @@
       let nextPmOrig = basePmOrig;
 
       if (q > 0 || (tipo === 'Amortização' && u > 0)) {
-        if (tipo === 'Compra' || tipo === 'Bonificação') {
+        if (tipo === 'Compra' || tipo === 'Subscrição' || tipo === 'Bonificação') {
           nextQty = baseQty + q;
           nextCostOrig = baseCostOrig + (q * u) + f;
           nextPmOrig = nextQty > 0 ? nextCostOrig / nextQty : 0;
@@ -6394,6 +6394,9 @@
         const grossOrig = qty * unit;
 
         if (tx.tipo === 'Compra') {
+          sumBuy += (grossOrig + fees) * fx;
+          netQty += qty;
+        } else if (tx.tipo === 'Subscrição') {
           sumBuy += (grossOrig + fees) * fx;
           netQty += qty;
         } else if (tx.tipo === 'Bonificação') {
