@@ -8372,7 +8372,7 @@
     function normalizeExcelTxType(rawType) {
       const t = String(rawType || '').trim().toLowerCase();
       if (t.startsWith('comp')) return 'Compra';
-      if (t.startsWith('subsc')) return 'Subscrição';
+      if (t.startsWith('subscr')) return 'Subscrição';
       if (t.startsWith('vend')) return 'Venda';
       if (t.startsWith('amort')) return 'Amortização';
       if (t.startsWith('desdob')) return 'Desdobramento';
@@ -9065,8 +9065,6 @@
                     const isLocked = lockedPeriods.length > 0;
                     const typeBadgeCls = t.tipo === 'Compra'
                       ? 'bg-emerald-500/15 text-emerald-500'
-                      : t.tipo === 'Subscrição'
-                      ? 'bg-cyan-500/15 text-cyan-500'
                       : t.tipo === 'Venda'
                       ? 'bg-rose-500/15 text-rose-500'
                       : 'bg-blue-500/15 text-blue-500';
