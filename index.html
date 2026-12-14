@@ -1396,6 +1396,7 @@
                   <label for="tx-type" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
                   <select id="tx-type" onchange="renderTransactionPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
                     <option value="Compra">Compra</option>
+                    <option value="Compra">Subscrição</option>
                     <option value="Venda">Venda</option>
                     <option value="Amortização">Amortização</option>
                     <option value="Desdobramento">Desdobramento (Fator)</option>
@@ -1509,6 +1510,7 @@
                   <select id="flt-tx-type" onchange="renderTransactions()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-emerald-500">
                     <option value="Todos">Todos os tipos</option>
                     <option value="Compra">Compra</option>
+                    <option value="Subscrição">Subscrição</option>
                     <option value="Venda">Venda</option>
                     <option value="Amortização">Amortização</option>
                     <option value="Desdobramento">Desdobramento</option>
@@ -3799,7 +3801,7 @@
         const unit = Number(tx.valor_unitario || 0);
         const fees = Number(tx.taxas || 0);
 
-        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+        if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
           const totalOpOrig = (qty * unit) + fees;
           pos.quantidade += qty;
           pos.custoOrigTotal += totalOpOrig;
@@ -3893,7 +3895,7 @@
           const unit = Number(tx.valor_unitario || 0);
           const fees = Number(tx.taxas || 0);
 
-          if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
             const principal = (qty * unit) + fees;
             const grossOp = principal * factor;
             const gainOp = Math.max(0, grossOp - principal);
@@ -5376,7 +5378,7 @@
           const q = Number(t.quantidade || 0);
           const u = Number(t.valor_unitario ?? t.preco ?? 0);
           const f = Number(t.taxas || 0);
-          if (t.tipo === 'Compra' || t.tipo === 'Bonificação') {
+          if (t.tipo === 'Compra' || t.tipo === 'Subscrição' || t.tipo === 'Bonificação') {
             baseQty += q;
             baseCostOrig += (q * u) + f;
             basePmOrig = baseQty > 0 ? baseCostOrig / baseQty : 0;
@@ -6428,6 +6430,8 @@
         const isForeign = meta.moeda !== 'BRL';
         const typeColor = tx.tipo === 'Compra'
           ? 'bg-emerald-500/15 text-emerald-500'
+          : tx.tipo === 'Subscrição'
+          ? 'bg-cyan-500/15 text-cyan-500'
           : tx.tipo === 'Venda'
           ? 'bg-rose-500/15 text-rose-500'
           : tx.tipo === 'Amortização'
@@ -6502,7 +6506,7 @@
 
         if (opIso <= targetIso) {
           // Compras, vendas e bonificações realizadas ATÉ o fechamento da Data Com compõem a custódia elegível
-          if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+          if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
             qty += q;
           } else if (tx.tipo === 'Venda') {
             qty = Math.max(0, qty - Math.min(qty, q));
@@ -7660,7 +7664,7 @@
         const fx = getTransactionFxRate(tx, asset);
         const moeda = inferCurrencyFromTicker(asset.ticker, asset.moeda);
 
-        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+        if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
           pos.qty += qty;
           pos.costOrigTotal += (qty * unit) + fees;
           pos.pmOrig = pos.qty > 0 ? pos.costOrigTotal / pos.qty : 0;
@@ -7945,7 +7949,7 @@
         const unit = Number(tx.valor_unitario ?? tx.preco ?? 0);
         const fees = Number(tx.taxas || 0);
 
-        if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+        if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
           pos.quantidade += qty;
           pos.custoOrigTotal += (qty * unit) + fees;
           pos.precoMedioOrig = pos.quantidade > 0 ? pos.custoOrigTotal / pos.quantidade : 0;
@@ -8878,7 +8882,7 @@
             const txFx = getTransactionFxRate(tx, asset);
             lastTxFx = txFx;
 
-            if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+            if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
               qty += q;
               costOrigTotal += (q * u) + fees;
               pmOrig = qty > 0 ? costOrigTotal / qty : 0;
@@ -8935,7 +8939,7 @@
               const q = Number(tx.quantidade || 0);
               const u = Number(tx.valor_unitario ?? tx.preco ?? 0);
               const fees = Number(tx.taxas || 0);
-              if (tx.tipo === 'Compra' || tx.tipo === 'Bonificação') {
+              if (tx.tipo === 'Compra' || tx.tipo === 'Subscrição' || tx.tipo === 'Bonificação') {
                 estMarketOrig += ((q * u) + fees) * factor;
               } else if (tx.tipo === 'Venda' || tx.tipo === 'Amortização') {
                 estMarketOrig = Math.max(0, estMarketOrig - Math.max(0, (q * u) - fees));
