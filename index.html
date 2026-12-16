@@ -5409,7 +5409,7 @@
         });
       }
 
-      const hasExistingPosition = baseQty > 0.000001 || baseCostOrig > 0.000001;
+      const hasExistingPosition = baseQty > 0.000000001 || baseCostOrig > 0.000000001;
       const hasInputValues = (!isNaN(qtyInput) && qtyInput > 0) || (!isNaN(unitInput) && unitInput > 0);
 
       if (!hasExistingPosition && !hasInputValues) {
@@ -7097,7 +7097,7 @@
         const eligibleQty = getEligibleQuantityOnDateCom(div.ativo_id, dataComIso);
         const unitRate = Number(div.valor_por_cota || 0);
 
-        if (eligibleQty <= 0.000001) {
+        if (eligibleQty <= 0.000000001) {
           if (div.origem === 'auto') {
             toRemove.push(div);
             invalidated++;
@@ -7185,7 +7185,7 @@
               const events = await fetchDividendEventsForAsset(asset);
               for (const ev of events) {
                 const qtyOnDataCom = getEligibleQuantityOnDateCom(asset.id, ev.data_com);
-                if (qtyOnDataCom <= 0.000001) {
+                if (qtyOnDataCom <= 0.000000001) {
                   skippedIneligible++;
                   continue;
                 }
@@ -7358,7 +7358,7 @@
       let valorPorCota = 0;
       if (dataComISO) {
         qtdDataCom = getEligibleQuantityOnDateCom(ativoId, dataComISO);
-        if (qtdDataCom <= 0.000001) {
+        if (qtdDataCom <= 0.000000001) {
           showToast(`Atenção: você não possuía cotas elegíveis deste ativo na Data Com (${formatISOToBR(dataComISO)}).`, true);
           return;
         }
@@ -7986,7 +7986,7 @@
         pos.precoMedio = pos.precoMedioOrig * txFx;
       });
 
-      return Object.values(assetMap).filter(p => p.quantidade > 0.000001);
+      return Object.values(assetMap).filter(p => p.quantidade > 0.000000001);
     }
 
     function renderIR() {
@@ -8921,7 +8921,7 @@
             }
           });
 
-          if (qty <= 0.000001) return;
+          if (qty <= 0.000000001) return;
 
           const costBRL = costOrigTotal * lastTxFx;
           monthCostBRL += costBRL;
